@@ -16,7 +16,7 @@ Run the Session Resilience Workflow:
 - checkpoint path, task identifier, or branch
 
 When a task identifier is supplied, normalize it the same way
-`/checkpoint` does: reject path separators, `.`/`..` components, and other
+`/save-checkpoint` does: reject path separators, `.`/`..` components, and other
 unsafe characters before resolving the checkpoint. A supplied path must
 resolve inside the authorized handoff directory defined in
 `workflows/session-resilience.md`.

@@ -8,9 +8,10 @@ mandatory quality tooling before the first feature is written.
 
 ## When to use
 
-- The user invoked `commands/create-project.md`, the explicit signal to create
-  a project from scratch. Without that command, do not create a project from
-  zero: ask the user first.
+- The user typed the `create-project` command (`commands/create-project.md`),
+  the explicit signal to create a project from scratch. An invocation that the
+  agent starts on its own, or a "yes" reply, is not that command. Without it, do
+  not create a project from zero: ask the user to type it.
 - The target does not exist yet: a new service, application, library, or
   package.
 - The task is to build a backend, frontend, mobile app, or library from

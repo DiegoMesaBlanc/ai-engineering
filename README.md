@@ -19,8 +19,8 @@ A provider-agnostic, free-first engineering workflow with shared engineering gui
 
 ## Current top-level structure
 
-- `agents/`: OpenCode agents and orchestration.
-- `commands/`: one adapter per command, listed in the Commands section, such as `/task`, `/generate-pr`, `/review-pr`, `/system-check`, `/validate`, `/code-audit`, `/commit`, `/audit-e2e`, `/create-project`, `/adopt-baseline`, `/bootstrap`, `/checkpoint`, `/resume-work`, `/provider-check`, `/delivery-check`, and `/estimate`.
+- `agents/`: canonical agent definitions, projected to each client by the bootstrap.
+- `commands/`: one adapter per command, listed in the Commands section, such as `/task`, `/generate-pr`, `/review-pr`, `/system-check`, `/validate`, `/code-audit`, `/commit`, `/audit-e2e`, `/create-project`, `/adopt-baseline`, `/bootstrap`, `/save-checkpoint`, `/resume-work`, `/provider-check`, `/delivery-check`, and `/estimate`.
 - `contracts/`: provider-neutral task, design, and Git contracts.
 - `integrations/`: provider access, security, cost, and compatibility policy.
 - `references/`: official documentation indexes and technical references.
@@ -39,7 +39,7 @@ Do not create `core/` or `external/` solely to match a previous folder proposal.
 - `/generate-pr`: generate copy-ready PR/MR content.
 - `/review-pr`: generate copy-ready review feedback.
 - `/system-check`: see "System validation versus project validation".
-- `/checkpoint`: write a user-level checkpoint of the current task state
+- `/save-checkpoint`: write a user-level checkpoint of the current task state
   outside the target project's source tree, without modifying source files
   or remote state.
 - `/validate`: see "System validation versus project validation".
@@ -59,11 +59,11 @@ Do not create `core/` or `external/` solely to match a previous folder proposal.
   at every checkpoint. See `workflows/project-initialization.md`.
 - `/adopt-baseline`: see "Engineering baseline".
 
-OpenCode supports Markdown commands and agents with permissions defined in
-frontmatter. Those files are OpenCode adapters; they do not create slash
-commands in other clients. Codex uses the shared `AGENTS.md` and native
-`SKILL.md` format, but its CLI does not automatically discover this
-repository's `commands/` directory.
+The command files are written as OpenCode adapters, and the bootstrap also links
+them for Claude Code, which runs them in the current session. Codex uses the
+shared `AGENTS.md` and native `SKILL.md` format; its CLI does not discover this
+repository's `commands/` directory, and the bootstrap links no command or Skill
+directory for it.
 
 ### System validation versus project validation
 
@@ -371,9 +371,11 @@ unless an actual CLI run is recorded.
 Clone the repository, then open OpenCode, Claude Code, or Codex from inside it.
 The first session prepares the machine on its own: `AGENTS.md` makes the agent
 run the bootstrap block of `workflows/bootstrap.md` once. The block creates the
-global links that make the agents, commands, Skills, and workflows available in
-every project, and it never installs software. Restart each client once after the
-first session, so it picks up the new links.
+global links that make the shared instructions, commands, Skills, and agents
+available in every project to the clients that read them, and it never installs
+software. Codex receives the instructions and the agents, and no command or Skill
+link. Restart each client once after the first session, so it picks up the new
+links.
 
 ```sh
 # macOS or Linux
@@ -388,25 +390,40 @@ input`, so shell blocks keep their line endings. Symbolic links need Developer
 Mode; without it the block reports the failure, and the client is pointed at the
 repository path.
 
-Rerunning the block changes nothing that is already in place. A destination that
-exists and is not a link to this repository is reported and kept.
+Rerunning the block leaves the client links as they are; it publishes the agent
+catalogs again and rewrites the ready record. A destination that exists and does
+not point at its target is reported and kept, except a broken link, which is
+repaired, and an `agents` link to the canonical directory in OpenCode or Claude
+Code, which is repointed. The block prints the old target of each client link it
+changes, and it does not change an `agents` destination whose catalog does not
+exist.
 
 What it creates:
 
 - the local state root, `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}`,
   with the learning ledger header and the directories for learnings and
   handoffs;
-- the OpenCode links to `AGENTS.md`, `commands/`, and `agents/`, and the Skill
-  link `$HOME/.claude/skills`, each one only after your confirmation.
+- the generated agent projections for OpenCode, Claude Code, and Codex, and
+  their stable symlinks;
+- the global links that expose `AGENTS.md`, `CLAUDE.md`, `commands/`, `skills/`,
+  and the agent projections to the clients that read them, and one compatibility
+  link whose discovery is not verified. The full list, with the destination of
+  every link, is the Authorized paths table of `workflows/bootstrap.md`.
+
+No client destination outside that table is linked. The block also creates the
+missing parent directories of those links; its other writes stay under the local
+state root.
 
 Windows notes: symbolic links need Developer Mode or an elevated shell. When
 they are not available, point the client at the repository path instead; no
 rule depends on the link. The location where OpenCode reads its configuration on
 Windows is not verified by this repository, so confirm it inside the client.
 
-After the bootstrap, start the client and run `/system-check`. The installation
-is complete when `/system-check` reports `PASS` for OpenCode discovery: global
-`AGENTS.md`, commands, agents, and Skills.
+After the bootstrap, start OpenCode or Claude Code and run `/system-check`. The
+installation is complete when it reports `PASS` for client discovery: the global
+shared instructions, commands, agents, and Skills. Codex has no `/system-check`
+command and receives no command or Skill link; ask it to follow
+`workflows/system-validation.md` for its instructions and agents.
 
 The installation must use one canonical repository. Client adapters must not
 duplicate Skills, contracts, or workflows. The portability contract is in

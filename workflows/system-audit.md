@@ -101,9 +101,10 @@ Apply the adjustment with the normal engineering flow, not with a shortcut:
 ## Phase 3 — Structural Audit
 
 Always executed after the implementation. The structural checks are owned by
-`workflows/system-validation.md` §6: the executable checks §6.0 to §6.7 cover
+`workflows/system-validation.md` §6: the executable checks §6.0 to §6.8 cover
 reference integrity, the command catalog, portability, index and numbering,
-rule reachability and cross-client reach, retired wordings, and duplication.
+rule reachability and cross-client reach, retired wordings, duplication, and the
+client link set.
 This workflow runs them and does not copy them. A change to a check is made in
 `workflows/system-validation.md`.
 

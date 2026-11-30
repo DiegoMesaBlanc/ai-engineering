@@ -39,9 +39,9 @@ repository root it is working in.
 | Consumer | How it reaches the knowledge |
 |---|---|
 | Any client, any OS | Read `$AI_ENGINEERING_HOME/AGENTS.md` and follow the workflows by path |
-| OpenCode | Global configuration directory, with `AGENTS.md`, `commands/`, and `agents/` linked to the canonical repository |
-| Claude Code | `CLAUDE.md` with `@AGENTS.md`, and the canonical `skills/` directory exposed as the global Skill directory |
-| Codex CLI | `AGENTS.md` from the repository root, read directly |
+| OpenCode | Global configuration directory, with `AGENTS.md` and `commands/` linked to the canonical repository and the agent destinations linked to the generated projection under the state root; its Skills arrive through the global Skill directory that Claude Code also reads, so one link serves both clients |
+| Claude Code | `CLAUDE.md` with `@AGENTS.md`, the canonical `skills/` and `commands/` directories exposed in its global directories, and the generated agent projection. Their `agent` frontmatter applies there only with `context: fork`, which no command sets, and `permission` is not a recognized field, so a command runs in the current session |
+| Codex CLI | `AGENTS.md` read from the repository root or through its global link, and the generated `.toml` agent projection. Codex custom prompts are deprecated in favor of Skills, so `commands/` is not linked there, and no Codex Skill directory is linked either |
 | Codex agent catalogue | `.toml` projections generated at bootstrap into `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/codex/agents/`, outside the repository |
 | Any client without Skills support | The canonical wording in `AGENTS.md` is enough; the Skills add operational detail |
 
@@ -52,8 +52,8 @@ The last row is why the canonical wording of every mandatory rule lives in
 
 The setup is performed by `workflows/bootstrap.md`: after a clone, one shell
 block detects the operating system and prepares the machine. On Windows the same
-block runs in Git Bash, which Git for Windows provides. The manual steps below
-are the reference for the same result.
+block runs in Git Bash, which Git for Windows provides. The steps below set the
+root variable and describe what a client needs when it is set up by hand.
 
 Setting the root:
 
@@ -76,15 +76,18 @@ git -C "$AI_ENGINEERING_HOME" status --short --branch
 
 ### Linking, when a client only looks in a fixed directory
 
-Inspect every destination before writing to it, and never overwrite an
-existing file or link.
+Inspect every destination before writing to it. A manual setup does not overwrite
+an existing file or link. The bootstrap block follows the same rule with two
+exceptions that the Authorized paths section of `workflows/bootstrap.md` states:
+it repairs a broken link, and it moves an OpenCode or Claude Code `agents` link
+that targets the canonical `agents/` directory to the generated projection. It
+does not change an `agents` destination whose projection does not exist.
 
-```sh
-# macOS and Linux
-ln -s "$AI_ENGINEERING_HOME/AGENTS.md" "$HOME/.config/opencode/AGENTS.md"
-ln -s "$AI_ENGINEERING_HOME/commands" "$HOME/.config/opencode/commands"
-ln -s "$AI_ENGINEERING_HOME/agents"   "$HOME/.config/opencode/agents"
-```
+The link set is defined once, in the Authorized paths table of
+`workflows/bootstrap.md`, and the fenced block of that workflow creates it.
+This reference does not repeat the list. When it runs, `link_set_check` in
+`workflows/system-validation.md` compares the destinations of that table with the
+destinations the block links; it does not compare their targets.
 
 On Windows, a symbolic link needs Developer Mode or an elevated shell. When
 it is unavailable, point the client at the canonical path instead of
@@ -109,9 +112,16 @@ is removed on exit, including on failure. `mktemp` on Windows Git Bash is
 
 The canonical Skills live in the repository's `skills/` directory. When the
 client expects them in a global directory, expose the canonical directory
-there. When the global directory already exists and holds other Skills, link
-only the canonical ones that are missing, and never overwrite a name that
-already exists.
+there. The bootstrap links the whole directory into a destination that is free,
+repairs a broken link there, and reports and keeps any other destination that
+does not point at the canonical directory. A manual
+setup that finds other Skills in that directory links only the canonical ones
+that are missing, and never overwrites a name that already exists. OpenCode
+reads the same global Skill directory as Claude Code, so the single link serves
+both clients. Codex's skill directory is never linked, because Codex writes its
+built-in skills into the directory it reads. The Codex documentation also names a
+user Skill directory; this system does not link it, a deviation recorded in
+`docs/decisions/0005-client-link-bootstrap.md`.
 
 ### Client prerequisites for the native task surface
 
@@ -120,7 +130,7 @@ through its instruction file. The client also needs its task tool enabled:
 
 | Client | Instruction file | Task tool | Prerequisite |
 |---|---|---|---|
-| OpenCode | `AGENTS.md` via the global config link | `todowrite` | `integrations/opencode/opencode.example.jsonc`: `experimental.todo` and `permission.todowrite` |
+| OpenCode | `AGENTS.md` via the global config link | `todowrite` | the client's global configuration: `experimental.todo` and `permission.todowrite` |
 | Claude Code | `CLAUDE.md` importing `@AGENTS.md` | the client's todo tool | verify in the client's tool list |
 | Codex CLI | `AGENTS.md` from the repository root | the client's plan tool | verify in the client's tool list |
 

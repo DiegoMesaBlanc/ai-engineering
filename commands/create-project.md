@@ -9,8 +9,10 @@ Run the Project Initialization Workflow:
 
 ## Command
 
-`/create-project` is the explicit signal to create a project from scratch.
-Without it, do not create a project from zero: ask the user first.
+`/create-project`, typed by the user, is the explicit signal to create a project
+from scratch. An invocation that the agent starts on its own is not that signal.
+Without it, do not create a project from zero: ask the user to type
+`/create-project`.
 
 ## Input
 
@@ -23,10 +25,10 @@ Optional arguments in `$ARGUMENTS`:
 
 ## Mandatory Behavior
 
-1. **This command is the explicit signal to create a project from scratch.**
-   Without it, do not create a project from zero. When a task needs a
-   project that does not exist, ask the user whether to run this command
-   first.
+1. **Only the user typing this command is the explicit signal to create a
+   project from scratch.** When the agent invoked it, or when a task needs a
+   project that does not exist, create nothing and ask the user to type
+   `/create-project`. A "yes" reply does not replace the typed command.
 2. Recover the source analysis and reuse it. Do not invent requirements the
    analysis already settles.
 3. Confirm the stack against the official documentation.

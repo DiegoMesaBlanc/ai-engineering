@@ -9,7 +9,7 @@ Before any other action in a session that starts in this repository, run this
 one line from the repository root and read its output:
 
 ```sh
-key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}'); test -f "${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/bootstrap/$key.v2.done" && echo ready || echo missing
+key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}'); test -f "${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/bootstrap/$key.v3.done" && echo ready || echo missing
 ```
 
 - `ready`: continue with the user's request.
@@ -29,8 +29,8 @@ It never installs software and never edits a shell profile.
 - skills/: reusable engineering knowledge, loaded on demand.
 - workflows/: provider-neutral engineering procedures.
 - contracts/: provider-neutral integration definitions.
-- commands/ and agents/: client-specific adapters; currently configured
-  primarily for OpenCode.
+- commands/ and agents/: client-specific adapters, linked or projected to the
+  clients that support them by the bootstrap.
 - workflows/: provider-neutral engineering procedures. A workflow is the
   single canonical path of a procedure; a command is only its adapter.
 
@@ -312,8 +312,10 @@ Ask the user before proceeding only when the decision materially requires human 
   project is not asked: the system detects the styling approach the repository
   already uses and continues with it. Mixed approaches are reported as a
   finding, never asked.
-- Creating a project from zero requires the explicit `create-project` command.
-  Without it, do not create a project from scratch; ask the user first.
+- Creating a project from zero requires the explicit `create-project` command,
+  typed by the user. An invocation that the agent starts on its own, or a "yes"
+  reply, is not that command. Without it, do not create a project from scratch;
+  ask the user to type it.
 - The **opt-in engineering baseline** is offered once for a software project
   that has no `docs/engineering-baseline.md`: in a new project's startup
   decision set and before the first code change in an existing project. Ask
@@ -832,7 +834,7 @@ result. "Minimum tokens" is not a license to skip required evidence.
 
 The checkpoint and recovery behavior is defined canonically in
 `workflows/session-resilience.md`, using the existing command conventions in
-`commands/checkpoint.md` and `commands/resume-work.md`.
+`commands/save-checkpoint.md` and `commands/resume-work.md`.
 
 A checkpoint is written to the provider-neutral user-level handoff directory
 outside the target project's source tree. Never store credentials, tokens,

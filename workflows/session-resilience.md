@@ -7,7 +7,7 @@ Allow long-running engineering tasks to survive context compaction
 reconstructing state manually, or closing and reopening the terminal.
 
 This workflow is the canonical definition of checkpoint and recovery
-behavior. `AGENTS.md` states the policy; `commands/checkpoint.md` and
+behavior. `AGENTS.md` states the policy; `commands/save-checkpoint.md` and
 `commands/resume-work.md` are client adapters that delegate here.
 
 Checkpointing and recovery are read-only with respect to the target
@@ -51,7 +51,7 @@ Rules:
   otherwise the default `$HOME/.ai-engineering` is used.
 - Derive `<repo-slug>` from the repository root directory name.
 - Derive `<task-slug>` from the task identifier. When no task identifier
-  exists, `/checkpoint` generates a unique checkpoint identifier and uses it
+  exists, `/save-checkpoint` generates a unique checkpoint identifier and uses it
   as the task slug. Never use the branch name as the task slug: two tasks
   on the same branch would reach the same path.
 - A checkpoint may be updated only when it unambiguously belongs to the

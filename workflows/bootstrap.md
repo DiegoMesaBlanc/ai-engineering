@@ -13,18 +13,30 @@ Git Bash, and it is the only copy of the procedure.
 
 ## Authorized paths
 
-The block writes only these links, and only when the destination is free. These
-are the paths the user authorized:
+The block links no client destination outside this table. It also creates the
+missing parent directories of those destinations. A free destination is linked,
+and one that already points at its target passes. An existing destination that
+points elsewhere or is not a link is a `FAIL` and is left unchanged, with two
+exceptions:
+
+- a broken symbolic link is pointed at its target in this table, except at an
+  `agents` destination whose projection does not exist;
+- the OpenCode and Claude Code `agents` destinations are also repointed when
+  they link to the canonical `agents/` directory of this repository.
+
+The decisions behind this set are quoted in `docs/decisions/0005-client-link-bootstrap.md`:
 
 | Link | Points to |
 |---|---|
 | `$HOME/.config/opencode/AGENTS.md` | `AGENTS.md` of the repository |
 | `$HOME/.config/opencode/commands` | `commands/` |
-| `$HOME/.config/opencode/agents` | `agents/` |
+| `$HOME/.config/opencode/agents` | `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/opencode/agents/` (generated at bootstrap) |
+| `$HOME/.opencode/agents` | the same generated OpenCode projection; kept for compatibility with older clients, and its discovery is `NOT VERIFIED` |
 | `$HOME/.claude/AGENTS.md` | `AGENTS.md` |
 | `$HOME/.claude/CLAUDE.md` | `CLAUDE.md`, which imports `@AGENTS.md` |
 | `$HOME/.claude/skills` | `skills/` |
-| `$HOME/.claude/agents` | `agents/` (canonical subagent definitions) |
+| `$HOME/.claude/commands` | `commands/` |
+| `$HOME/.claude/agents` | `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/claude/agents/` (generated at bootstrap) |
 | `$HOME/.codex/AGENTS.md` | `AGENTS.md` |
 | `$HOME/.codex/agents` | `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/codex/agents/` (generated at bootstrap) |
 
@@ -34,31 +46,50 @@ link from that directory to `skills/` made it write them into the repository.
 Codex reads the shared instructions through its `AGENTS.md` link, and reaches
 the Skills of this repository as the README's Codex CLI setup describes.
 
-Claude reads the canonical `agents/` definitions through the
-`$HOME/.claude/agents` link; Codex reads its `.toml` projections through
-`$HOME/.codex/agents`. Those projections are generated at bootstrap into
-`${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/codex/agents/`
-from the canonical `agents/<id>.md` definitions; no `.toml` is stored in the
-repository. OpenCode already links `agents/` at
-`$HOME/.config/opencode/agents`. These links let each client discover the same
-subagent catalogue from one canonical source.
+Claude and OpenCode read generated projections through `$HOME/.claude/agents`
+and `$HOME/.config/opencode/agents`; Codex reads its `.toml` projections through
+`$HOME/.codex/agents`. Every projection is generated at bootstrap from the
+canonical `agents/<id>.md` definitions into
+`${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/<client>/agents/`;
+no generated file is stored in the repository. The links let each client
+discover the same subagent catalogue from one canonical source.
+
+`$HOME/.claude/commands` makes the command files discoverable in Claude Code.
+The command files declare `description` and `agent`, and one declares
+`permission`. Claude Code applies `agent` only together with `context: fork`,
+which no command sets, it ignores `permission` because it is not a field it
+recognizes, and no command declares `model` (Claude Code skills documentation,
+consulted 2026-11-30). A command therefore runs in the current session, and
+Claude Code can also invoke it on its own. OpenCode reads the Skills through the
+global Skill directory that Claude Code also reads (`$HOME/.claude/skills`), so
+one link serves both clients.
+
+The block prints the old target of a client link that it repairs or repoints.
+
+An `agents` destination is changed only when its projection exists.
 
 A broken link is repaired: a symbolic link whose target no longer exists, for
-example after the repository was moved, is pointed at the current repository. A
+example after the repository was moved, is pointed at its current target. A
 symbolic link to an existing path elsewhere is not repaired, because that path
-belongs to someone else. A destination that already exists and is not a link to
-the repository is never changed. It is a `FAIL`: the client cannot discover the system through it, so the
-repository is not recorded as ready until the user moves or removes it. A link
-that cannot be created (for example on Windows without Developer Mode) is also a
-`FAIL`, for the same reason.
+belongs to someone else; the exception is the `agents` repoint that the table
+preamble states. Any other existing destination that does not point at its target
+is never changed. It is a `FAIL`: the client cannot discover the system through
+it, so the repository is not recorded as ready until the user moves or removes
+it. A link that cannot be created (for example on Windows without Developer
+Mode) is also a `FAIL`, for the same reason.
 
 ## When it runs
 
 - **Agent (automatic):** `AGENTS.md`, the first action of a session in this
   repository, checks the record. If it is missing, the agent runs the block once
   with one shell call, reports one line, and continues with the request.
-- **Person (manual, optional):** paste the block in a terminal at the repository
-  root.
+- **Person (manual, optional):** from the repository root, run the block with
+  `sh` through this one line. Do not paste the block into an interactive shell,
+  which can read its comments as commands.
+
+```sh
+awk '/^## The block$/{s=1;next} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' workflows/bootstrap.md | sh
+```
 
 Links that the first session creates apply to the next session of each client, so
 restart the client once after the first run.
@@ -67,6 +98,9 @@ restart the client once after the first run.
 
 ```sh
 (
+  # zsh does not split unquoted parameters and rejects an unmatched glob, and the
+  # block is POSIX shell: zsh runs this subshell in sh emulation.
+  if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
   os=$(uname -s 2>/dev/null)
   case "$os" in
     Darwin) os=macos ;;
@@ -113,7 +147,8 @@ restart the client once after the first run.
     # it back only when all checks pass, so a failed or interrupted run leaves the
     # repository "missing" and the first-run gate retries on the next session.
     key=$(printf '%s' "$root" | cksum | awk '{print $1}')
-    key="$key.v2"
+    base_key="$key"
+    key="$base_key.v3"
     record="$state/bootstrap/$key.done"
     if [ -f "$record" ] && rm -f "$record"; then
       note "invalidated ready record for this run (key $key)"
@@ -738,12 +773,14 @@ write
       if [ -d "$stable" ] && [ ! -L "$stable" ]; then
         mv "$stable" "$base/.agents.migrated.$runid.$client" || {
           fail "cannot migrate the old $client directory"; return 1; }
+        note "kept the previous $client directory as $base/.agents.migrated.$runid.$client"
       fi
       atomic_symlink "$gen" "$stable" || { fail "cannot publish the $client catalog link"; return 1; }
       pass "$client catalog published with $count agents ($(basename "$gen"))"
       for old in "$base"/.agents.*; do
         [ -d "$old" ] || continue
         [ "$old" = "$gen" ] && continue
+        case "$old" in "$base"/.agents.migrated.*) continue ;; esac
         rm -rf "$old" || fail "could not prune the old $client catalog $old"
       done
     }
@@ -757,10 +794,11 @@ write
       if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$target" ]; then
         pass "$dest already links to the repository"
       elif [ -L "$dest" ] && [ ! -e "$dest" ]; then
+        previous=$(readlink "$dest")
         if ln -sfn "$target" "$dest"; then
-          pass "repaired $dest (its old target no longer exists, for example after the repository moved)"
+          pass "repaired $dest (it pointed at $previous, which no longer exists, for example after the repository moved)"
         else
-          fail "could not repair the broken link $dest"
+          fail "could not repair the broken link $dest (it points at $previous)"
         fi
       elif [ -e "$dest" ] || [ -L "$dest" ]; then
         fail "$dest exists and is not a link to this repository; it was not changed. Move or remove it, then run again"
@@ -777,6 +815,10 @@ write
     # elsewhere fails closed, untouched.
     relink_projection() {
       dest="$1"; target="$2"; shift 2
+      if [ ! -d "$target" ]; then
+        fail "$target does not exist, so $dest was not changed"
+        return 1
+      fi
       if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$target" ]; then
         pass "$dest already points at its projection"
         return 0
@@ -787,7 +829,7 @@ write
         for old in "$@"; do [ "$cur" = "$old" ] && known=yes; done
         if [ ! -e "$dest" ] || [ "$known" = yes ]; then
           if ln -sfn "$target" "$dest"; then
-            pass "repointed $dest to its projection"
+            pass "repointed $dest to its projection (it pointed at $cur)"
             return 0
           fi
           fail "could not repoint $dest"
@@ -813,6 +855,7 @@ write
     link_one "$root/AGENTS.md" "$HOME/.claude/AGENTS.md"
     link_one "$root/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
     link_one "$root/skills" "$HOME/.claude/skills"
+    link_one "$root/commands" "$HOME/.claude/commands"
     link_one "$root/AGENTS.md" "$HOME/.codex/AGENTS.md"
     relink_projection "$HOME/.opencode/agents" "$generated_oc" "$root/agents"
     relink_projection "$HOME/.claude/agents" "$generated_cl" "$root/agents"
@@ -820,6 +863,11 @@ write
 
     if [ "$failures" -eq 0 ]; then
       printf '%s\n' "$root" > "$record"
+      for old in "$state/bootstrap/$base_key".done "$state/bootstrap/$base_key".v*.done; do
+        [ -e "$old" ] || continue
+        [ "$old" = "$record" ] && continue
+        rm -f "$old" && note "removed superseded ready record $(basename "$old")"
+      done
       pass "repository recorded as ready (key $key)"
     fi
   fi
@@ -842,7 +890,7 @@ The record is keyed by the repository root with `cksum`, the same POSIX checksum
 the block uses. `AGENTS.md` runs this one line, which prints `ready` or `missing`:
 
 ```sh
-key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}'); test -f "${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/bootstrap/$key.v2.done" && echo ready || echo missing
+key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}'); test -f "${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/bootstrap/$key.v3.done" && echo ready || echo missing
 ```
 
 ## Steps
@@ -878,16 +926,20 @@ key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}')
    staged catalog is then moved to a versioned directory and the stable
    `projections/<client>/agents` symlink is swapped with `rename(2)` (`mv -h` on
    macOS, `mv -T` on Linux). A client therefore sees either the previous complete
-   catalog or the next complete one, never a partial list. Structural gates run
+   catalog or the next complete one, never a partial list. A real directory found
+   at a stable projection path is moved aside, kept, and reported. Structural gates run
    per file and the executing self-test covers rejection, capability mapping,
    catalog completeness and idempotency. No projection is written into the
    repository.
-5. **Global links.** The ten links above. Six `link_one` calls accept a link that
-   already points at the repository. Four `relink_projection` calls point the
-   discovery paths at the stable projection symlinks; they repoint only a link
-   whose current target is the canonical directory, a previous projection, or a
-   broken link, and fail closed on any other destination. Anything else at a
-   destination is a `FAIL` and is kept.
+5. **Global links.** The eleven links above. Seven `link_one` calls create a free
+   destination, accept one that already points at the repository, and repair a
+   broken link; anything else at the destination is a `FAIL` and is kept. Four
+   `relink_projection` calls point the agent destinations at the stable
+   projection symlinks and repair a broken link. A destination whose projection
+   does not exist is a `FAIL` and is not changed. The two OpenCode destinations and
+   the Claude Code destination also repoint a link to the canonical `agents/`
+   directory; the Codex destination does not. Anything else is a `FAIL` and is
+   kept.
 6. **Record.** The record is invalidated at the start of every run and written
    back only when every check passes. While a check fails, no record exists, so
    the next session runs the block again until the failure is fixed.
@@ -898,15 +950,22 @@ key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}')
 
 - The writes are the state root, the ledger header when missing, the staged and
   versioned projection catalogs under `projections/<client>/`, their stable
-  symlinks, the self-test temp directory, the record, and the ten authorized
-  links. Nothing in the repository is modified. A catalog is fully staged and
-  gated before its symlink is swapped; superseded versioned directories are
-  pruned only after a successful swap. The self-test temp directory is removed
-  on exit, including on failure.
+  symlinks, the self-test temp directory, the ready record and the superseded
+  records of the same repository, the eleven authorized links, and the missing
+  parent directories of those links. Nothing in the repository is modified. A
+  catalog is fully staged and gated before its symlink is swapped; superseded
+  versioned directories are pruned only after a successful swap. A real directory
+  found at a stable projection path is moved to `.agents.migrated.*` in the same
+  projection folder and is not pruned. The self-test temp directory is removed on
+  exit, including on failure.
 - The block does not edit any shell profile, does not set environment variables,
   and does not change git configuration.
-- A rerun changes nothing that is already in place.
-- Existing configuration, links, and Skills are never overwritten.
+- A rerun leaves the client links and the ledger as they are. It publishes a new
+  catalog version for each client, removes the superseded one, repoints the stable
+  projection symlink, and writes the ready record again.
+- Existing configuration, links, and Skills are not overwritten. The changes to an
+  existing link are the repair of a broken one and the `agents` repoint that the
+  authorized paths state.
 
 ## Platform notes
 
@@ -914,7 +973,7 @@ key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}')
   them the block reports a `FAIL` and writes no record, so the first session
   keeps reporting it until Developer Mode is enabled. The client can instead be
   pointed at the repository path, but no rule depends on that workaround.
-- **Windows line endings:** with `core.autocrlf=true`, a pasted block can keep a
+- **Windows line endings:** with `core.autocrlf=true`, the extracted block can keep a
   carriage return at the end of each line. Before cloning on Windows, run once
   `git config --global core.autocrlf input`. The block does not run this command,
   because it changes global git configuration.
@@ -965,21 +1024,49 @@ repository, and its directory is the root.
   client after rerun, all 19 custom ids visible in `/api/agent`, with exactly
   `orchestrator` and `external-auditor` as custom agents and the other 17 as
   subagents, and the `.v2` record check reporting `ready`. That result is
-  historical: it does not cover the current revision. The current revision was
-  run on 2026-11-27 in a sandbox HOME with `EXIT=0` and no `FAIL`: 9 canonical
+  historical: it does not cover the current revision. The revision of
+  2026-11-27 was run in a sandbox HOME with `EXIT=0` and no `FAIL`: 9 canonical
   projections plus 3 legacy pass-throughs per Markdown client, 9 Codex TOMLs,
   12 definitions (3 custom agents and 9 subagents), and the self-test covering
-  the client-aware pass-through. The real HOME was not modified, so discovery
-  against the real links remains `NOT VERIFIED`. The staged-catalog gate and
-  the fail-closed relink guard were exercised in the sandbox self-test; a real
-  discovery destination pointing elsewhere remains `NOT VERIFIED`.
+  the client-aware pass-through. That result is historical too. The current
+  block is exercised in a temporary HOME and state root by V3.29 in
+  `workflows/system-validation.md`, under `sh`, `bash`, zsh, and `eval` inside
+  zsh on macOS.
+- **zsh:** the block of the base revision `abb7d9c` failed under zsh, because its
+  self-test relies on the word splitting zsh does not perform, and left the
+  `agents` links broken. The block now switches its subshell to sh emulation, and
+  V3.29 detects the removal of that line.
+- **Claude Code discovery:** observed in session
+  `581dfcca-1ecd-421f-8911-9b9cdf41522e` on 2026-11-30, with the links already
+  present: the session listed the 16 command names of that moment, the 34 Skill names, and the
+  12 agent definitions of this repository, and its first tool call ran the
+  one-line check of `AGENTS.md`, which printed `ready`. The `commands` link of
+  that machine dates from 2026-11-27, so the observation shows that Claude Code
+  reads that destination, not that the current block created it.
+- **OpenCode discovery:** observed on 2026-11-30 with `opencode` v2.3.2. A private
+  `opencode serve`, in an isolated HOME that the current block prepared, answered
+  `opencode api get /api/command`, `/api/skill`, and `/api/agent` from an empty
+  folder with the 16 command names of that moment, the 34 Skill names, and the 12 agent
+  definitions of this repository; a project-level command and Skill were the
+  positive control. It is an observation, not a versioned test, and it does not
+  show which of the two OpenCode `agents` destinations was read.
+- The checkpoint command is named `save-checkpoint`: Claude Code lists
+  `checkpoint` as an alias of its built-in `/rewind` command (Claude Code commands
+  reference, consulted 2026-11-30).
+- Two behaviors of the base revision stay open: a regular file found at a stable
+  projection path is replaced, and a checkout without `skills/` passes and leaves
+  that Skill link broken.
+- A session that starts outside this repository does not run the first-run check.
+  On a new machine the first session has to start inside the repository.
 - **Linux:** the earlier Alpine container run covered the previous block. The
   current block is `NOT VERIFIED` on Linux and other distributions.
 - **Windows:** simulated with command shims. A real run in Git Bash is `NOT
   VERIFIED`.
-- Whether each client follows `AGENTS.md` and runs the first-run check on its own
-  is `NOT VERIFIED` until each client is opened in the repository. The check is an
-  instruction that the agent executes; it is not enforced by the client.
+- Whether a client follows `AGENTS.md` and runs the first-run check on its own is
+  `NOT VERIFIED` for OpenCode and Codex; the Claude Code observation above covers
+  the `ready` path. The path where the record is missing and a client's agent then
+  runs the block is `NOT VERIFIED` in every client. The check is an instruction
+  that the agent executes; it is not enforced by the client.
 - The first session may need the shell permission of the client to run the block.
 - The record shows the block ran. It does not prove discovery; `/system-check`
   inside each client does.
@@ -989,5 +1076,7 @@ repository, and its directory is the root.
 - `references/portability.md` — the portability contract this workflow serves.
 - `workflows/system-validation.md` — the structural check of the repository.
 - `commands/system-check.md` — the discovery check run after bootstrap.
+- `references/system-workflow-regression-matrix.md` — R-193 covers this block and
+  R-212 its link set.
 
 The first-run rule is First Run on This Machine in AGENTS.md (M-120).

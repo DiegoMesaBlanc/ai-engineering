@@ -194,9 +194,9 @@ A new project is created through `commands/create-project.md` and
 `workflows/project-initialization.md`, which recovers the source analysis,
 agrees the scope catalog, asks the user to choose the architectural style,
 and then creates the project one step at a time, stopping at every
-checkpoint. The command is the explicit signal: without it, do not create a
-project from zero, ask the user first. Do not create a new project inline in
-this workflow.
+checkpoint. The command typed by the user is the explicit signal: without it, do
+not create a project from zero, ask the user to type it. Do not create a new
+project inline in this workflow.
 
 Do not introduce a monorepo or microfrontends without evidence.
 

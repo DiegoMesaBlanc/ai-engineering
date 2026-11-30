@@ -59,7 +59,7 @@ which artifacts it builds. There are no other modes and no flags.
   repository, and delete them when finished.
 - Do not print credentials or secret values.
 - Use shell commands only when necessary and request permission when
-  required by OpenCode.
+  the client requires it.
 
 ## Output
 

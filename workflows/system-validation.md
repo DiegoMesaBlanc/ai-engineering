@@ -53,7 +53,7 @@ Check for the existence of:
 - commands/system-check.md
 - commands/validate.md
 - commands/code-audit.md
-- commands/checkpoint.md
+- commands/save-checkpoint.md
 - commands/resume-work.md
 - commands/provider-check.md
 - commands/delivery-check.md
@@ -259,9 +259,9 @@ string-equality check.
 
 ## 4. Validate Client Adapters
 
-For OpenCode, inspect:
+For every client that has a global configuration directory, inspect:
 
-- global AGENTS.md configuration
+- global shared-instructions configuration
 - global command discovery
 - global agent discovery
 - global Skill discovery
@@ -269,6 +269,14 @@ For OpenCode, inspect:
 - referenced agent names
 - agent frontmatter
 - relevant permissions
+
+OpenCode and Claude Code discover commands. Codex custom prompts are deprecated
+in favor of Skills, and the system links no command or Skill directory for Codex,
+so global command discovery and global Skill discovery do not apply to Codex, and
+a claim that a file in `commands/` becomes a Codex slash command is a finding.
+The destination each client reads is defined once in the Authorized paths table
+of `workflows/bootstrap.md`; inspect that destination, and do not repeat the
+path here. §6.8 compares that table with the block.
 
 Inspect existing paths before suggesting any link changes.
 
@@ -436,7 +444,7 @@ Verify that checkpoint and recovery behavior is defined once and remains
 safe:
 
 - `workflows/session-resilience.md` is the single canonical definition
-- `/checkpoint` and `/resume-work` delegate to that workflow instead of
+- `/save-checkpoint` and `/resume-work` delegate to that workflow instead of
   duplicating its logic
 - checkpoints are written to a provider-neutral user-level handoff directory
   outside the target project's source tree, using the same state root as
@@ -473,21 +481,21 @@ Verify checkpoint slug and overwrite rules statically:
   the self-learning store, with no client-specific path such as a fixed
   OpenCode, Claude, Codex, or Aider directory
 - AGENTS.md delegates to that workflow instead of repeating the literal
-  path, and `/checkpoint` and `/resume-work` reference the workflow's path
+  path, and `/save-checkpoint` and `/resume-work` reference the workflow's path
   without duplicating it
 - checkpoint identity uses the task identifier or a generated checkpoint
   identifier and never relies on the branch name alone
 - task and checkpoint identifiers are normalized into safe file names:
   path separators, `.`/`..` components, and other unsafe characters are
   rejected before any path is derived
-- `/checkpoint` resolves the final checkpoint path and verifies it stays
+- `/save-checkpoint` resolves the final checkpoint path and verifies it stays
   inside the authorized handoff directory, rejecting identifiers, paths,
   or symlinks that would escape it
 - `/resume-work` applies the same normalization when resolving a supplied
   task identifier or checkpoint path
-- no two checkpoint-writing implementations exist; `/checkpoint` and
+- no two checkpoint-writing implementations exist; `/save-checkpoint` and
   `/resume-work` delegate to the workflow and do not duplicate its logic
-- `/checkpoint` rejects checkpoint paths outside the authorized handoff
+- `/save-checkpoint` rejects checkpoint paths outside the authorized handoff
   directory
 - `/resume-work` lists multiple matching checkpoints and asks for a
   selection instead of picking one by branch name
@@ -792,6 +800,83 @@ apply a rule that no longer exists.
   superseded phrasings when a rule changed, and confirm each is gone.
 - A command must not copy a block from the workflow it delegates to.
 
+### 6.8 Client link set
+
+The Authorized paths table of `workflows/bootstrap.md` is the single
+definition of the link set, and the block of that workflow must create exactly
+that set. `link_set_check` compares the destinations of the table with the
+destinations passed to `link_one` and `relink_projection`, in both directions,
+so a row without a call and a call without a row are each reported with the
+destination that differs. A comment line of the block is not a call. It compares
+destinations and does not compare targets; V3.29 asserts the target of each link.
+It reads the file it is given, so the same function checks the repository and a
+fixture. Run the block below from the repository root.
+
+```sh
+if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
+link_set_check() {
+  file="${1:-workflows/bootstrap.md}"
+  awk '
+    /^## Authorized paths/ { table = 1; next }
+    table && /^## / { table = 0 }
+    table && /^\|/ {
+      split($0, cell, "|")
+      destination = cell[2]
+      gsub(/^[ `]+|[ `]+$/, "", destination)
+      if (destination ~ /^\$HOME\//) declared[destination] = 1
+      next
+    }
+    /^## The block$/ { block = 1; next }
+    block && /^## / { block = 0 }
+    block && /^[[:space:]]*#/ { next }
+    block && /link_one "/ {
+      destination = $0
+      sub(/^.*link_one +"[^"]*" +"/, "", destination)
+      sub(/".*$/, "", destination)
+      if (destination ~ /^\$HOME\//) created[destination] = 1
+      next
+    }
+    block && /relink_projection "/ {
+      destination = $0
+      sub(/^.*relink_projection +"/, "", destination)
+      sub(/".*$/, "", destination)
+      if (destination ~ /^\$HOME\//) created[destination] = 1
+    }
+    END {
+      status = 0
+      read_count = 0
+      for (destination in declared) read_count++
+      for (destination in created) read_count++
+      if (!read_count) {
+        printf "NOT VERIFIED LINK-SET-001: no destination was read from %s\n", FILENAME
+        exit 2
+      }
+      for (destination in declared)
+        if (!(destination in created)) {
+          printf "FAIL LINK-SET-001: %s is in the table and no call creates it\n", destination
+          status = 1
+        }
+      for (destination in created)
+        if (!(destination in declared)) {
+          printf "FAIL LINK-SET-001: %s is created and not in the table\n", destination
+          status = 1
+        }
+      if (!status) {
+        total = 0
+        for (destination in declared) total++
+        printf "PASS LINK-SET-001: %d destinations match\n", total
+      }
+      exit status
+    }
+  ' "$file"
+}
+
+link_set_check workflows/bootstrap.md
+```
+
+A `PASS` states how many destinations agreed. A file from which no destination
+was read is `NOT VERIFIED` with exit status 2, never a match.
+
 ## 7. Provider State
 
 Distinguish:
@@ -985,7 +1070,7 @@ Return:
 - Missing files:
 - Invalid references:
 - Policy contradictions:
-- OpenCode discovery:
+- Client discovery (per client):
 - Codex CLI instruction loading:
 - Codex CLI behavioral execution:
 - Provider configuration status:
@@ -1118,6 +1203,9 @@ Return:
 - V3.25 BOUND-001 cites the declaration line, not a comment that names the bound (M-54)
 - V3.26 DB-005 derives the visibility column from non-comment migration text, not a comment keyword (M-100)
 - V3.27 the commit-gate secrets scan redacts matched secret values from output (M-123, AGENTS.md:712)
+- V3.28 the client link set: §6.8 run as written reports the eleven destinations of the repository, a disagreeing or commented-call fixture fails, an unreadable file is `NOT VERIFIED`, and a block without the call is silent (R-212)
+- V3.29 the bootstrap block in a temporary HOME and state root under `sh`, `bash`, and zsh: the first-run line, the eleven links and their targets, the ledger, the ready record, record pruning, the rerun, link repair and refusal, and an untouched repository, with mutation controls (R-193)
+- V3.30 the project creation rule states on each of its surfaces that the signal is the command typed by the user, and a surface without that wording is reported (M-17)
 - External Skill readiness:
 
 The numbering skips V2.9 to V2.11: those identifiers were never used, and
@@ -11153,5 +11241,614 @@ printf '%s\n' "$fixed" | grep -qF 'src/config.ts:1:' \
 printf 'V3.27 probe: control contains marker=%s\n' "$(printf '%s\n' "$pre" | grep -qF "$marker" && echo yes || echo no)"
 printf 'V3.27 probe: fixed contains marker=%s\n' "$(printf '%s\n' "$fixed" | grep -qF "$marker" && echo yes || echo no)"
 [ "$failures" -eq 0 ] && echo "V3.27 PASS" || echo "V3.27 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.28 the client link set: §6.8 run exactly as written must report the eleven
+  destinations of the repository. The controls are a fixture whose table and calls
+  disagree in both directions, a fixture whose call is commented out, a fixture
+  from which no destination can be read, and the §6.8 block with its call removed,
+  which must print no `PASS`.
+
+```sh
+if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
+root="$(cd "${1:-.}" && pwd)"
+failures=0
+
+for cmd in awk mktemp sh printf grep cmp; do
+  command -v "$cmd" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.28: $cmd is not available, no fixture was run"; exit 2; }
+done
+
+fx=$(mktemp -d "${TMPDIR:-/tmp}/v328.XXXXXX") || { echo "NOT VERIFIED V3.28: mktemp failed"; exit 2; }
+trap 'rm -rf "$fx"' EXIT
+
+awk '/^link_set_check\(\) \{/,/^\}$/' "$root/workflows/system-validation.md" > "$fx/link_set_check.sh"
+grep -q '^link_set_check() {' "$fx/link_set_check.sh" \
+  || { echo "NOT VERIFIED V3.28: link_set_check could not be extracted from system-validation.md"; exit 2; }
+
+awk '/^### 6\.8 /{s=1;next} s&&/^## /{exit} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' \
+  "$root/workflows/system-validation.md" > "$fx/section.sh"
+[ -s "$fx/section.sh" ] || { echo "NOT VERIFIED V3.28: the 6.8 block could not be extracted"; exit 2; }
+grep -v '^link_set_check ' "$fx/section.sh" > "$fx/nocall.sh"
+
+cat > "$fx/compliant.md" <<'MD'
+## Authorized paths
+
+| Link | Points to |
+|---|---|
+| `$HOME/.client/commands` | `commands/` |
+| `$HOME/.client/agents` | the generated projection |
+
+## The block
+
+link_one "$root/commands" "$HOME/.client/commands"
+relink_projection "$HOME/.client/agents" "$generated" "$root/agents"
+MD
+
+cat > "$fx/defective.md" <<'MD'
+## Authorized paths
+
+| Link | Points to |
+|---|---|
+| `$HOME/.client/commands` | `commands/` |
+| `$HOME/.client/agents` | the generated projection |
+
+## The block
+
+link_one "$root/commands" "$HOME/.client/commands"
+link_one "$root/skills" "$HOME/.client/skills"
+MD
+
+cat > "$fx/commented.md" <<'MD'
+## Authorized paths
+
+| Link | Points to |
+|---|---|
+| `$HOME/.client/commands` | `commands/` |
+| `$HOME/.client/agents` | the generated projection |
+
+## The block
+
+    # link_one "$root/commands" "$HOME/.client/commands"
+    relink_projection "$HOME/.client/agents" "$generated" "$root/agents"
+MD
+
+cat > "$fx/unreadable.md" <<'MD'
+## Paths
+
+| Link | Points to |
+|---|---|
+| `$HOME/.client/commands` | `commands/` |
+
+## Script
+
+link_one "$root/commands" "$HOME/.client/commands"
+MD
+
+run_check() {
+  ( . "$fx/link_set_check.sh"; link_set_check "$1" )
+}
+
+pre="$(run_check "$fx/defective.md")"; pre_status=$?
+fixed="$(run_check "$fx/compliant.md")"; fixed_status=$?
+commented="$(run_check "$fx/commented.md")"; commented_status=$?
+unread="$(run_check "$fx/unreadable.md")"; unread_status=$?
+section="$(cd "$root" && sh "$fx/section.sh" 2>&1)"; section_status=$?
+nocall="$(cd "$root" && sh "$fx/nocall.sh" 2>&1)"
+
+[ "$pre_status" -ne 0 ] \
+  || { printf 'FAIL V3.28: defective fixture exited 0, got: %s\n' "${pre:-<none>}"; failures=1; }
+printf '%s\n' "$pre" | grep -qF 'FAIL LINK-SET-001: $HOME/.client/agents is in the table and no call creates it' \
+  || { printf 'FAIL V3.28: missing table row was not reported, got: %s\n' "${pre:-<none>}"; failures=1; }
+printf '%s\n' "$pre" | grep -qF 'FAIL LINK-SET-001: $HOME/.client/skills is created and not in the table' \
+  || { printf 'FAIL V3.28: undeclared call was not reported, got: %s\n' "${pre:-<none>}"; failures=1; }
+
+[ "$fixed_status" -eq 0 ] \
+  || { printf 'FAIL V3.28: compliant fixture exited %s, got: %s\n' "$fixed_status" "${fixed:-<none>}"; failures=1; }
+printf '%s\n' "$fixed" | grep -qF 'PASS LINK-SET-001: 2 destinations match' \
+  || { printf 'FAIL V3.28: compliant fixture did not report two destinations, got: %s\n' "${fixed:-<none>}"; failures=1; }
+
+{ [ "$commented_status" -eq 1 ] &&
+  printf '%s\n' "$commented" | grep -qF 'FAIL LINK-SET-001: $HOME/.client/commands is in the table and no call creates it'; } \
+  || { printf 'FAIL V3.28: a commented call was counted, status %s, got: %s\n' "$commented_status" "${commented:-<none>}"; failures=1; }
+
+{ [ "$unread_status" -eq 2 ] && printf '%s\n' "$unread" | grep -q '^NOT VERIFIED LINK-SET-001'; } \
+  || { printf 'FAIL V3.28: an unreadable file was not NOT VERIFIED, status %s, got: %s\n' "$unread_status" "${unread:-<none>}"; failures=1; }
+
+[ "$section_status" -eq 0 ] \
+  || { printf 'FAIL V3.28: the 6.8 block exited %s, got: %s\n' "$section_status" "${section:-<none>}"; failures=1; }
+printf '%s\n' "$section" | grep -qF 'PASS LINK-SET-001: 11 destinations match' \
+  || { printf 'FAIL V3.28: the 6.8 block did not report eleven destinations, got: %s\n' "${section:-<none>}"; failures=1; }
+
+cmp -s "$fx/section.sh" "$fx/nocall.sh" \
+  && { echo "FAIL V3.28: the 6.8 block has no link_set_check call to remove"; failures=1; }
+printf '%s\n' "$nocall" | grep -qF 'PASS LINK-SET-001' \
+  && { printf 'FAIL V3.28: the block without its call still reported a PASS, got: %s\n' "$nocall"; failures=1; }
+
+printf 'V3.28 probe: defective findings=%s commented status=%s unreadable status=%s\n' \
+  "$(printf '%s\n' "$pre" | grep -c '^FAIL LINK-SET-001')" "$commented_status" "$unread_status"
+printf 'V3.28 probe: 6.8 block=%s\n' "${section:-<silent>}"
+printf 'V3.28 probe: block without call=%s\n' "${nocall:-<silent>}"
+[ "$failures" -eq 0 ] && echo "V3.28 PASS" || echo "V3.28 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.29 the bootstrap block of `workflows/bootstrap.md`, run in a temporary HOME
+  and state root. The destinations are read from the Authorized paths table and
+  the expected target of each one is declared here by its name and client. The
+  cases are: the first run under `sh` with the first-run line of `AGENTS.md`
+  before and after it; the first run under `bash`, zsh, and `eval` inside zsh; a
+  rerun that keeps the ledger rows and writes the record again; pruning of
+  superseded records of the same repository while records of other keys are kept;
+  a failed run over a ready machine, which leaves no ready record and prunes
+  nothing; repair of broken links and repoint of the canonical `agents` links,
+  with the old target printed; refusal of a foreign link and of the canonical link
+  at the Codex destination; foreign directories; a failed catalog publication,
+  which leaves the `agents` destinations as they were; a real directory at a
+  projection path, which is kept and reported; the manual command of the workflow
+  under `sh` and an interactive zsh; the two copies of the first-run line; and a
+  repository whose tracked, untracked, and ignored files the block does not write.
+  Each mutation control removes or breaks one behavior of the block and must be
+  detected.
+
+```sh
+if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
+root="$(cd "${1:-.}" && pwd)"
+failures=0
+
+for cmd in git awk grep sed dirname mkdir ln readlink cksum mv mktemp sh find sort cmp wc tr; do
+  command -v "$cmd" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.29: $cmd is not available, the block was not run"; exit 2; }
+done
+# The cases run with the git defaults, so a developer setting cannot hide a defect.
+GIT_CONFIG_NOSYSTEM=1; GIT_CONFIG_GLOBAL=/dev/null
+export GIT_CONFIG_NOSYSTEM GIT_CONFIG_GLOBAL
+top="$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)"
+[ -n "$top" ] || { echo "NOT VERIFIED V3.29: $root is not inside a git repository"; exit 2; }
+
+fx=$(mktemp -d "${TMPDIR:-/tmp}/v329.XXXXXX") || { echo "NOT VERIFIED V3.29: mktemp failed"; exit 2; }
+trap 'rm -rf "$fx"' EXIT
+
+awk '/^## The block$/{s=1;next} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' \
+  "$top/workflows/bootstrap.md" > "$fx/block.sh"
+awk '/^## First Run on This Machine$/{s=1;next} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' \
+  "$top/AGENTS.md" > "$fx/first-run.sh"
+awk '/^## Record check$/{s=1;next} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' \
+  "$top/workflows/bootstrap.md" > "$fx/record-check.sh"
+awk '/^## Authorized paths/{t=1;next} t&&/^## /{exit}
+     t&&/^\|/{split($0,cell,"|"); d=cell[2]; gsub(/^[ `]+|[ `]+$/,"",d)
+              if (d ~ /^\$HOME\//) { sub(/^\$HOME\//,"",d); print d }}' \
+  "$top/workflows/bootstrap.md" > "$fx/destinations"
+{ [ -s "$fx/block.sh" ] && [ -s "$fx/first-run.sh" ] && [ -s "$fx/record-check.sh" ] &&
+  [ -s "$fx/destinations" ]; } \
+  || { echo "NOT VERIFIED V3.29: the block, a first-run line, or the table could not be extracted"; exit 2; }
+
+total=$(wc -l < "$fx/destinations" | tr -d ' ')
+[ "$total" -eq 11 ] || { echo "FAIL V3.29: the table lists $total destinations, expected 11"; failures=1; }
+key=$(printf '%s' "$top" | cksum | awk '{print $1}')
+
+one() { grep -E "$1" "$fx/destinations" | head -n 1; }
+claude_commands="$(one '[c]laude/commands$')"
+claude_agents="$(one '[c]laude/agents$')"
+claude_skills="$(one '[c]laude/skills$')"
+codex_agents="$(one '[c]odex/agents$')"
+opencode_commands="$(one '[o]pencode/commands$')"
+opencode_agents="$(grep -E '[o]pencode/agents$' "$fx/destinations")"
+{ [ -n "$claude_commands" ] && [ -n "$claude_agents" ] && [ -n "$claude_skills" ] && [ -n "$codex_agents" ] &&
+  [ -n "$opencode_commands" ] && [ -n "$opencode_agents" ]; } \
+  || { echo "NOT VERIFIED V3.29: a destination the cases need is not in the table"; exit 2; }
+
+fail_case() { echo "FAIL V3.29: $*"; failures=1; }
+# $1 = repository: its status, its tracked changes, and the content of untracked and ignored files
+repository_state() {
+  {
+    git -C "$1" status --porcelain --ignored
+    git -C "$1" diff
+    git -C "$1" -c core.quotePath=false ls-files --others | grep -v '\.DS_Store$' | while IFS= read -r other; do
+      printf '%s ' "$other"; cksum < "$1/$other" 2>/dev/null || echo unreadable
+    done
+  } | cksum
+}
+repository_before="$(repository_state "$top")"
+
+# $1 = block file; $2 = case directory; $3 = shell (sh, bash, zsh, zsh-eval); $4 = repository
+run_block() {
+  mkdir -p "$2/home"
+  (
+    cd "${4:-$top}" || exit 2
+    HOME="$2/home"; AI_ENGINEERING_STATE_HOME="$2/state"; ZDOTDIR="$2/home"
+    export HOME AI_ENGINEERING_STATE_HOME ZDOTDIR
+    case "${3:-sh}" in
+      zsh-eval) zsh -c 'eval "$(cat "$1")"' zsh-eval "$1" ;;
+      *) "${3:-sh}" "$1" ;;
+    esac 2>&1
+  )
+}
+first_run_line() {
+  (cd "$top" && HOME="$1/home" AI_ENGINEERING_STATE_HOME="$1/state" sh "$fx/first-run.sh")
+}
+# $1 = destination relative to HOME; $2 = case directory
+expected_target() {
+  name="${1##*/}"
+  case "$name" in
+    agents)
+      case "$1" in
+        *opencode*) printf '%s\n' "$2/state/projections/opencode/agents" ;;
+        *[c]laude*) printf '%s\n' "$2/state/projections/claude/agents" ;;
+        *[c]odex*) printf '%s\n' "$2/state/projections/codex/agents" ;;
+      esac ;;
+    *) printf '%s\n' "$top/$name" ;;
+  esac
+}
+# $1 = case directory; sets matched to the number of destinations that link and resolve as declared
+check_links() {
+  matched=0
+  while IFS= read -r d; do
+    want="$(expected_target "$d" "$1")"
+    if [ -L "$1/home/$d" ] && [ "$(readlink "$1/home/$d")" = "$want" ] && [ -e "$1/home/$d" ]; then
+      matched=$((matched + 1))
+    else
+      fail_case "$d does not link to $want ($1)"
+    fi
+  done < "$fx/destinations"
+}
+links_snapshot() {
+  while IFS= read -r d; do printf '%s %s\n' "$d" "$(readlink "$1/home/$d")"; done < "$fx/destinations"
+}
+seed_records() {
+  mkdir -p "$1/state/bootstrap"
+  for record in "$key.done" "$key.v2.done" "${key}1.done" "999999.v2.done"; do
+    printf 'seed\n' > "$1/state/bootstrap/$record"
+  done
+}
+seed_ledger_row() {
+  printf 'L-probe\tglobal\tenforced\tPROBE-001\tv329\t2026-01-01\tglobal/probe.md\n' >> "$1/state/learnings/index.tsv"
+}
+
+cmp -s "$fx/first-run.sh" "$fx/record-check.sh" \
+  || fail_case "the first-run line of AGENTS.md and of the bootstrap workflow differ"
+
+# Case 1: first run under sh
+c1="$fx/c1"; mkdir -p "$c1/home"
+before="$(first_run_line "$c1")"
+out="$(run_block "$fx/block.sh" "$c1")"; exit_code=$?
+after="$(first_run_line "$c1")"
+[ "$before" = missing ] || fail_case "the first-run line printed '$before' before the run, expected missing"
+[ "$exit_code" -eq 0 ] || { fail_case "first run exited $exit_code"; printf '%s\n' "$out" | grep '^FAIL'; }
+[ "$after" = ready ] || fail_case "the first-run line printed '$after' after the run, expected ready"
+[ -f "$c1/state/bootstrap/$key.v3.done" ] || fail_case "the first run wrote no .v3 record"
+check_links "$c1"
+(cd "$c1/home" && find . ! -type d | sed 's#^\./##' | sort) > "$fx/home-entries"
+sort "$fx/destinations" > "$fx/destinations.sorted"
+cmp -s "$fx/home-entries" "$fx/destinations.sorted" \
+  || fail_case "the HOME holds entries other than the table destinations"
+(cd "$c1/home" && find . -type d ! -name . | sed 's#^\./##') | while IFS= read -r dir; do
+  awk -v parent="$dir/" 'index($0, parent) == 1 { found = 1 } END { exit !found }' "$fx/destinations" || echo "$dir"
+done > "$fx/extra-dirs"
+[ ! -s "$fx/extra-dirs" ] || fail_case "a directory that is no parent of a destination was created: $(head -n 1 "$fx/extra-dirs")"
+printf 'V3.29 probe: first run exit=%s pass=%s fail=%s links=%s line=%s->%s\n' "$exit_code" \
+  "$(printf '%s\n' "$out" | grep -c '^PASS')" "$(printf '%s\n' "$out" | grep -c '^FAIL')" \
+  "$matched" "$before" "$after"
+
+# Case 1b: first run under the other shells a client may use
+for shell_name in bash zsh zsh-eval; do
+  if ! command -v "${shell_name%-eval}" >/dev/null 2>&1; then
+    echo "NOT VERIFIED V3.29: ${shell_name%-eval} is not available, the $shell_name run was not executed"
+    continue
+  fi
+  cs="$fx/shell-$shell_name"
+  out="$(run_block "$fx/block.sh" "$cs" "$shell_name")"; exit_code=$?
+  [ "$exit_code" -eq 0 ] || { fail_case "the $shell_name run exited $exit_code"; printf '%s\n' "$out" | grep '^FAIL'; }
+  [ -f "$cs/state/bootstrap/$key.v3.done" ] || fail_case "the $shell_name run wrote no .v3 record"
+  check_links "$cs"
+  printf 'V3.29 probe: %s exit=%s pass=%s links=%s\n' "$shell_name" "$exit_code" \
+    "$(printf '%s\n' "$out" | grep -c '^PASS')" "$matched"
+done
+
+# Case 2: rerun on the prepared machine
+seed_ledger_row "$c1"
+printf 'stale\n' > "$c1/state/bootstrap/$key.v3.done"
+links_snapshot "$c1" > "$fx/links.before"
+ledger_before="$(cksum < "$c1/state/learnings/index.tsv")"
+catalog_before="$(readlink "$c1/state/projections/claude/agents")"
+out="$(run_block "$fx/block.sh" "$c1")"; exit_code=$?
+links_snapshot "$c1" > "$fx/links.after"
+catalog_after="$(readlink "$c1/state/projections/claude/agents")"
+[ "$exit_code" -eq 0 ] || fail_case "rerun exited $exit_code"
+cmp -s "$fx/links.before" "$fx/links.after" || fail_case "the rerun changed a client link"
+[ "$ledger_before" = "$(cksum < "$c1/state/learnings/index.tsv")" ] || fail_case "the rerun changed the ledger"
+[ "$catalog_before" != "$catalog_after" ] || fail_case "the rerun did not publish a new catalog version"
+for client in opencode claude codex; do
+  versions=$(find "$c1/state/projections/$client" -mindepth 1 -maxdepth 1 -type d -name '.agents.*' | wc -l | tr -d ' ')
+  [ "$versions" -eq 1 ] || fail_case "$client keeps $versions catalog versions after the rerun, expected 1"
+done
+[ "$(cat "$c1/state/bootstrap/$key.v3.done" 2>/dev/null)" = "$top" ] || fail_case "the rerun did not write the record again"
+printf 'V3.29 probe: rerun exit=%s catalog replaced=%s\n' "$exit_code" \
+  "$([ "$catalog_before" != "$catalog_after" ] && echo yes || echo no)"
+
+# Case 3: superseded records of this repository are removed, other keys are kept
+c2="$fx/c2"; seed_records "$c2"
+out="$(run_block "$fx/block.sh" "$c2")"; exit_code=$?
+[ "$exit_code" -eq 0 ] || fail_case "the run over seeded records exited $exit_code"
+[ ! -e "$c2/state/bootstrap/$key.done" ] || fail_case "the unversioned record was kept"
+[ ! -e "$c2/state/bootstrap/$key.v2.done" ] || fail_case "the .v2 record was kept"
+[ -f "$c2/state/bootstrap/${key}1.done" ] || fail_case "a record of another key was removed"
+[ -f "$c2/state/bootstrap/999999.v2.done" ] || fail_case "a record of another repository was removed"
+printf 'V3.29 probe: pruning removed=%s\n' "$(printf '%s\n' "$out" | grep -c '^NOTE  removed superseded')"
+
+# $1 = block file; $2 = case directory: a ready machine whose next run fails
+failed_run_over_ready() {
+  run_block "$fx/block.sh" "$2" >/dev/null
+  seed_records "$2"
+  rm -f "$2/home/$claude_commands"
+  mkdir -p "$2/home/$claude_commands"
+  run_block "$1" "$2" >/dev/null
+}
+
+# Case 3b: a failed run over a ready machine leaves no ready record and prunes nothing
+c7="$fx/c7"; failed_run_over_ready "$fx/block.sh" "$c7"; exit_code=$?
+[ "$exit_code" -ne 0 ] || fail_case "the failed run over a ready machine exited 0"
+[ ! -e "$c7/state/bootstrap/$key.v3.done" ] || fail_case "a failed run kept the ready record"
+{ [ -f "$c7/state/bootstrap/$key.v2.done" ] && [ -f "$c7/state/bootstrap/$key.done" ]; } \
+  || fail_case "a failed run removed a superseded record"
+printf 'V3.29 probe: failed rerun exit=%s\n' "$exit_code"
+
+# $1 = block file; $2 = case directory: broken links and canonical agents links
+repair_run() {
+  mkdir -p "$2/home"
+  for d in $claude_commands $codex_agents; do mkdir -p "$(dirname "$2/home/$d")"; done
+  ln -s "$fx/gone-commands" "$2/home/$claude_commands"
+  ln -s "$fx/gone-agents" "$2/home/$codex_agents"
+  for d in $opencode_agents $claude_agents; do
+    mkdir -p "$(dirname "$2/home/$d")"; ln -s "$top/agents" "$2/home/$d"
+  done
+  run_block "$1" "$2"
+}
+
+# Case 4a: broken links are repaired and canonical agents links repointed, with the old target printed
+c4="$fx/c4"; out="$(repair_run "$fx/block.sh" "$c4")"; exit_code=$?
+[ "$exit_code" -eq 0 ] || fail_case "the repair run exited $exit_code"
+for d in $claude_commands $codex_agents $opencode_agents $claude_agents; do
+  [ "$(readlink "$c4/home/$d")" = "$(expected_target "$d" "$c4")" ] || fail_case "$d was not repaired or repointed"
+done
+printf '%s\n' "$out" | grep -F "$c4/home/$claude_commands " | grep -qF "$fx/gone-commands" \
+  || fail_case "the repair of a broken link did not print its old target"
+printf '%s\n' "$out" | grep -F "$c4/home/$codex_agents " | grep -qF "$fx/gone-agents" \
+  || fail_case "the repair of a broken agents link did not print its old target"
+for d in $opencode_agents $claude_agents; do
+  printf '%s\n' "$out" | grep -F "$c4/home/$d " | grep -qF "$top/agents" \
+    || fail_case "the repoint of $d did not print its old target"
+done
+printf 'V3.29 probe: repair exit=%s\n' "$exit_code"
+
+# Case 4b: a foreign link and the canonical link at the Codex destination are refused
+c5="$fx/c5"; mkdir -p "$c5/home" "$fx/foreign"
+mkdir -p "$(dirname "$c5/home/$codex_agents")" "$(dirname "$c5/home/$opencode_commands")"
+ln -s "$top/agents" "$c5/home/$codex_agents"
+ln -s "$fx/foreign" "$c5/home/$opencode_commands"
+out="$(run_block "$fx/block.sh" "$c5")"; exit_code=$?
+[ "$exit_code" -ne 0 ] || fail_case "the refusal run exited 0"
+[ "$(readlink "$c5/home/$codex_agents")" = "$top/agents" ] || fail_case "the Codex agents link was changed"
+[ "$(readlink "$c5/home/$opencode_commands")" = "$fx/foreign" ] || fail_case "a foreign link was changed"
+for d in $codex_agents $opencode_commands; do
+  printf '%s\n' "$out" | grep '^FAIL' | grep -qF "$c5/home/$d " || fail_case "no FAIL line names $d"
+done
+[ ! -e "$c5/state/bootstrap/$key.v3.done" ] || fail_case "a refused run wrote a record"
+printf 'V3.29 probe: refusal exit=%s\n' "$exit_code"
+
+# $1 = block file; $2 = case directory: a directory at a link_one and at an agents destination
+directory_run() {
+  for d in $claude_commands $claude_agents; do
+    mkdir -p "$2/home/$d"; printf 'keep\n' > "$2/home/$d/keep"
+  done
+  run_block "$1" "$2"
+}
+directory_kept() { [ ! -L "$1" ] && [ "$(cat "$1/keep" 2>/dev/null)" = keep ]; }
+
+# Case 5: foreign directories at destinations are kept
+c6="$fx/c6"; out="$(directory_run "$fx/block.sh" "$c6")"; exit_code=$?
+[ "$exit_code" -ne 0 ] || fail_case "a foreign directory run exited 0"
+for d in $claude_commands $claude_agents; do
+  directory_kept "$c6/home/$d" || fail_case "the foreign directory $d was changed"
+  printf '%s\n' "$out" | grep '^FAIL' | grep -qF "$c6/home/$d " || fail_case "no FAIL line names the directory $d"
+done
+[ "$(first_run_line "$c6")" = missing ] || fail_case "a failed run left the repository ready"
+printf 'V3.29 probe: foreign directory exit=%s\n' "$exit_code"
+
+# $1 = block file; $2 = case directory: canonical agents links on a machine whose publication fails
+unpublished_run() {
+  mkdir -p "$2/home"
+  for d in $opencode_agents $claude_agents; do
+    mkdir -p "$(dirname "$2/home/$d")"; ln -s "$top/agents" "$2/home/$d"
+  done
+  sed -e 's/^    publish_projection opencode .*/    fail "forced publication failure"/' \
+      -e 's/^    publish_projection claude .*/    fail "forced publication failure"/' "$1" > "$2/block.sh"
+  run_block "$2/block.sh" "$2"
+}
+
+# Case 6: a failed publication leaves the agents destinations as they were
+c8="$fx/c8"; out="$(unpublished_run "$fx/block.sh" "$c8")"; exit_code=$?
+[ "$exit_code" -ne 0 ] || fail_case "a failed publication run exited 0"
+for d in $opencode_agents $claude_agents; do
+  { [ "$(readlink "$c8/home/$d")" = "$top/agents" ] && [ -e "$c8/home/$d" ]; } \
+    || fail_case "$d was repointed although its projection was not published"
+  printf '%s\n' "$out" | grep '^FAIL' | grep -qF "$c8/home/$d " || fail_case "no FAIL line names the unchanged $d"
+done
+printf 'V3.29 probe: failed publication exit=%s\n' "$exit_code"
+
+# $1 = block file; $2 = case directory: a real directory at a stable projection path
+migrated_run() {
+  mkdir -p "$2/state/projections/claude/agents"
+  printf 'keep\n' > "$2/state/projections/claude/agents/keep"
+  run_block "$1" "$2"
+}
+migrated_kept() {
+  [ "$(cat "$1"/state/projections/claude/.agents.migrated.*/keep 2>/dev/null)" = keep ]
+}
+
+# Case 7: that directory is moved aside, kept, and reported
+c9="$fx/c9"; out="$(migrated_run "$fx/block.sh" "$c9")"; exit_code=$?
+[ "$exit_code" -eq 0 ] || fail_case "the migration run exited $exit_code"
+migrated_kept "$c9" || fail_case "the previous projection directory was not kept"
+printf '%s\n' "$out" | grep '^NOTE' | grep -qF '.agents.migrated.' || fail_case "the kept directory was not reported"
+printf 'V3.29 probe: migrated directory exit=%s kept=%s\n' "$exit_code" "$(migrated_kept "$c9" && echo yes || echo no)"
+
+# Case 8: the manual command of the workflow, under sh and typed into an interactive zsh
+awk '/^## When it runs$/{s=1;next} s&&/^## /{exit} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' \
+  "$top/workflows/bootstrap.md" > "$fx/manual.sh"
+if [ "$(wc -l < "$fx/manual.sh" | tr -d ' ')" -ne 1 ] || ! grep -q '^awk .*| sh$' "$fx/manual.sh"; then
+  fail_case "the manual command is not one awk line piped to sh"
+else
+  for shell_name in sh zsh-interactive; do
+    cm="$fx/manual-$shell_name"; mkdir -p "$cm/home"
+    case "$shell_name" in
+      sh) out="$(run_block "$fx/manual.sh" "$cm")" ;;
+      *)
+        if ! command -v zsh >/dev/null 2>&1; then
+          echo "NOT VERIFIED V3.29: zsh is not available, the interactive manual command was not executed"
+          continue
+        fi
+        out="$(cd "$top" && HOME="$cm/home" AI_ENGINEERING_STATE_HOME="$cm/state" ZDOTDIR="$cm/home" zsh -f -i < "$fx/manual.sh" 2>&1)" ;;
+    esac
+    [ -f "$cm/state/bootstrap/$key.v3.done" ] || fail_case "the manual command under $shell_name wrote no .v3 record"
+    check_links "$cm"
+    printf 'V3.29 probe: manual %s pass=%s links=%s\n' "$shell_name" "$(printf '%s\n' "$out" | grep -c '^PASS')" "$matched"
+  done
+fi
+
+[ "$(repository_state "$top")" = "$repository_before" ] || fail_case "the repository changed while the block ran"
+
+# Mutation controls: each one breaks one behavior of the block and must be detected.
+detected=0
+controls=0
+# $1 = name; $2 = sed program; sets mutant to the mutated block, or fails the control
+mutate() {
+  controls=$((controls + 1)); mutant="$fx/mutant-$1.sh"
+  sed "$2" "$fx/block.sh" > "$mutant"
+  ! cmp -s "$fx/block.sh" "$mutant" || { fail_case "control $1 could not change the block"; return 1; }
+}
+caught() { detected=$((detected + 1)); }
+missed() { fail_case "control $1 was not detected, so its case proves nothing"; }
+
+if mutate no-prune 's/rm -f "\$old" && note "removed superseded/true \&\& note "removed superseded/'; then
+  seed_records "$fx/m-prune"; run_block "$mutant" "$fx/m-prune" >/dev/null
+  if [ -e "$fx/m-prune/state/bootstrap/$key.v2.done" ]; then caught; else missed no-prune; fi
+fi
+controls=$((controls + 1))
+grep -vF "\$HOME/$claude_commands\"" "$fx/block.sh" > "$fx/mutant-no-commands.sh"
+run_block "$fx/mutant-no-commands.sh" "$fx/m-commands" >/dev/null
+if [ -L "$fx/m-commands/home/$claude_skills" ] && [ ! -e "$fx/m-commands/home/$claude_commands" ]; then caught; else missed no-commands; fi
+if command -v zsh >/dev/null 2>&1; then
+  if mutate no-zsh-guard '/emulate sh/d'; then
+    if run_block "$mutant" "$fx/m-zsh" zsh >/dev/null; then missed no-zsh-guard; else caught; fi
+  fi
+else
+  echo "NOT VERIFIED V3.29: zsh is not available, the zsh guard control was not executed"
+fi
+if mutate ledger-rewrite 's/if \[ ! -f "\$index" \]; then/if true; then/'; then
+  run_block "$fx/block.sh" "$fx/m-ledger" >/dev/null; seed_ledger_row "$fx/m-ledger"
+  run_block "$mutant" "$fx/m-ledger" >/dev/null
+  if grep -q '^L-probe' "$fx/m-ledger/state/learnings/index.tsv"; then missed ledger-rewrite; else caught; fi
+fi
+if mutate remove-directory 's/fail "\$dest exists and is not a link; it was not changed"/rm -rf "$dest"/'; then
+  directory_run "$mutant" "$fx/m-directory" >/dev/null
+  if directory_kept "$fx/m-directory/home/$claude_agents"; then missed remove-directory; else caught; fi
+fi
+if mutate keep-record 's/if \[ -f "\$record" \] && rm -f "\$record"; then/if false; then/'; then
+  failed_run_over_ready "$mutant" "$fx/m-record"
+  if [ -e "$fx/m-record/state/bootstrap/$key.v3.done" ]; then caught; else missed keep-record; fi
+fi
+if mutate prune-on-failure 's/^    if \[ "\$failures" -eq 0 \]; then$/    if true; then/'; then
+  failed_run_over_ready "$mutant" "$fx/m-failure"
+  if [ -e "$fx/m-failure/state/bootstrap/$key.v2.done" ]; then missed prune-on-failure; else caught; fi
+fi
+if mutate no-relink-repair 's/if \[ ! -e "\$dest" \] || \[ "\$known" = yes \]; then/if [ "$known" = yes ]; then/'; then
+  repair_run "$mutant" "$fx/m-repair" >/dev/null
+  if [ "$(readlink "$fx/m-repair/home/$codex_agents")" = "$fx/gone-agents" ]; then caught; else missed no-relink-repair; fi
+fi
+if mutate no-projection-guard 's/if \[ ! -d "\$target" \]; then/if false; then/'; then
+  unpublished_run "$mutant" "$fx/m-unpublished" >/dev/null
+  if [ -e "$fx/m-unpublished/home/$claude_agents" ]; then missed no-projection-guard; else caught; fi
+fi
+if mutate prune-migrated '/\.agents\.migrated\.\*) continue/d'; then
+  migrated_run "$mutant" "$fx/m-migrated" >/dev/null
+  if [ -L "$fx/m-migrated/state/projections/claude/agents" ] && ! migrated_kept "$fx/m-migrated"; then caught; else missed prune-migrated; fi
+fi
+controls=$((controls + 1))
+if git clone -q "$top" "$fx/clone" 2>/dev/null; then
+  printf 'seed\n' > "$fx/clone/untracked-probe"
+  clone_before="$(repository_state "$fx/clone")"
+  awk '{ print } /pass "repository root \$root"/ { print "    printf x >> \"$root/untracked-probe\"" }' \
+    "$fx/block.sh" > "$fx/mutant-writes.sh"
+  run_block "$fx/mutant-writes.sh" "$fx/m-writes" sh "$fx/clone" >/dev/null
+  if [ "$(repository_state "$fx/clone")" != "$clone_before" ]; then caught; else missed writes-repository; fi
+  controls=$((controls + 1))
+  printf 'ignored-*\n' >> "$fx/clone/.git/info/exclude"
+  printf 'seed\n' > "$fx/clone/ignored-probé"
+  clone_before="$(repository_state "$fx/clone")"
+  awk '{ print } /pass "repository root \$root"/ { print "    printf x >> \"$root/ignored-probé\"" }' \
+    "$fx/block.sh" > "$fx/mutant-writes-ignored.sh"
+  run_block "$fx/mutant-writes-ignored.sh" "$fx/m-writes-ignored" sh "$fx/clone" >/dev/null
+  if [ "$(repository_state "$fx/clone")" != "$clone_before" ]; then caught; else missed writes-ignored; fi
+else
+  echo "NOT VERIFIED V3.29: the repository could not be cloned, the repository-write control was not executed"
+  controls=$((controls - 1))
+fi
+printf 'V3.29 probe: controls detected=%s of %s\n' "$detected" "$controls"
+
+[ "$failures" -eq 0 ] && echo "V3.29 PASS" || echo "V3.29 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.30 the project creation rule (M-17) says in `AGENTS.md`, the rule registry,
+  the project initialization and task-to-code workflows, and the `create-project`
+  command that the signal is that command typed by the user. The control is a copy
+  of those surfaces with the wording changed, which must be reported for every
+  checked wording.
+
+```sh
+if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
+root="$(cd "${1:-.}" && pwd)"
+failures=0
+
+for cmd in tr grep sed mktemp mkdir dirname; do
+  command -v "$cmd" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.30: $cmd is not available, no surface was read"; exit 2; }
+done
+
+fx=$(mktemp -d "${TMPDIR:-/tmp}/v330.XXXXXX") || { echo "NOT VERIFIED V3.30: mktemp failed"; exit 2; }
+trap 'rm -rf "$fx"' EXIT
+
+cat > "$fx/surfaces" <<'RULES'
+AGENTS.md|`create-project` command, typed by the user. An invocation that the agent starts on its own, or a "yes" reply, is not that command.
+references/mandatory-rules.md|command, typed by the user; an agent-started invocation or a "yes" reply is not that command
+workflows/project-initialization.md|The user typed the `create-project` command
+workflows/task-to-code.md|The command typed by the user is the explicit signal
+commands/create-project.md|`/create-project`, typed by the user, is the explicit signal
+commands/create-project.md|A "yes" reply does not replace the typed command.
+RULES
+
+# $1 = repository root
+typed_rule_check() {
+  while IFS='|' read -r surface wording; do
+    tr '\n' ' ' < "$1/$surface" 2>/dev/null | tr -s ' ' | grep -qF -- "$wording" ||
+      echo "FAIL M-17: $surface does not state that the signal is the command typed by the user: $wording"
+  done < "$fx/surfaces"
+}
+
+real="$(typed_rule_check "$root")"
+[ -z "$real" ] || { printf '%s\n' "$real"; failures=1; }
+
+while IFS='|' read -r surface wording; do
+  mkdir -p "$fx/mutant/$(dirname "$surface")"
+  sed 's/typed/invoked/g; s/not that command/that command/g; s/does not replace/replaces/g' \
+    "$root/$surface" > "$fx/mutant/$surface"
+done < "$fx/surfaces"
+control="$(typed_rule_check "$fx/mutant")"
+total=$(grep -c '|' "$fx/surfaces")
+reported=$(printf '%s\n' "$control" | grep -c '^FAIL M-17')
+[ "$reported" -eq "$total" ] \
+  || { echo "FAIL V3.30: the changed wording was reported $reported times, expected $total"; failures=1; }
+
+printf 'V3.30 probe: wordings checked=%s changed copies reported=%s\n' "$total" "$reported"
+[ "$failures" -eq 0 ] && echo "V3.30 PASS" || echo "V3.30 FAIL"
 [ "$failures" -eq 0 ]
 ```

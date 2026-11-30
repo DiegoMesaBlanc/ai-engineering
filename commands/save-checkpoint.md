@@ -3,7 +3,7 @@ description: Write a user-level checkpoint of the current task state outside the
 agent: orchestrator
 ---
 
-# /checkpoint
+# /save-checkpoint
 
 Run the Session Resilience Workflow:
 
@@ -16,7 +16,7 @@ new session (`/new`).
 
 Optional `$ARGUMENTS`:
 
-- task identifier, used as the checkpoint slug; when absent, `/checkpoint`
+- task identifier, used as the checkpoint slug; when absent, `/save-checkpoint`
   generates a unique checkpoint identifier
 - checkpoint path, accepted only when it resolves inside the authorized
   handoff directory defined in `workflows/session-resilience.md`; reject

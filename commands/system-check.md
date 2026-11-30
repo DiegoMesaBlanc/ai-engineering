@@ -1,5 +1,5 @@
 ---
-description: Read-only audit of ai-engineering structure, OpenCode discovery, client configuration, policy consistency, and provider status.
+description: Read-only audit of ai-engineering structure, client discovery and configuration, policy consistency, and provider status.
 agent: orchestrator
 ---
 
@@ -15,11 +15,11 @@ Check that required files exist, references resolve, Skills are not
 duplicated, command agents exist, and PR/review restrictions remain
 consistent.
 
-For OpenCode, inspect the actual global configuration instead of assuming
+For every client, inspect the actual global configuration instead of assuming
 the repository's setup instructions have already been applied.
 
 Use shell commands only when necessary and request permission when
-required by OpenCode.
+the client requires it.
 
 Do not print credentials or secret values.
 
