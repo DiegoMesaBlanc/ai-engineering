@@ -33,7 +33,7 @@ repository's Markdown stack, and at least two consumers with `file:line`.
 | Proxy (GOF-12 / ST3) | Lazy retrieval of a large catalog so the root does not load it | On-demand skill loading through a trigger manifest | `manifests/skill-triggers@1.md:19`, `contexts/dev.md:16`, `contexts/review.md:16` |
 | Facade (GOF-10 / ST5) | One entry point for command dispatch across clients | `agent: orchestrator` frontmatter in command adapters | `commands/adopt-baseline.md:3`, `commands/task.md:3`, `commands/validate.md:3` |
 | Command (GOF-14 / BE2) | A request object per command adapter, decoupled from execution | One Markdown adapter per command bound by `agent:` | `commands/code-audit.md:3`, `commands/generate-pr.md:3`, `commands/system-check.md:3` |
-| Adapter (GOF-06 / ST1) | One canonical definition projected to several clients | Bootstrap emitter maps canonical tools to each client tool map | `workflows/bootstrap.md:293`, `references/subagent-projection.md:112` |
+| Adapter (GOF-06 / ST1) | One canonical definition projected to several clients | Bootstrap emitter maps canonical tools to each client tool map | `workflows/bootstrap.md:419`, `references/subagent-projection.md:33` |
 
 The Proxy row's lazy-retrieval trigger is defined at
 `manifests/skill-triggers@1.md:19`; the Adapter row's runtime target under
@@ -74,18 +74,18 @@ The composition root is `agents/orchestrator.md`.
    of each run and rewritten only when all checks pass, so a failed regeneration
    leaves the repository `missing` and the first-run gate retries (fail-closed).
    Each catalog is staged in full, gated by exact id set and count, and published
-   by an atomic symlink swap (`workflows/bootstrap.md:509`, `:646`), so a client
+   by an atomic symlink swap (`workflows/bootstrap.md:609`, `workflows/bootstrap.md:809`), so a client
    never caches a partial catalog.
 3. **Exactly four agents; everything else is a subagent.** The only agents are
    the built-in `Plan` and `Build`, plus `orchestrator` (`mode: primary`) and
    `external-auditor` (`mode: all`). The OpenCode emitter therefore writes
-   `mode: subagent` for every canonical agent (`workflows/bootstrap.md:293`).
+   `mode: subagent` for every canonical agent (`workflows/bootstrap.md:377`).
    The canonical delegation mode (`underneath` / `parallel`) stays in the note,
    the canonical file still wins on conflict, and read-only is enforced by the
    deny-first permission block. The legacy `auditor` and `reviewer` were returned
    to `mode: subagent` (`agents/auditor.md:3`, `agents/reviewer.md:3`). A
    publish-time allowlist rejects any other client mode in the staged catalog
-   (`workflows/bootstrap.md:652`).
+   (`workflows/bootstrap.md:793`).
 
    This revision was approved by M-99 review #4 (PASS, no open P1). The exact
    outside paths were approved with the verbatim user message "Sí, autorizo

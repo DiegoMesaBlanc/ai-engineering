@@ -314,6 +314,25 @@ directory for it.
   Maturity (L1 Guided to L5 Adaptive) is
   evidence-based and descriptive, never self-declared authority.
 
+### Project Brain
+
+- A Brain is optional local memory inside one project, in
+  `<project>/.ai-engineering-brain/`. Git ignores it from its creation, and no
+  other project file changes. Work and conversations continue from its short
+  notes. The procedure is `workflows/project-brain.md` (M-134).
+- Every project receives the offer, and a Brain is created only after the user
+  confirms its exact path. ai-engineering is installed once per machine; a
+  project holds only memory.
+- A Brain is separate from learnings and checkpoints: learnings are reusable
+  lessons, and a checkpoint resumes one long task.
+- **Limits.** It uses no service, and ai-engineering never uploads it, but an AI
+  client may send the notes that it reads or writes to its model provider. There
+  is no backup: `git clean -fdx` or deleting the folder removes it, and each
+  worktree, clone, and machine starts without one. Docker builds, archives, and
+  sync tools may include it. Only git is checked. Linux and Git Bash are not
+  verified, agents may not always follow the rule, and no token saving is
+  claimed.
+
 ### Estimation
 
 - Estimation is a standalone activity, not a step of implementation, and it
@@ -405,10 +424,13 @@ What it creates:
   handoffs;
 - the generated agent projections for OpenCode, Claude Code, and Codex, and
   their stable symlinks;
-- the global links that expose `AGENTS.md`, `CLAUDE.md`, `commands/`, `skills/`,
-  and the agent projections to the clients that read them, and one compatibility
-  link whose discovery is not verified. The full list, with the destination of
-  every link, is the Authorized paths table of `workflows/bootstrap.md`.
+- the global links that expose `AGENTS.md`, `CLAUDE.md`, `commands/`, and the
+  agent projections to the clients that read them, and one compatibility link
+  whose discovery is not verified;
+- the Claude Code Skill directory, `~/.claude/skills`, as a real directory with
+  one link per Skill of `skills/`, so the Skills that the Claude app syncs into
+  it stay out of the repository. The full list, with the destination of every
+  link, is the Authorized paths table of `workflows/bootstrap.md`.
 
 No client destination outside that table is linked. The block also creates the
 missing parent directories of those links; its other writes stay under the local

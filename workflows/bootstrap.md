@@ -22,7 +22,11 @@ exceptions:
 - a broken symbolic link is pointed at its target in this table, except at an
   `agents` destination whose projection does not exist;
 - the OpenCode and Claude Code `agents` destinations are also repointed when
-  they link to the canonical `agents/` directory of this repository.
+  they link to the canonical `agents/` directory of this repository;
+- the Claude Code Skill destination is a real directory that holds one link per
+  Skill (see "Skill directory" below). The old link from that destination to the
+  whole `skills/` directory, or a broken link there, is replaced by that
+  directory, and the links to a Skill that no longer exists are removed.
 
 The decisions behind this set are quoted in `docs/decisions/0005-client-link-bootstrap.md`:
 
@@ -34,7 +38,7 @@ The decisions behind this set are quoted in `docs/decisions/0005-client-link-boo
 | `$HOME/.opencode/agents` | the same generated OpenCode projection; kept for compatibility with older clients, and its discovery is `NOT VERIFIED` |
 | `$HOME/.claude/AGENTS.md` | `AGENTS.md` |
 | `$HOME/.claude/CLAUDE.md` | `CLAUDE.md`, which imports `@AGENTS.md` |
-| `$HOME/.claude/skills` | `skills/` |
+| `$HOME/.claude/skills` | a real directory with one link per Skill of `skills/` (`<name>` points to `skills/<name>`) |
 | `$HOME/.claude/commands` | `commands/` |
 | `$HOME/.claude/agents` | `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/claude/agents/` (generated at bootstrap) |
 | `$HOME/.codex/AGENTS.md` | `AGENTS.md` |
@@ -62,7 +66,34 @@ recognizes, and no command declares `model` (Claude Code skills documentation,
 consulted 2026-11-30). A command therefore runs in the current session, and
 Claude Code can also invoke it on its own. OpenCode reads the Skills through the
 global Skill directory that Claude Code also reads (`$HOME/.claude/skills`), so
-one link serves both clients.
+one Skill directory serves both clients.
+
+### Skill directory
+
+`$HOME/.claude/skills` is a real directory, not a link to the repository. The
+Claude app syncs the Skills of the user's account into `synced/` inside it, and
+while the destination was a link to `skills/`, those files landed in the
+repository. The block therefore:
+
+- creates the directory and one link `<name>` to `skills/<name>` for each folder
+  of `skills/` that holds a `SKILL.md`, and leaves a link that already points
+  there untouched;
+- replaces the old link to the whole `skills/` directory, or a broken link, with
+  that directory. An old link written with a relative path or a trailing slash
+  is not recognized, and it is a `FAIL` that is kept;
+- in the run that replaces the old link, moves the `synced` folder that the
+  Claude app wrote into `skills/` through it to `$HOME/.claude/skills/synced`. It moves the folder only
+  when git tracks no file under it and the destination does not exist; otherwise
+  it prints a `NOTE` and moves nothing;
+- removes only its own links: a link named `<name>` that points to
+  `skills/<name>` when that folder no longer holds a `SKILL.md`;
+- keeps every other entry (`synced/`, the user's own Skills, links elsewhere);
+  an entry named like a repository Skill is a `FAIL`, as is a link elsewhere or
+  a file at the destination itself, or a `skills/` folder with no Skill.
+
+The second line of the ready record is a fingerprint of the Skill folders. When a
+Skill is added or removed, for example by `git pull`, the first-run line prints
+`missing`, and the next session runs the block, which links or removes it.
 
 The block prints the old target of a client link that it repairs or repoints.
 
@@ -148,7 +179,7 @@ restart the client once after the first run.
     # repository "missing" and the first-run gate retries on the next session.
     key=$(printf '%s' "$root" | cksum | awk '{print $1}')
     base_key="$key"
-    key="$base_key.v3"
+    key="$base_key.v4"
     record="$state/bootstrap/$key.done"
     if [ -f "$record" ] && rm -f "$record"; then
       note "invalidated ready record for this run (key $key)"
@@ -809,6 +840,91 @@ write
       fi
     }
 
+    # migrate_synced moves the folder that the Claude app synced into the
+    # repository through the old whole-directory Skill link. link_skills calls it
+    # only in the run that replaced that link, and it never moves a folder that
+    # holds a file git tracks or a destination that already exists.
+    migrate_synced() {
+      ms_root="$1"; ms_from="$2/synced"; ms_to="$3/synced"; ms_rel=${ms_from#"$ms_root"/}
+      if [ ! -d "$ms_from" ] || [ -L "$ms_from" ]; then
+        return 0
+      fi
+      if ! ms_tracked=$(git -C "$ms_root" ls-files -- "$ms_rel" 2>/dev/null); then
+        note "$ms_from was not moved: git could not list it. It is not ignored: move it to $ms_to yourself and do not add it to git"
+      elif [ -n "$ms_tracked" ]; then
+        note "$ms_from was not moved: git tracks files under it"
+      elif [ -e "$ms_to" ] || [ -L "$ms_to" ]; then
+        note "$ms_from was not moved: $ms_to already exists. It is not ignored: remove or move it yourself and do not add it to git"
+      elif mv "$ms_from" "$ms_to"; then
+        note "moved $ms_from, which the Claude app synced into the repository, to $ms_to"
+      else
+        note "could not move $ms_from to $ms_to. It is not ignored: move it yourself and do not add it to git"
+      fi
+    }
+
+    # link_skills keeps the Skill destination a real directory with one link per
+    # Skill of the repository, so the files that a client writes there (the
+    # Claude app syncs account Skills into synced/) never land in the repository.
+    # It replaces the old whole-directory link, links each folder that holds a
+    # SKILL.md through link_one, and removes only its own links to a Skill that no
+    # longer exists. It uses only sk_ names, because link_one sets target and dest.
+    link_skills() {
+      sk_src="$1"; sk_dest="$2"; sk_n=0; sk_any=no
+      for sk_f in "$sk_src"/*/SKILL.md; do
+        if [ -f "$sk_f" ]; then sk_any=yes; fi
+      done
+      if [ "$sk_any" = no ]; then
+        fail "no Skill (a folder with SKILL.md) in $sk_src; the Skill links of $sk_dest were not created"
+        return 1
+      fi
+      if [ -L "$sk_dest" ]; then
+        sk_cur=$(readlink "$sk_dest")
+        if [ "$sk_cur" = "$sk_src" ] || [ ! -e "$sk_dest" ]; then
+          if ! { rm -f "$sk_dest" && mkdir "$sk_dest"; }; then
+            fail "could not replace the link $sk_dest (it pointed at $sk_cur) with a Skill directory"
+            return 1
+          fi
+          pass "replaced the link $sk_dest (it pointed at $sk_cur) with a directory of Skill links"
+          if [ "$sk_cur" = "$sk_src" ]; then
+            migrate_synced "$root" "$sk_src" "$sk_dest"
+          fi
+        else
+          fail "$sk_dest links to $sk_cur instead of being a directory of Skill links; it was not changed. Move or remove it, then run again"
+          return 1
+        fi
+      elif [ -e "$sk_dest" ] && [ ! -d "$sk_dest" ]; then
+        fail "$sk_dest is a file, not a directory of Skill links; it was not changed. Move or remove it, then run again"
+        return 1
+      elif [ ! -d "$sk_dest" ] && ! mkdir -p "$sk_dest"; then
+        fail "could not create the Skill directory $sk_dest"
+        return 1
+      fi
+      for sk_f in "$sk_src"/*/SKILL.md; do
+        [ -f "$sk_f" ] || continue
+        sk_dir=${sk_f%/SKILL.md}
+        link_one "$sk_dir" "$sk_dest/${sk_dir##*/}"
+        sk_n=$((sk_n + 1))
+      done
+      for sk_e in "$sk_dest"/* "$sk_dest"/.[!.]* "$sk_dest"/..?*; do
+        [ -L "$sk_e" ] || continue
+        sk_name=${sk_e##*/}
+        sk_cur=$(readlink "$sk_e")
+        if [ "$sk_cur" = "$sk_src/$sk_name" ] && [ ! -f "$sk_src/$sk_name/SKILL.md" ]; then
+          if rm -f "$sk_e"; then
+            note "removed the Skill link $sk_e (its Skill $sk_cur no longer exists)"
+          else
+            fail "could not remove the Skill link $sk_e to the removed Skill $sk_cur"
+          fi
+        fi
+      done
+      pass "$sk_n Skill links checked in $sk_dest"
+    }
+
+    # The Skill fingerprint is the second line of the ready record. The first-run
+    # line computes it with the same text, so a Skill folder that is added or
+    # removed, or that gains or loses its SKILL.md, makes the record "missing".
+    fingerprint=$(LC_ALL=C sh -c 'r=$1; for s in "$r"/skills/*/SKILL.md; do [ -f "$s" ] && printf "%s\n" "${s#"$r"/}"; done | cksum' sh "$root")
+
     # relink_projection is guarded and idempotent: it repoints only links whose
     # current target is the canonical directory, a previously generated
     # projection, or a broken link. A real directory, a regular file, or a link
@@ -854,7 +970,7 @@ write
     relink_projection "$HOME/.config/opencode/agents" "$generated_oc" "$root/agents"
     link_one "$root/AGENTS.md" "$HOME/.claude/AGENTS.md"
     link_one "$root/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-    link_one "$root/skills" "$HOME/.claude/skills"
+    link_skills "$root/skills" "$HOME/.claude/skills"
     link_one "$root/commands" "$HOME/.claude/commands"
     link_one "$root/AGENTS.md" "$HOME/.codex/AGENTS.md"
     relink_projection "$HOME/.opencode/agents" "$generated_oc" "$root/agents"
@@ -862,7 +978,7 @@ write
     relink_projection "$HOME/.codex/agents" "$generated" "$generated"
 
     if [ "$failures" -eq 0 ]; then
-      printf '%s\n' "$root" > "$record"
+      printf '%s\n%s\n' "$root" "$fingerprint" > "$record"
       for old in "$state/bootstrap/$base_key".done "$state/bootstrap/$base_key".v*.done; do
         [ -e "$old" ] || continue
         [ "$old" = "$record" ] && continue
@@ -887,10 +1003,15 @@ write
 ## Record check
 
 The record is keyed by the repository root with `cksum`, the same POSIX checksum
-the block uses. `AGENTS.md` runs this one line, which prints `ready` or `missing`:
+the block uses. Its first line is the root, and its second line is the Skill
+fingerprint. `AGENTS.md` runs this one line, which prints `ready` only when the
+record of this root exists and its fingerprint matches the Skill folders. The
+line computes everything in a fixed `sh` with `LC_ALL=C`, so an alias, a hook, or
+an option of the user's shell does not change it. An alias or function named
+`sh` makes the line print `missing`, or nothing when `echo` is also replaced:
 
 ```sh
-key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}'); test -f "${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/bootstrap/$key.v3.done" && echo ready || echo missing
+LC_ALL=C sh -c 'r=$(git rev-parse --show-toplevel 2>/dev/null) || { echo missing; exit 0; }; k=$(printf "%s" "$r" | cksum | awk "{print \$1}"); f=$(for s in "$r"/skills/*/SKILL.md; do [ -f "$s" ] && printf "%s\n" "${s#"$r"/}"; done | cksum); if [ "$(sed -n 2p "${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/bootstrap/$k.v4.done" 2>/dev/null)" = "$f" ]; then echo ready; else echo missing; fi' || echo missing
 ```
 
 ## Steps
@@ -931,9 +1052,11 @@ key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}')
    per file and the executing self-test covers rejection, capability mapping,
    catalog completeness and idempotency. No projection is written into the
    repository.
-5. **Global links.** The eleven links above. Seven `link_one` calls create a free
-   destination, accept one that already points at the repository, and repair a
-   broken link; anything else at the destination is a `FAIL` and is kept. Four
+5. **Global links.** The eleven destinations above. Six `link_one` calls create a
+   free destination, accept one that already points at the repository, and repair
+   a broken link; anything else at the destination is a `FAIL` and is kept. One
+   `link_skills` call builds the Skill directory as "Skill directory" describes,
+   with one `link_one` call for each Skill. Four
    `relink_projection` calls point the agent destinations at the stable
    projection symlinks and repair a broken link. A destination whose projection
    does not exist is a `FAIL` and is not changed. The two OpenCode destinations and
@@ -941,7 +1064,7 @@ key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}')
    directory; the Codex destination does not. Anything else is a `FAIL` and is
    kept.
 6. **Record.** The record is invalidated at the start of every run and written
-   back only when every check passes. While a check fails, no record exists, so
+   back only when every check passes, with the root and the Skill fingerprint. While a check fails, no record exists, so
    the next session runs the block again until the failure is fixed.
 7. **Result.** Every check prints `PASS`, `FAIL`, or `NOTE`. A failure never closes
    a terminal, because the block runs in a subshell.
@@ -951,8 +1074,10 @@ key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}')
 - The writes are the state root, the ledger header when missing, the staged and
   versioned projection catalogs under `projections/<client>/`, their stable
   symlinks, the self-test temp directory, the ready record and the superseded
-  records of the same repository, the eleven authorized links, and the missing
-  parent directories of those links. Nothing in the repository is modified. A
+  records of the same repository, the authorized links, the Skill directory and
+  its per-Skill links, and the missing parent directories of those links. The
+  only change in the repository is the move of an untracked `synced` folder out
+  of `skills/`, in the run that replaces the old whole-directory Skill link. A
   catalog is fully staged and gated before its symlink is swapped; superseded
   versioned directories are pruned only after a successful swap. A real directory
   found at a stable projection path is moved to `.agents.migrated.*` in the same
@@ -964,8 +1089,11 @@ key=$(printf '%s' "$(git rev-parse --show-toplevel)" | cksum | awk '{print $1}')
   catalog version for each client, removes the superseded one, repoints the stable
   projection symlink, and writes the ready record again.
 - Existing configuration, links, and Skills are not overwritten. The changes to an
-  existing link are the repair of a broken one and the `agents` repoint that the
-  authorized paths state.
+  existing link are the repair of a broken one, the `agents` repoint that the
+  authorized paths state, the replacement of the old whole-directory Skill link,
+  and the removal of a per-Skill link to a Skill that no longer exists. A real
+  directory at the Skill destination receives the per-Skill links, and its other
+  entries are kept.
 
 ## Platform notes
 
@@ -1053,9 +1181,18 @@ repository, and its directory is the root.
 - The checkpoint command is named `save-checkpoint`: Claude Code lists
   `checkpoint` as an alias of its built-in `/rewind` command (Claude Code commands
   reference, consulted 2026-11-30).
-- Two behaviors of the base revision stay open: a regular file found at a stable
-  projection path is replaced, and a checkout without `skills/` passes and leaves
-  that Skill link broken.
+- One behavior of the base revision stays open: a regular file found at a stable
+  projection path is replaced. A checkout without a Skill is now a `FAIL`.
+- **Skill directory:** Claude Code and OpenCode discovery through per-Skill links
+  is `NOT VERIFIED` until each client is opened with them. A per-Skill link left
+  at an old repository path after the repository moved is foreign to the current
+  root and is not removed. If the Claude app recreates `synced/` in the Skill
+  directory before the block runs, an old `synced` folder stays in `skills/` of the
+  repository, untracked and not ignored, and the block reports it; it must not be
+  added to git. A move across volumes is not atomic.
+- A user entry in the Skill directory with the name of a repository Skill is kept,
+  and `link_one` reports it as a `FAIL`, so no record is written and the block
+  runs again at every session until the user renames or removes it.
 - A session that starts outside this repository does not run the first-run check.
   On a new machine the first session has to start inside the repository.
 - **Linux:** the earlier Alpine container run covered the previous block. The

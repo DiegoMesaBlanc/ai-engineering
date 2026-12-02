@@ -124,6 +124,11 @@ When the record exists, read it and honor its status; do not ask again. An
 explicit `/adopt-baseline` invocation is the only way to revisit a
 `declined` record.
 
+### Brain offer and first read
+
+Follow Project Brain (M-134): read the Brain first, make the offer, and save
+notes as `workflows/project-brain.md` defines. Its rules are only there.
+
 ## Phase 2 — Understand the Task
 
 Accept the task in any available form: provider reference, URL, local
@@ -256,15 +261,15 @@ changed value of existing behavior it names (`<path> <old value> => <new value>`
 "Checkpoint Contents"), never to the repository. The commit gate reads it there, and a
 change set with no recorded manifest is `BLOCKED`.
 
-**An analysis or decision request writes no file (M-91).** When the outcome the user
+**An analysis or decision request writes no file (M-91), except a Brain note (M-134).** When the outcome the user
 asked for is an analysis or a decision, the approved manifest is empty and the request
 authorizes no file change in any project, including a scratch, demo, or throwaway project.
-An estimate is the single M-91 exception: `workflows/estimation.md` requires one durable
+An estimate is the only M-91 exception that writes a project document: `workflows/estimation.md` requires one durable
 estimation document, so the approved manifest names exactly that document and any other
 changed file is a `SCOPE-001` `FAIL`. Only an implementation request authorizes writing
 application source; a request to "analyze and decide" that then needs code is a new
-alignment, not a continuation. Any file changed by an analysis-only task is a
-`SCOPE-001` `FAIL`.
+alignment, not a continuation. Any file changed by an analysis-only task,
+except a Brain note (M-134), is a `SCOPE-001` `FAIL`.
 
 **Quote every approval (M-92).** An approval that the task, a decision record, or the
 checkpoint attributes to the user quotes the verbatim user message and its turn. An

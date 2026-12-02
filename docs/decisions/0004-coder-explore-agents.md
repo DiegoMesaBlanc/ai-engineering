@@ -52,7 +52,7 @@ its signal, its translation into this Markdown stack, and two consumers.
 |---|---|---|---|---|
 | Strategy | The inference model is a per-role parameter (Opus, Sonnet, Haiku, or a provider-qualified id) selected at composition, not a literal in the role body | BE1 | `agents/orchestrator.md:5`, `agents/coder.md:5`, `agents/explore.md:53` | A `model` field per definition, projected by the Claude emitter; the requirement fixes the default selection per role, not a hardcoded model in the body |
 | Proxy | Project reading and skill retrieval are lazy and delegated | ST3 | `agents/explore.md:5`, `:28`, `:66-71`, `:86-89`, `manifests/skill-registry@1.md:11-21` | `explore` reads on demand and returns context; the caller does not load the catalog |
-| Adapter | One canonical definition is projected to several clients | ST1 | `workflows/bootstrap.md:224`, `:303`, `:343` | Three emitters translate the same canonical definition into Codex TOML, OpenCode Markdown, and Claude frontmatter |
+| Adapter | One canonical definition is projected to several clients | ST1 | `workflows/bootstrap.md:290`, `workflows/bootstrap.md:369`, `workflows/bootstrap.md:409` | Three emitters translate the same canonical definition into Codex TOML, OpenCode Markdown, and Claude frontmatter |
 
 Count: 3 selected. Rejected: Facade, `force already covered by the existing
 orchestrator dispatch`; Template Method, `force already covered by

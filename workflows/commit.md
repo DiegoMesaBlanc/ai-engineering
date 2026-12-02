@@ -51,7 +51,7 @@ patterns, or over-engineering.
   A task with a change set and no recorded manifest is `BLOCKED`: the proposal stops
   and the gap is reported, never inferred from the diff. An analysis-only task has an
   empty manifest, so any changed file is a `SCOPE-001` `FAIL` (M-91). An estimate is the
-  single M-91 exception: the estimation document required by `workflows/estimation.md`
+  only M-91 exception that writes a project document: the estimation document required by `workflows/estimation.md`
   is the only manifest path, and any other changed file is a `SCOPE-001` `FAIL`.
 - Run `scope_file_check` (`SCOPE-001`, tracked and untracked files) against the
   manifest, and `out_of_scope_commit_check` over `base..HEAD` (`COMMIT-002` in

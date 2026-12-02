@@ -92,6 +92,7 @@ Check for the existence of:
 - workflows/task-planning.md
 - workflows/estimation.md
 - workflows/project-initialization.md
+- workflows/project-brain.md
 - workflows/engineering-baseline.md
 - workflows/design-review.md
 - workflows/system-audit.md
@@ -805,7 +806,7 @@ apply a rule that no longer exists.
 The Authorized paths table of `workflows/bootstrap.md` is the single
 definition of the link set, and the block of that workflow must create exactly
 that set. `link_set_check` compares the destinations of the table with the
-destinations passed to `link_one` and `relink_projection`, in both directions,
+destinations passed to `link_one`, `link_skills`, and `relink_projection`, in both directions,
 so a row without a call and a call without a row are each reported with the
 destination that differs. A comment line of the block is not a call. It compares
 destinations and does not compare targets; V3.29 asserts the target of each link.
@@ -829,9 +830,9 @@ link_set_check() {
     /^## The block$/ { block = 1; next }
     block && /^## / { block = 0 }
     block && /^[[:space:]]*#/ { next }
-    block && /link_one "/ {
+    block && /(link_one|link_skills) "/ {
       destination = $0
-      sub(/^.*link_one +"[^"]*" +"/, "", destination)
+      sub(/^.*(link_one|link_skills) +"[^"]*" +"/, "", destination)
       sub(/".*$/, "", destination)
       if (destination ~ /^\$HOME\//) created[destination] = 1
       next
@@ -1202,10 +1203,12 @@ Return:
 - V3.24 I18N-003 detects direction-literal layout when the RTL test uses a locale name instead of `rtl`/`i18nmanager` (M-66)
 - V3.25 BOUND-001 cites the declaration line, not a comment that names the bound (M-54)
 - V3.26 DB-005 derives the visibility column from non-comment migration text, not a comment keyword (M-100)
-- V3.27 the commit-gate secrets scan redacts matched secret values from output (M-123, AGENTS.md:712)
+- V3.27 the commit-gate secrets scan redacts matched secret values from output (M-123, M-51)
 - V3.28 the client link set: §6.8 run as written reports the eleven destinations of the repository, a disagreeing or commented-call fixture fails, an unreadable file is `NOT VERIFIED`, and a block without the call is silent (R-212)
-- V3.29 the bootstrap block in a temporary HOME and state root under `sh`, `bash`, and zsh: the first-run line, the eleven links and their targets, the ledger, the ready record, record pruning, the rerun, link repair and refusal, and an untouched repository, with mutation controls (R-193)
+- V3.29 the bootstrap block in a temporary HOME and state root under `sh`, `bash`, and zsh: the first-run line, the eleven destinations and their targets, the per-Skill directory with its migration, prune, Skill fingerprint, and the move of the `synced` folder of `skills/`, run in copies of the repository, the ledger, the ready record, record pruning, the rerun, link repair and refusal, and an untouched repository, with mutation controls (R-193)
 - V3.30 the project creation rule states on each of its surfaces that the signal is the command typed by the user, and a surface without that wording is reported (M-17)
+- V3.31 the Brain functions of `workflows/project-brain.md` in temporary projects under `sh`, `bash`, and zsh: states, git
+  safety, creation, notes, heads, time limit, signals, races, secret forms, and the text of M-134 and its surfaces, with broken copies that must be detected (M-134, R-213)
 - External Skill readiness:
 
 The numbering skips V2.9 to V2.11: those identifiers were never used, and
@@ -6249,7 +6252,7 @@ each detector reports its defect with `file:line` and passes its compliant twin:
   recorded manifest (R-151).
 - M-91: an analysis or decision request authorizes no file change in any project,
   including a scratch project; an empty manifest makes any changed file a `FAIL`;
-  an estimate is the single exception and names the estimation document required by
+  an estimate is the only exception that writes a project document and names the estimation document required by
   `workflows/estimation.md` as its only manifest path (R-152).
 - M-92: a claimed human approval quotes the verbatim user message and its turn;
   `APPROVAL-001` reports an uncited claim as `NOT VERIFIED` (R-153).
@@ -10373,8 +10376,8 @@ printf 'V3.18 probe: prose %s\n' "${pc:-<none>}"
 Independent audits (EST-01, EST-02) confirmed a canonical contradiction: M-91
 classifies an estimate under the empty-manifest rule, making every written file a
 `SCOPE-001` `FAIL`, while `workflows/estimation.md` requires writing exactly the
-estimation document. This regression asserts every M-91 surface states the single
-exception, keeps the analysis/decision wording, and that `SCOPE-001` accepts only
+estimation document. This regression asserts every M-91 surface states the only
+exception that writes a project document, keeps the analysis/decision wording, and that `SCOPE-001` accepts only
 the manifest-named document.
 
 ```sh
@@ -11186,7 +11189,7 @@ printf 'V3.26 probe: fixed=%s\n' "${fixed:-<clean>}"
 ```
 
 - V3.27 the commit-gate secrets scan redacts the matched secret value from its
-  output (M-123/AGENTS.md:712/skills/security-review/SKILL.md). The control is
+  output (M-123/M-51/skills/security-review/SKILL.md). The control is
   reconstructed by removing the redacting sed stage from the canonical command in
   `workflows/commit.md`. The regression proves the control echoes a synthetic
   non-real marker and the fixed command reports only the location with a redacted
@@ -11246,7 +11249,8 @@ printf 'V3.27 probe: fixed contains marker=%s\n' "$(printf '%s\n' "$fixed" | gre
 
 - V3.28 the client link set: §6.8 run exactly as written must report the eleven
   destinations of the repository. The controls are a fixture whose table and calls
-  disagree in both directions, a fixture whose call is commented out, a fixture
+  disagree in both directions, including a `link_skills` call with no row, a
+  fixture whose `link_one` and `link_skills` calls are commented out, a fixture
   from which no destination can be read, and the §6.8 block with its call removed,
   which must print no `PASS`.
 
@@ -11297,6 +11301,7 @@ cat > "$fx/defective.md" <<'MD'
 
 link_one "$root/commands" "$HOME/.client/commands"
 link_one "$root/skills" "$HOME/.client/skills"
+link_skills "$root/skills" "$HOME/.client/skillset"
 MD
 
 cat > "$fx/commented.md" <<'MD'
@@ -11310,6 +11315,7 @@ cat > "$fx/commented.md" <<'MD'
 ## The block
 
     # link_one "$root/commands" "$HOME/.client/commands"
+    # link_skills "$root/skills" "$HOME/.client/commands"
     relink_projection "$HOME/.client/agents" "$generated" "$root/agents"
 MD
 
@@ -11342,6 +11348,8 @@ printf '%s\n' "$pre" | grep -qF 'FAIL LINK-SET-001: $HOME/.client/agents is in t
   || { printf 'FAIL V3.28: missing table row was not reported, got: %s\n' "${pre:-<none>}"; failures=1; }
 printf '%s\n' "$pre" | grep -qF 'FAIL LINK-SET-001: $HOME/.client/skills is created and not in the table' \
   || { printf 'FAIL V3.28: undeclared call was not reported, got: %s\n' "${pre:-<none>}"; failures=1; }
+printf '%s\n' "$pre" | grep -qF 'FAIL LINK-SET-001: $HOME/.client/skillset is created and not in the table' \
+  || { printf 'FAIL V3.28: an undeclared link_skills call was not reported, got: %s\n' "${pre:-<none>}"; failures=1; }
 
 [ "$fixed_status" -eq 0 ] \
   || { printf 'FAIL V3.28: compliant fixture exited %s, got: %s\n' "$fixed_status" "${fixed:-<none>}"; failures=1; }
@@ -11388,15 +11396,31 @@ printf 'V3.28 probe: block without call=%s\n' "${nocall:-<silent>}"
   projection path, which is kept and reported; the manual command of the workflow
   under `sh` and an interactive zsh; the two copies of the first-run line; and a
   repository whose tracked, untracked, and ignored files the block does not write.
-  Each mutation control removes or breaks one behavior of the block and must be
-  detected.
+  The Claude Code Skill destination is a real directory with one link per Skill.
+  Its cases run in their own copy of a pristine clone, never in the working tree:
+  the migration of the old whole-directory link, which moves an untracked
+  `synced` folder out of `skills/` and keeps a tracked one; a broken link there; an
+  old link with a trailing slash, a link elsewhere, and a regular file, which fail
+  and are kept; a real directory whose foreign entries are kept and whose broken
+  Skill link is repaired; a Skill added, removed, or without `SKILL.md`, seen by
+  the first-run line and linked or pruned by the next run; a Skill name with a
+  space; a `skills/` folder with no Skill, which fails; a write that the Claude app
+  makes into the Skill directory, which leaves the copy unchanged; and the
+  first-run line under `sh`, `bash`, and an interactive zsh whose startup file
+  defines aliases (including `echo`), a `chpwd` hook, and `nomatch`, and one
+  whose `sh` is replaced, which prints `missing`; and a user folder with the
+  name of a repository Skill, which is kept, fails, and writes no record. When the working tree holds
+  a `synced` folder in `skills/`, every case runs on a copy. A scan of this block reports any use
+  of the real `$HOME` outside the case directories. Each mutation control removes
+  or breaks one behavior of the block and must be detected; the controls of the
+  Skill directory run in copies.
 
 ```sh
 if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
 root="$(cd "${1:-.}" && pwd)"
 failures=0
 
-for cmd in git awk grep sed dirname mkdir ln readlink cksum mv mktemp sh find sort cmp wc tr; do
+for cmd in git awk grep sed dirname mkdir ln readlink cksum mv mktemp sh find sort cmp wc tr cp ls; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.29: $cmd is not available, the block was not run"; exit 2; }
 done
 # The cases run with the git defaults, so a developer setting cannot hide a defect.
@@ -11421,6 +11445,22 @@ awk '/^## Authorized paths/{t=1;next} t&&/^## /{exit}
 { [ -s "$fx/block.sh" ] && [ -s "$fx/first-run.sh" ] && [ -s "$fx/record-check.sh" ] &&
   [ -s "$fx/destinations" ]; } \
   || { echo "NOT VERIFIED V3.29: the block, a first-run line, or the table could not be extracted"; exit 2; }
+
+# The cases that change skills/, use the old whole-directory Skill link, or run a
+# Skill control work in their own copy of this pristine clone, never in the
+# working tree. The clone holds HEAD, not uncommitted changes under skills/.
+git clone -q --no-hardlinks --depth 1 "file://$top" "$fx/pristine" 2>/dev/null \
+  || { echo "NOT VERIFIED V3.29: the repository could not be cloned, the block was not run"; exit 2; }
+if [ -e "$top/skills/synced" ] || [ -L "$top/skills/synced" ]; then
+  echo "NOTE V3.29: $top/skills/synced exists, so every case runs on a copy of the repository"
+  cp -R "$fx/pristine" "$fx/top-copy"
+  top="$(git -C "$fx/top-copy" rev-parse --show-toplevel)"
+fi
+# Static scan: no line of this block may use the real HOME (home-scan-self).
+awk '/^- V3\.29 the bootstrap block of /{s=1;next} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' \
+  "$root/workflows/system-validation.md" \
+  | grep -nE '(^|[^\\])\$\{?HOME([^_A-Za-z0-9]|$)|(^|[[:space:]"'\''=])~/' | grep -v 'home-scan-self' > "$fx/home-uses" # home-scan-self
+[ ! -s "$fx/home-uses" ] || { echo "FAIL V3.29: the block uses the real HOME: $(head -n 1 "$fx/home-uses")"; failures=1; }
 
 total=$(wc -l < "$fx/destinations" | tr -d ' ')
 [ "$total" -eq 11 ] || { echo "FAIL V3.29: the table lists $total destinations, expected 11"; failures=1; }
@@ -11463,8 +11503,41 @@ run_block() {
     esac 2>&1
   )
 }
+# $1 = case directory; $2 = repository root (default the working tree); $3 = shell
 first_run_line() {
-  (cd "$top" && HOME="$1/home" AI_ENGINEERING_STATE_HOME="$1/state" sh "$fx/first-run.sh")
+  (cd "${2:-$top}" && HOME="$1/home" AI_ENGINEERING_STATE_HOME="$1/state" "${3:-sh}" "$fx/first-run.sh")
+}
+# $1 = repository root: the key of its ready record
+key_of() { printf '%s' "$1" | cksum | awk '{print $1}'; }
+# $1 = repository root: the Skill fingerprint that the block writes on line 2 of the record
+fingerprint_of() {
+  LC_ALL=C sh -c 'r=$1; for s in "$r"/skills/*/SKILL.md; do [ -f "$s" ] && printf "%s\n" "${s#"$r"/}"; done | cksum' sh "$1"
+}
+# $1 = name: a fresh copy of the pristine clone; prints its root as git reports it
+new_copy() {
+  cp -R "$fx/pristine" "$fx/$1-repo" && git -C "$fx/$1-repo" rev-parse --show-toplevel
+}
+# $1 = case directory; $2 = repository root; returns 0 when the Skill destination is a
+# real directory with exactly one resolving link per Skill folder of that repository
+check_skill_dir() {
+  sd="$1/home/$claude_skills"; skill_ok=0
+  if [ -L "$sd" ] || [ ! -d "$sd" ]; then
+    fail_case "$claude_skills is not a real directory ($1)"; return 1
+  fi
+  for sf in "$2"/skills/*/SKILL.md; do
+    [ -f "$sf" ] || continue
+    sn=${sf%/SKILL.md}; sn=${sn##*/}
+    if [ -L "$sd/$sn" ] && [ "$(readlink "$sd/$sn")" = "$2/skills/$sn" ] && [ -e "$sd/$sn" ]; then :; else
+      fail_case "$claude_skills/$sn does not link to $2/skills/$sn ($1)"; skill_ok=1
+    fi
+  done
+  for se in "$sd"/* "$sd"/.[!.]* "$sd"/..?*; do
+    [ -L "$se" ] || continue
+    if [ "$(readlink "$se")" = "$2/skills/${se##*/}" ] && [ ! -f "$2/skills/${se##*/}/SKILL.md" ]; then
+      fail_case "$se links to a removed Skill ($1)"; skill_ok=1
+    fi
+  done
+  return "$skill_ok"
 }
 # $1 = destination relative to HOME; $2 = case directory
 expected_target() {
@@ -11483,6 +11556,10 @@ expected_target() {
 check_links() {
   matched=0
   while IFS= read -r d; do
+    if [ "$d" = "$claude_skills" ]; then
+      check_skill_dir "$1" "$top" && matched=$((matched + 1))
+      continue
+    fi
     want="$(expected_target "$d" "$1")"
     if [ -L "$1/home/$d" ] && [ "$(readlink "$1/home/$d")" = "$want" ] && [ -e "$1/home/$d" ]; then
       matched=$((matched + 1))
@@ -11493,10 +11570,11 @@ check_links() {
 }
 links_snapshot() {
   while IFS= read -r d; do printf '%s %s\n' "$d" "$(readlink "$1/home/$d")"; done < "$fx/destinations"
+  ls -lAi "$1/home/$claude_skills"
 }
 seed_records() {
   mkdir -p "$1/state/bootstrap"
-  for record in "$key.done" "$key.v2.done" "${key}1.done" "999999.v2.done"; do
+  for record in "$key.done" "$key.v2.done" "$key.v3.done" "${key}1.done" "999999.v2.done"; do
     printf 'seed\n' > "$1/state/bootstrap/$record"
   done
 }
@@ -11515,14 +11593,20 @@ after="$(first_run_line "$c1")"
 [ "$before" = missing ] || fail_case "the first-run line printed '$before' before the run, expected missing"
 [ "$exit_code" -eq 0 ] || { fail_case "first run exited $exit_code"; printf '%s\n' "$out" | grep '^FAIL'; }
 [ "$after" = ready ] || fail_case "the first-run line printed '$after' after the run, expected ready"
-[ -f "$c1/state/bootstrap/$key.v3.done" ] || fail_case "the first run wrote no .v3 record"
+[ -f "$c1/state/bootstrap/$key.v4.done" ] || fail_case "the first run wrote no .v4 record"
 check_links "$c1"
 (cd "$c1/home" && find . ! -type d | sed 's#^\./##' | sort) > "$fx/home-entries"
-sort "$fx/destinations" > "$fx/destinations.sorted"
+{
+  grep -vxF "$claude_skills" "$fx/destinations"
+  for sf in "$top"/skills/*/SKILL.md; do
+    [ -f "$sf" ] || continue
+    sn=${sf%/SKILL.md}; printf '%s/%s\n' "$claude_skills" "${sn##*/}"
+  done
+} | sort > "$fx/destinations.sorted"
 cmp -s "$fx/home-entries" "$fx/destinations.sorted" \
-  || fail_case "the HOME holds entries other than the table destinations"
+  || fail_case "the HOME holds entries other than the table destinations and the Skill links"
 (cd "$c1/home" && find . -type d ! -name . | sed 's#^\./##') | while IFS= read -r dir; do
-  awk -v parent="$dir/" 'index($0, parent) == 1 { found = 1 } END { exit !found }' "$fx/destinations" || echo "$dir"
+  awk -v parent="$dir/" -v dir="$dir" '$0 == dir || index($0, parent) == 1 { found = 1 } END { exit !found }' "$fx/destinations" || echo "$dir"
 done > "$fx/extra-dirs"
 [ ! -s "$fx/extra-dirs" ] || fail_case "a directory that is no parent of a destination was created: $(head -n 1 "$fx/extra-dirs")"
 printf 'V3.29 probe: first run exit=%s pass=%s fail=%s links=%s line=%s->%s\n' "$exit_code" \
@@ -11538,7 +11622,7 @@ for shell_name in bash zsh zsh-eval; do
   cs="$fx/shell-$shell_name"
   out="$(run_block "$fx/block.sh" "$cs" "$shell_name")"; exit_code=$?
   [ "$exit_code" -eq 0 ] || { fail_case "the $shell_name run exited $exit_code"; printf '%s\n' "$out" | grep '^FAIL'; }
-  [ -f "$cs/state/bootstrap/$key.v3.done" ] || fail_case "the $shell_name run wrote no .v3 record"
+  [ -f "$cs/state/bootstrap/$key.v4.done" ] || fail_case "the $shell_name run wrote no .v4 record"
   check_links "$cs"
   printf 'V3.29 probe: %s exit=%s pass=%s links=%s\n' "$shell_name" "$exit_code" \
     "$(printf '%s\n' "$out" | grep -c '^PASS')" "$matched"
@@ -11546,7 +11630,7 @@ done
 
 # Case 2: rerun on the prepared machine
 seed_ledger_row "$c1"
-printf 'stale\n' > "$c1/state/bootstrap/$key.v3.done"
+printf 'stale\n' > "$c1/state/bootstrap/$key.v4.done"
 links_snapshot "$c1" > "$fx/links.before"
 ledger_before="$(cksum < "$c1/state/learnings/index.tsv")"
 catalog_before="$(readlink "$c1/state/projections/claude/agents")"
@@ -11561,16 +11645,20 @@ for client in opencode claude codex; do
   versions=$(find "$c1/state/projections/$client" -mindepth 1 -maxdepth 1 -type d -name '.agents.*' | wc -l | tr -d ' ')
   [ "$versions" -eq 1 ] || fail_case "$client keeps $versions catalog versions after the rerun, expected 1"
 done
-[ "$(cat "$c1/state/bootstrap/$key.v3.done" 2>/dev/null)" = "$top" ] || fail_case "the rerun did not write the record again"
+[ "$(sed -n 1p "$c1/state/bootstrap/$key.v4.done" 2>/dev/null)" = "$top" ] || fail_case "the rerun did not write the record again"
+[ "$(sed -n 2p "$c1/state/bootstrap/$key.v4.done" 2>/dev/null)" = "$(fingerprint_of "$top")" ] \
+  || fail_case "the record does not hold the Skill fingerprint on its second line"
 printf 'V3.29 probe: rerun exit=%s catalog replaced=%s\n' "$exit_code" \
   "$([ "$catalog_before" != "$catalog_after" ] && echo yes || echo no)"
 
 # Case 3: superseded records of this repository are removed, other keys are kept
 c2="$fx/c2"; seed_records "$c2"
+[ "$(first_run_line "$c2")" = missing ] || fail_case "the first-run line accepted a .v3 record"
 out="$(run_block "$fx/block.sh" "$c2")"; exit_code=$?
 [ "$exit_code" -eq 0 ] || fail_case "the run over seeded records exited $exit_code"
 [ ! -e "$c2/state/bootstrap/$key.done" ] || fail_case "the unversioned record was kept"
 [ ! -e "$c2/state/bootstrap/$key.v2.done" ] || fail_case "the .v2 record was kept"
+[ ! -e "$c2/state/bootstrap/$key.v3.done" ] || fail_case "the .v3 record was kept"
 [ -f "$c2/state/bootstrap/${key}1.done" ] || fail_case "a record of another key was removed"
 [ -f "$c2/state/bootstrap/999999.v2.done" ] || fail_case "a record of another repository was removed"
 printf 'V3.29 probe: pruning removed=%s\n' "$(printf '%s\n' "$out" | grep -c '^NOTE  removed superseded')"
@@ -11587,7 +11675,7 @@ failed_run_over_ready() {
 # Case 3b: a failed run over a ready machine leaves no ready record and prunes nothing
 c7="$fx/c7"; failed_run_over_ready "$fx/block.sh" "$c7"; exit_code=$?
 [ "$exit_code" -ne 0 ] || fail_case "the failed run over a ready machine exited 0"
-[ ! -e "$c7/state/bootstrap/$key.v3.done" ] || fail_case "a failed run kept the ready record"
+[ ! -e "$c7/state/bootstrap/$key.v4.done" ] || fail_case "a failed run kept the ready record"
 { [ -f "$c7/state/bootstrap/$key.v2.done" ] && [ -f "$c7/state/bootstrap/$key.done" ]; } \
   || fail_case "a failed run removed a superseded record"
 printf 'V3.29 probe: failed rerun exit=%s\n' "$exit_code"
@@ -11632,7 +11720,7 @@ out="$(run_block "$fx/block.sh" "$c5")"; exit_code=$?
 for d in $codex_agents $opencode_commands; do
   printf '%s\n' "$out" | grep '^FAIL' | grep -qF "$c5/home/$d " || fail_case "no FAIL line names $d"
 done
-[ ! -e "$c5/state/bootstrap/$key.v3.done" ] || fail_case "a refused run wrote a record"
+[ ! -e "$c5/state/bootstrap/$key.v4.done" ] || fail_case "a refused run wrote a record"
 printf 'V3.29 probe: refusal exit=%s\n' "$exit_code"
 
 # $1 = block file; $2 = case directory: a directory at a link_one and at an agents destination
@@ -11709,11 +11797,168 @@ else
         fi
         out="$(cd "$top" && HOME="$cm/home" AI_ENGINEERING_STATE_HOME="$cm/state" ZDOTDIR="$cm/home" zsh -f -i < "$fx/manual.sh" 2>&1)" ;;
     esac
-    [ -f "$cm/state/bootstrap/$key.v3.done" ] || fail_case "the manual command under $shell_name wrote no .v3 record"
+    [ -f "$cm/state/bootstrap/$key.v4.done" ] || fail_case "the manual command under $shell_name wrote no .v4 record"
     check_links "$cm"
     printf 'V3.29 probe: manual %s pass=%s links=%s\n' "$shell_name" "$(printf '%s\n' "$out" | grep -c '^PASS')" "$matched"
   done
 fi
+
+# Skill destination cases. Each one runs in its own copy of the pristine clone.
+# $1 = case directory: the write that the Claude app makes into the Skill directory
+app_write() {
+  mkdir -p "$1/home/$claude_skills/synced/u1" && printf '{}\n' > "$1/home/$claude_skills/synced/u1/manifest.json"
+}
+# $1 = repository root: the name of its first Skill folder
+first_skill() {
+  for sf in "$1"/skills/*/SKILL.md; do
+    [ -f "$sf" ] || continue
+    sn=${sf%/SKILL.md}; printf '%s\n' "${sn##*/}"; return 0
+  done
+}
+
+# Case 9a: the old whole-directory link is migrated and an untracked skills/synced leaves the copy
+s1r="$(new_copy s1)"; s1="$fx/s1"; mkdir -p "$(dirname "$s1/home/$claude_skills")"
+ln -s "$s1r/skills" "$s1/home/$claude_skills"
+mkdir -p "$s1r/skills/synced/u1"; printf '{}\n' > "$s1r/skills/synced/u1/manifest.json"
+out="$(run_block "$fx/block.sh" "$s1" sh "$s1r")"; exit_code=$?
+[ "$exit_code" -eq 0 ] || { fail_case "the migration run exited $exit_code"; printf '%s\n' "$out" | grep '^FAIL'; }
+check_skill_dir "$s1" "$s1r" || :
+[ ! -e "$s1r/skills/synced" ] || fail_case "the migration left skills/synced in the repository"
+[ -f "$s1/home/$claude_skills/synced/u1/manifest.json" ] || fail_case "the migration did not move skills/synced to the Skill directory"
+printf '%s\n' "$out" | grep '^PASS' | grep -qF "it pointed at $s1r/skills)" || fail_case "the migration did not print the old target"
+[ "$(first_run_line "$s1" "$s1r")" = ready ] || fail_case "the migrated copy is not ready"
+printf 'V3.29 probe: migration exit=%s moved=%s\n' "$exit_code" "$([ -e "$s1r/skills/synced" ] && echo no || echo yes)"
+
+# Case 9b: a skills/synced that git tracks is not moved
+s2r="$(new_copy s2)"; s2="$fx/s2"; mkdir -p "$(dirname "$s2/home/$claude_skills")"
+ln -s "$s2r/skills" "$s2/home/$claude_skills"
+mkdir -p "$s2r/skills/synced"; printf 'x\n' > "$s2r/skills/synced/tracked.md"; git -C "$s2r" add skills/synced/tracked.md
+out="$(run_block "$fx/block.sh" "$s2" sh "$s2r")"
+[ -f "$s2r/skills/synced/tracked.md" ] || fail_case "a tracked skills/synced was moved"
+[ ! -e "$s2/home/$claude_skills/synced" ] || fail_case "a tracked skills/synced reached the Skill directory"
+printf '%s\n' "$out" | grep -q '^NOTE .*git tracks files under it' || fail_case "the kept tracked skills/synced was not reported"
+
+# Case 9c: a broken link at the Skill destination is replaced by the Skill directory
+s3r="$(new_copy s3)"; s3="$fx/s3"; mkdir -p "$(dirname "$s3/home/$claude_skills")"
+ln -s "$fx/gone-skills" "$s3/home/$claude_skills"
+out="$(run_block "$fx/block.sh" "$s3" sh "$s3r")"; exit_code=$?
+[ "$exit_code" -eq 0 ] || fail_case "the broken Skill link run exited $exit_code"
+check_skill_dir "$s3" "$s3r" || :
+printf '%s\n' "$out" | grep '^PASS' | grep -qF "it pointed at $fx/gone-skills)" || fail_case "the broken Skill link was replaced without its old target"
+
+# Case 9d: an old link with a trailing slash, a link elsewhere, and a regular file are refused and kept
+mkdir -p "$fx/elsewhere"
+for kind in slash elsewhere file; do
+  sr="$(new_copy "s4-$kind")"; sc="$fx/s4-$kind"; mkdir -p "$(dirname "$sc/home/$claude_skills")"
+  case "$kind" in
+    slash) ln -s "$sr/skills/" "$sc/home/$claude_skills"; want="$sr/skills/" ;;
+    elsewhere) ln -s "$fx/elsewhere" "$sc/home/$claude_skills"; want="$fx/elsewhere" ;;
+    file) printf 'keep\n' > "$sc/home/$claude_skills" ;;
+  esac
+  out="$(run_block "$fx/block.sh" "$sc" sh "$sr")"; exit_code=$?
+  [ "$exit_code" -ne 0 ] || fail_case "the $kind Skill destination run exited 0"
+  if [ "$kind" = file ]; then
+    { [ ! -L "$sc/home/$claude_skills" ] && [ "$(cat "$sc/home/$claude_skills")" = keep ]; } || fail_case "the regular file at the Skill destination was changed"
+  else
+    [ "$(readlink "$sc/home/$claude_skills")" = "$want" ] || fail_case "the $kind link at the Skill destination was changed"
+  fi
+  [ ! -e "$sc/state/bootstrap/$(key_of "$sr").v4.done" ] || fail_case "the refused $kind run wrote a record"
+  printf '%s\n' "$out" | grep '^FAIL' | grep -qF "$sc/home/$claude_skills " || fail_case "no FAIL line names the $kind Skill destination"
+done
+
+# Case 9e: a real directory keeps its foreign entries, and a broken link named like a Skill is repaired
+s5r="$(new_copy s5)"; s5="$fx/s5"; sd5="$s5/home/$claude_skills"; first="$(first_skill "$s5r")"
+mkdir -p "$sd5/synced/u1" "$sd5/mine"
+printf 'mine\n' > "$sd5/mine/SKILL.md"; printf '{}\n' > "$sd5/synced/u1/manifest.json"
+ln -s "$s5r/skills/$first/SKILL.md" "$sd5/deeper"
+ln -s "$fx/elsewhere" "$sd5/.hidden"
+ln -s "$fx/gone-skill" "$sd5/$first"
+foreign_state() {
+  ls -lAi "$1/synced" "$1/synced/u1" "$1/mine"
+  for e in deeper .hidden; do printf '%s %s\n' "$e" "$(readlink "$1/$e")"; done
+}
+foreign_state "$sd5" > "$fx/s5.before"
+out="$(run_block "$fx/block.sh" "$s5" sh "$s5r")"; exit_code=$?
+[ "$exit_code" -eq 0 ] || { fail_case "the run over a real Skill directory exited $exit_code"; printf '%s\n' "$out" | grep '^FAIL'; }
+check_skill_dir "$s5" "$s5r" || :
+foreign_state "$sd5" > "$fx/s5.after"
+cmp -s "$fx/s5.before" "$fx/s5.after" || fail_case "a foreign entry of the Skill directory was changed"
+printf '%s\n' "$out" | grep -F "$sd5/$first " | grep -qF "$fx/gone-skill" \
+  || fail_case "the broken Skill link was not repaired with its old target printed"
+
+# Case 9f: a Skill added, without SKILL.md, or removed is seen by the first-run line, then linked or pruned
+s6r="$(new_copy s6)"; s6="$fx/s6"
+run_block "$fx/block.sh" "$s6" sh "$s6r" >/dev/null
+[ "$(first_run_line "$s6" "$s6r")" = ready ] || fail_case "the copy is not ready after its first run"
+mkdir -p "$s6r/skills/zz new"; printf '# new\n' > "$s6r/skills/zz new/SKILL.md"
+[ "$(first_run_line "$s6" "$s6r")" = missing ] || fail_case "the first-run line did not see an added Skill"
+run_block "$fx/block.sh" "$s6" sh "$s6r" >/dev/null
+[ -L "$s6/home/$claude_skills/zz new" ] || fail_case "the added Skill with a space in its name was not linked"
+check_skill_dir "$s6" "$s6r" || :
+[ "$(first_run_line "$s6" "$s6r")" = ready ] || fail_case "the copy is not ready after the added Skill was linked"
+rm -f "$s6r/skills/zz new/SKILL.md"
+[ "$(first_run_line "$s6" "$s6r")" = missing ] || fail_case "the first-run line did not see a Skill without SKILL.md"
+out="$(run_block "$fx/block.sh" "$s6" sh "$s6r")"
+{ [ ! -e "$s6/home/$claude_skills/zz new" ] && [ ! -L "$s6/home/$claude_skills/zz new" ]; } \
+  || fail_case "the link to a folder without SKILL.md was not pruned"
+printf '%s\n' "$out" | grep -q '^NOTE  removed the Skill link' || fail_case "the pruned Skill link was not reported"
+mkdir -p "$s6r/skills/zz-gone"; printf '# gone\n' > "$s6r/skills/zz-gone/SKILL.md"
+run_block "$fx/block.sh" "$s6" sh "$s6r" >/dev/null
+rm -rf "$s6r/skills/zz-gone"
+[ "$(first_run_line "$s6" "$s6r")" = missing ] || fail_case "the first-run line did not see a removed Skill"
+run_block "$fx/block.sh" "$s6" sh "$s6r" >/dev/null
+{ [ ! -e "$s6/home/$claude_skills/zz-gone" ] && [ ! -L "$s6/home/$claude_skills/zz-gone" ]; } \
+  || fail_case "the link to a removed Skill was not pruned"
+[ "$(first_run_line "$s6" "$s6r")" = ready ] || fail_case "the copy is not ready after the prune"
+
+# Case 9g: a skills/ folder with no Skill fails, writes no record, and creates no Skill directory
+s7r="$(new_copy s7)"; s7="$fx/s7"
+for sf in "$s7r"/skills/*/SKILL.md; do rm -f "$sf"; done
+out="$(run_block "$fx/block.sh" "$s7" sh "$s7r")"; exit_code=$?
+[ "$exit_code" -ne 0 ] || fail_case "a run with no Skill exited 0"
+{ [ ! -e "$s7/home/$claude_skills" ] && [ ! -L "$s7/home/$claude_skills" ]; } || fail_case "a run with no Skill created the Skill destination"
+[ ! -e "$s7/state/bootstrap/$(key_of "$s7r").v4.done" ] || fail_case "a run with no Skill wrote a record"
+printf '%s\n' "$out" | grep -q '^FAIL  no Skill' || fail_case "a run with no Skill did not name the cause"
+
+# Case 9h: a write of the Claude app into the Skill directory leaves the repository unchanged
+s8r="$(new_copy s8)"; s8="$fx/s8"
+run_block "$fx/block.sh" "$s8" sh "$s8r" >/dev/null
+s8_before="$(repository_state "$s8r")"
+app_write "$s8"
+[ "$(repository_state "$s8r")" = "$s8_before" ] || fail_case "a write into the Skill directory changed the repository"
+
+# Case 9i: the first-run line under bash and an interactive zsh with aliases, a chpwd hook, and nomatch
+[ "$(first_run_line "$c1" "$top" bash)" = ready ] || fail_case "the first-run line under bash did not print ready"
+if command -v zsh >/dev/null 2>&1; then
+  zd="$fx/zdot"; mkdir -p "$zd"
+  cat > "$zd/.zshrc" <<'RC'
+alias awk='echo Y' cksum='echo Z' sed='echo W' ls='echo L' printf='echo P' echo=false
+chpwd() { echo HOOK; }
+setopt nomatch
+RC
+  for zcase in "$c1" "$fx/never"; do
+    want=ready; [ "$zcase" = "$fx/never" ] && want=missing
+    got="$(cd "$top" && HOME="$zcase/home" AI_ENGINEERING_STATE_HOME="$zcase/state" ZDOTDIR="$zd" SHELL_SESSIONS_DISABLE=1 \
+      zsh -i -c "$(cat "$fx/first-run.sh")" 2>/dev/null)"
+    [ "$got" = "$want" ] || fail_case "the first-run line in an interactive zsh printed '$got', expected $want"
+  done
+  zs="$fx/zdot-sh"; mkdir -p "$zs"; printf '%s\n' "alias sh=false" > "$zs/.zshrc"
+  got="$(cd "$top" && HOME="$c1/home" AI_ENGINEERING_STATE_HOME="$c1/state" ZDOTDIR="$zs" SHELL_SESSIONS_DISABLE=1 \
+    zsh -i -c "$(cat "$fx/first-run.sh")" 2>/dev/null)"
+  [ "$got" = missing ] || fail_case "the first-run line with sh replaced printed '$got', expected missing"
+else
+  echo "NOT VERIFIED V3.29: zsh is not available, the interactive first-run line was not executed"
+fi
+
+# Case 9j: a user folder with the name of a repository Skill is kept, fails, and writes no record
+s9r="$(new_copy s9)"; s9="$fx/s9"; first="$(first_skill "$s9r")"
+mkdir -p "$s9/home/$claude_skills/$first"; printf 'mine\n' > "$s9/home/$claude_skills/$first/keep"
+out="$(run_block "$fx/block.sh" "$s9" sh "$s9r")"; exit_code=$?
+[ "$exit_code" -ne 0 ] || fail_case "a user folder named like a Skill did not fail the run"
+{ [ ! -L "$s9/home/$claude_skills/$first" ] && [ "$(cat "$s9/home/$claude_skills/$first/keep" 2>/dev/null)" = mine ]; } \
+  || fail_case "the user folder named like a Skill was changed"
+[ ! -e "$s9/state/bootstrap/$(key_of "$s9r").v4.done" ] || fail_case "a run with a user folder named like a Skill wrote a record"
+printf '%s\n' "$out" | grep '^FAIL' | grep -qF "$s9/home/$claude_skills/$first " || fail_case "no FAIL line names the user folder named like a Skill"
 
 [ "$(repository_state "$top")" = "$repository_before" ] || fail_case "the repository changed while the block ran"
 
@@ -11736,7 +11981,7 @@ fi
 controls=$((controls + 1))
 grep -vF "\$HOME/$claude_commands\"" "$fx/block.sh" > "$fx/mutant-no-commands.sh"
 run_block "$fx/mutant-no-commands.sh" "$fx/m-commands" >/dev/null
-if [ -L "$fx/m-commands/home/$claude_skills" ] && [ ! -e "$fx/m-commands/home/$claude_commands" ]; then caught; else missed no-commands; fi
+if [ -d "$fx/m-commands/home/$claude_skills" ] && [ ! -e "$fx/m-commands/home/$claude_commands" ]; then caught; else missed no-commands; fi
 if command -v zsh >/dev/null 2>&1; then
   if mutate no-zsh-guard '/emulate sh/d'; then
     if run_block "$mutant" "$fx/m-zsh" zsh >/dev/null; then missed no-zsh-guard; else caught; fi
@@ -11755,7 +12000,7 @@ if mutate remove-directory 's/fail "\$dest exists and is not a link; it was not 
 fi
 if mutate keep-record 's/if \[ -f "\$record" \] && rm -f "\$record"; then/if false; then/'; then
   failed_run_over_ready "$mutant" "$fx/m-record"
-  if [ -e "$fx/m-record/state/bootstrap/$key.v3.done" ]; then caught; else missed keep-record; fi
+  if [ -e "$fx/m-record/state/bootstrap/$key.v4.done" ]; then caught; else missed keep-record; fi
 fi
 if mutate prune-on-failure 's/^    if \[ "\$failures" -eq 0 \]; then$/    if true; then/'; then
   failed_run_over_ready "$mutant" "$fx/m-failure"
@@ -11792,6 +12037,45 @@ if git clone -q "$top" "$fx/clone" 2>/dev/null; then
 else
   echo "NOT VERIFIED V3.29: the repository could not be cloned, the repository-write control was not executed"
   controls=$((controls - 1))
+fi
+# Controls of the Skill destination. Each one runs in its own copy of the pristine clone.
+if mutate whole-skill-link 's/^    link_skills "/    link_one "/'; then
+  mr="$(new_copy m-whole)"; run_block "$mutant" "$fx/m-whole" sh "$mr" >/dev/null
+  m_before="$(repository_state "$mr")"; app_write "$fx/m-whole"
+  if [ "$(repository_state "$mr")" != "$m_before" ]; then caught; else missed whole-skill-link; fi
+fi
+if mutate no-skill-prune 's/if rm -f "\$sk_e"; then/if true; then/'; then
+  mr="$(new_copy m-prune-skill)"; mkdir -p "$mr/skills/zz-gone"; printf '# gone\n' > "$mr/skills/zz-gone/SKILL.md"
+  run_block "$mutant" "$fx/m-prune-skill" sh "$mr" >/dev/null; rm -rf "$mr/skills/zz-gone"
+  run_block "$mutant" "$fx/m-prune-skill" sh "$mr" >/dev/null
+  if [ -L "$fx/m-prune-skill/home/$claude_skills/zz-gone" ]; then caught; else missed no-skill-prune; fi
+fi
+if mutate no-skill-migration 's/if \[ "\$sk_cur" = "\$sk_src" \] || \[ ! -e "\$sk_dest" \]; then/if false; then/'; then
+  mr="$(new_copy m-migrate)"; mkdir -p "$(dirname "$fx/m-migrate/home/$claude_skills")"
+  ln -s "$mr/skills" "$fx/m-migrate/home/$claude_skills"
+  run_block "$mutant" "$fx/m-migrate" sh "$mr" >/dev/null
+  if [ -L "$fx/m-migrate/home/$claude_skills" ]; then caught; else missed no-skill-migration; fi
+fi
+if mutate delete-foreign 's/\[ -L "\$sk_e" \] || continue/[ -L "$sk_e" ] || { rm -rf "$sk_e"; continue; }/'; then
+  mr="$(new_copy m-foreign)"; app_write "$fx/m-foreign"
+  run_block "$mutant" "$fx/m-foreign" sh "$mr" >/dev/null
+  if [ -f "$fx/m-foreign/home/$claude_skills/synced/u1/manifest.json" ]; then missed delete-foreign; else caught; fi
+fi
+if mutate untied-migration 's/^      pass "\$sk_n Skill links checked in \$sk_dest"/      migrate_synced "$root" "$sk_src" "$sk_dest"; &/'; then
+  mr="$(new_copy m-untied)"; mkdir -p "$mr/skills/synced/u1"; printf '{}\n' > "$mr/skills/synced/u1/manifest.json"
+  run_block "$mutant" "$fx/m-untied" sh "$mr" >/dev/null
+  if [ -e "$mr/skills/synced" ]; then missed untied-migration; else caught; fi
+fi
+if mutate no-tracked-check 's/elif \[ -n "\$ms_tracked" \]; then/elif false; then/'; then
+  mr="$(new_copy m-tracked)"; mkdir -p "$(dirname "$fx/m-tracked/home/$claude_skills")"
+  ln -s "$mr/skills" "$fx/m-tracked/home/$claude_skills"
+  mkdir -p "$mr/skills/synced"; printf 'x\n' > "$mr/skills/synced/tracked.md"; git -C "$mr" add skills/synced/tracked.md
+  run_block "$mutant" "$fx/m-tracked" sh "$mr" >/dev/null
+  if [ -f "$mr/skills/synced/tracked.md" ]; then missed no-tracked-check; else caught; fi
+fi
+if mutate no-fingerprint 's/ "\$fingerprint" > "\$record"/ > "$record"/'; then
+  run_block "$mutant" "$fx/m-fingerprint" >/dev/null
+  if [ "$(first_run_line "$fx/m-fingerprint")" = missing ]; then caught; else missed no-fingerprint; fi
 fi
 printf 'V3.29 probe: controls detected=%s of %s\n' "$detected" "$controls"
 
@@ -11850,5 +12134,749 @@ reported=$(printf '%s\n' "$control" | grep -c '^FAIL M-17')
 
 printf 'V3.30 probe: wordings checked=%s changed copies reported=%s\n' "$total" "$reported"
 [ "$failures" -eq 0 ] && echo "V3.30 PASS" || echo "V3.30 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.31 the functions and the topic search of `workflows/project-brain.md`, run in
+  temporary projects. AC1 covers every kind of project, AC2 git, AC3 which Brain a
+  file uses, AC4 unsafe inputs, AC5 the 10-second limit under controlled time, AC6
+  results, cleanup, races, secrets, and the other shells, AC7 the text of the rule,
+  its surfaces, and the workflow, and AC9 continuity. Each control is a broken copy
+  that its check must report. What agents do, a full disk, Linux, and Git Bash are
+  NOT VERIFIED (R-213).
+
+```sh
+if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
+repo_root="$(cd -P "${1:-.}" && env pwd -P)"
+failures=0
+
+for tool in git perl awk grep sed find sort head od date tr cut env ls mktemp mkfifo cksum cp chmod sh; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.31: $tool is not available, no case was run"; exit 2; }
+done
+
+fx=$(mktemp -d "${TMPDIR:-/tmp}/v331.XXXXXX") || { echo "NOT VERIFIED V3.31: mktemp failed"; exit 2; }
+trap 'chmod -R u+rwx "$fx"; rm -rf "$fx"' EXIT
+trap 'exit 130' HUP INT TERM
+fx=$(cd -P "$fx" && env pwd -P)
+# The cases run with the git defaults and no user configuration.
+HOME="$fx/home"; XDG_CONFIG_HOME="$fx/home"; GIT_CONFIG_NOSYSTEM=1; GIT_CONFIG_GLOBAL=/dev/null; GIT_TIMEOUT_SECONDS=600
+export HOME XDG_CONFIG_HOME GIT_CONFIG_NOSYSTEM GIT_CONFIG_GLOBAL GIT_TIMEOUT_SECONDS
+mkdir "$HOME"
+b=.ai-engineering-brain
+brain_doc="$repo_root/workflows/project-brain.md"
+
+awk '/^## Functions$/{s=1;next} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' "$brain_doc" > "$fx/functions"
+awk '/^## Topic search$/{s=1;next} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' "$brain_doc" > "$fx/search"
+# The call that agents run, as the workflow has it.
+{ echo 'ai_engineering=$1; root=$2; file=$3'
+  awk '/^## Run the functions$/{s=1;next} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' "$brain_doc"; } > "$fx/agent-call"
+{ [ -s "$fx/functions" ] && [ -s "$fx/search" ] && grep -q brain_status "$fx/agent-call"; } || { echo "FAIL V3.31: the functions, the topic search, or the agent call is missing"; exit 1; }
+code_file="$fx/functions"
+
+# The runner: $1 = functions file; the rest is the call.
+printf '%s\n' 'RUNNER=$$; export RUNNER' 'eval "$(cat "$1")"; shift; "$@"' > "$fx/runner"
+
+fail_case() { echo "FAIL V3.31: $group: $*"; failures=$((failures + 1)); }
+# $1 = case; $2 = expected; $3 = actual
+is() { [ "$2" = "$3" ] || fail_case "$1: expected <$2>, got <$3>"; }
+# Runs a call and prints its output and exit status on one line.
+coded() { output=$("$@"); printf '%s %s\n' "$output" "$?"; }
+# $1 = script; the rest are its arguments. Runs it in the shell of the case.
+run_script() {
+  case ${shell:-sh} in
+    zsh-eval) zsh -c 'eval "$(cat "$0")"' "$@" ;;
+    *) "${shell:-sh}" "$@" ;;
+  esac
+}
+call() { run_script "$fx/runner" "$code_file" "$@"; }
+# $1 = project root; $2 = file. Prints the state line without the fix of a BLOCKED state.
+state() { call brain_status "$repo_root" "$1" "$2" | sed -n '1{s/^\(BLOCKED [a-z]*\) .*/\1/;p;}'; }
+heads() { call brain_status "$repo_root" "$1" "$1/file" | sed -n '2,$p' | tr '\n' ' '; }
+create() { call brain_create "$repo_root" "$@"; }
+# $1 = previous line value; $2 = text of goal. Prints a note.
+note_text() { printf 'previous: %s\ngoal: %s\ndecisions:\ndone:\npending:\nnext: go\nend\n' "$1" "${2:-work}"; }
+# $1 = project, also its root; $2 = previous; $3 = goal. Prints the result.
+save() { note_text "$2" "${3:-work}" | call brain_note "$repo_root" "$1" "$1"; }
+# $1 = notes folder; $2 = name without .txt; $3 = previous; $4 = goal. Writes a note by hand.
+plant() { note_text "$3" "${4:-work}" > "$1/$2.txt"; }
+new_repo() {
+  mkdir -p "$1" && git -C "$1" init -q && git -C "$1" config user.name t && git -C "$1" config user.email t@example.invalid
+}
+commit_all() { git -C "$1" add -A && git -C "$1" commit -q --allow-empty -m x; }
+# $1 = repository. Prints what git shows from any Brain.
+git_shows() { { git -C "$1" status --porcelain; git -C "$1" add -A -n; } | grep -F "$b"; }
+
+# AC1: every kind of project goes from NONE to READY.
+ac1() {
+  for kind in code text data empty no-git no-commits nested; do
+    p="$work/$kind"; r="$p"; word=git
+    case $kind in no-git) mkdir -p "$p"; word=unverified ;; *) new_repo "$p" ;; esac
+    case $kind in
+      code) echo 'int main;' > "$p/main.c" ;;
+      text) echo text > "$p/book.txt" ;;
+      data) echo '1,2' > "$p/data.csv" ;;
+      nested) mkdir -p "$p/apps/web"; echo x > "$p/apps/web/a"; p="$p/apps/web" ;;
+    esac
+    case $kind in no-git | no-commits) ;; *) commit_all "$r" ;; esac
+    is "$kind before" NONE "$(state "$r" "$p/new/file")"
+    is "$kind create" "CREATED $p/$b" "$(create "$r" "$p" unverified)"
+    is "$kind after" "READY $p/$b $word" "$(state "$r" "$p/new/file")"
+  done
+  git -C "$work/code" -c protocol.file.allow=always submodule --quiet add "$work/text" sub 2>/dev/null
+  git -C "$work/code" worktree add "$work/tree" >/dev/null 2>&1
+  for p in "$work/code/sub" "$work/tree"; do
+    is "$p before" NONE "$(state "$p" "$p/file")"
+    is "$p create" "CREATED $p/$b" "$(create "$p" "$p")"
+    is "$p after" "READY $p/$b git" "$(state "$p" "$p/file")"
+  done
+  is "kinds named in the functions" '' "$(grep -niE 'package\.json|pom\.xml|node|python|java|react|frontend|backend|mobile' "$code_file")"
+}
+
+# AC2: git never shows a Brain, and what would show it is BLOCKED.
+ac2() {
+  p="$work/main"; new_repo "$p"; echo x > "$p/a"; printf '!%s/\n!%s/**\n' "$b" "$b" > "$p/.gitignore"; commit_all "$p"
+  create "$p" "$p" >/dev/null
+  case $(save "$p" none) in 'SAVED '*) ;; *) fail_case 'a note in a new Brain is not saved' ;; esac
+  is 'git shows nothing, with a root negation' '' "$(git_shows "$p")"
+  kept=$(heads "$p")
+  git -C "$p" checkout -q -b other
+  is 'after a branch change' "READY $p/$b git $kept" "$(state "$p" "$p/a") $(heads "$p")"
+  for ignore in '' '*.txt\n' '*\n\n' '*'; do
+    printf "$ignore" > "$p/$b/.gitignore"
+    is "wrong ignore <$ignore>" 'BLOCKED ignore' "$(state "$p" "$p/a")"
+  done
+  rm "$p/$b/.gitignore"
+  is 'missing ignore' 'BLOCKED ignore' "$(state "$p" "$p/a")"
+  printf '*\r\n' > "$p/$b/.gitignore"
+  is 'ignore with CRLF, and git shows nothing' "READY $p/$b git" "$(state "$p" "$p/a")$(git_shows "$p")"
+  printf '*\n' > "$p/$b/.gitignore"
+  new_repo "$p/$b/notes/inner"
+  is 'a repository inside' 'BLOCKED repo' "$(state "$p" "$p/a")"
+  rm -rf "$p/$b/notes/inner"
+  # Tracked, untracked on one branch, and switched to a branch that still tracks it, and back.
+  git -C "$p" add -f "$b" && git -C "$p" commit -q -m tracked
+  is 'tracked' 'BLOCKED tracked' "$(state "$p" "$p/a")"
+  git -C "$p" checkout -q -b clean && git -C "$p" rm -r -q --cached -- "$b" && git -C "$p" commit -q -m untracked
+  is 'untracked again' "READY $p/$b git" "$(state "$p" "$p/a")"
+  case $(save "$p" "$(heads "$p" | sed 's/^HEAD //;s/ $//')") in 'SAVED '*) ;; *) fail_case 'no second note' ;; esac
+  kept=$(heads "$p"); cp -R "$p/$b" "$work/copy"
+  git -C "$p" checkout -q other && git -C "$p" checkout -q clean
+  is 'after the round trip' 'BLOCKED ignore' "$(state "$p" "$p/a")"
+  case $(git_shows "$p") in *"$b"*) ;; *) fail_case 'the round trip does not expose the newer note' ;; esac
+  printf '*\n' > "$p/$b/.gitignore"
+  is 'restored line hides the notes' '' "$(git_shows "$p")"
+  cp -R "$work/copy/." "$p/$b/"
+  is 'restored copy' "READY $p/$b git $kept" "$(state "$p" "$p/a") $(heads "$p")"
+  # Tracked files that were deleted from the disk, and the fix.
+  git -C "$p" checkout -q -f other && rm -rf "${p:?}/$b"
+  is 'deleted but tracked' 'REFUSED tracked' "$(create "$p" "$p")"
+  [ ! -e "$p/$b" ] || fail_case 'REFUSED tracked left files'
+  git -C "$p" rm -r -q --cached -- "$b"
+  is 'create after git rm --cached' "CREATED $p/$b" "$(create "$p" "$p")"
+  # git shows the inner .gitignore while the Brain is created: nothing is left.
+  p="$work/fails"; new_repo "$p"; mkdir "$work/bin"
+  printf '#!/bin/sh\ncase "$*" in *--others*) echo shown; exit 0 ;; esac\nPATH="$REAL_PATH" exec git "$@"\n' > "$work/bin/git"
+  chmod +x "$work/bin/git"
+  is 'git check during creation' 'FAILED git 3' "$(
+    REAL_PATH=$PATH; PATH="$work/bin:$PATH"; export REAL_PATH PATH; coded create "$p" "$p")"
+  [ ! -e "$p/$b" ] || fail_case 'the failed git check left files'
+  # Tracked with another spelling, of the Brain or of a folder above it. It is the same folder only if the disk says so.
+  for old in app/.AI-Engineering-Brain "App/$b"; do
+    p="$work/spelling$(ls "$work" | grep -c spelling)"; new_repo "$p"; mkdir -p "$p/$old"; echo x > "$p/$old/brain.txt"
+    git -C "$p" add -f . && git -C "$p" commit -q -m x && rm -rf "$p/${old%/*}" && mkdir "$p/app"
+    created="CREATED $p/app/$b"; after="READY $p/app/$b git"
+    if [ -e "$work/MAIN" ]; then created='REFUSED tracked'; after='BLOCKED tracked'; fi
+    is "create, tracked as $old" "$created" "$(create "$p" "$p/app")"
+    [ -e "$p/app/$b" ] || cp -R "$work/copy" "$p/app/$b"
+    is "state, tracked as $old" "$after" "$(state "$p" "$p/app/file")"
+  done
+  if [ -e "$work/MAIN" ]; then
+    mv "$p/app/$b" "$p/app/moved"; mv "$p/app/moved" "$p/app/.AI-Engineering-Brain"
+    is 'another spelling on the disk' 'BLOCKED entry' "$(state "$p" "$p/app/file")"
+    echo 'NOT VERIFIED V3.31: a disk that does not ignore case'
+  else
+    echo 'NOT VERIFIED V3.31: a disk that ignores case'
+  fi
+}
+
+# AC3: each file uses the right Brain.
+ac3() {
+  p="$work/app"; new_repo "$p"; mkdir -p "$p/apps/web" "$p/apps/api"; echo x > "$p/a"; commit_all "$p"
+  create "$p" "$p" >/dev/null
+  is 'shared by a project inside' "READY $p/$b git" "$(state "$p" "$p/apps/web/new/file")"
+  create "$p" "$p/apps/web" >/dev/null
+  is 'its own' "READY $p/apps/web/$b git" "$(state "$p" "$p/apps/web/new/file")"
+  is 'a sibling' "READY $p/$b git" "$(state "$p" "$p/apps/api/file")"
+  if [ -d "$p/APPS" ]; then is 'another spelling' "READY $p/apps/web/$b git" "$(state "$work/APP" "$p/APPS/Web/file")"; fi
+  git -C "$p" worktree add "$work/tree" >/dev/null 2>&1
+  git clone -q "$p" "$work/clone"
+  new_repo "$p/inner"
+  for other in "$work/tree" "$work/clone" "$p/inner"; do is "$other" NONE "$(state "$other" "$other/file")"; done
+  is 'the outer root for an inner repository' 'BLOCKED root' "$(state "$p" "$p/inner/file")"
+  echo broken > "$p/apps/web/$b/brain.txt"
+  is 'a broken Brain does not fall back' 'BLOCKED incomplete' "$(state "$p" "$p/apps/web/file")"
+  mkdir "$p/apps/web/deep"
+  before=$(find "$p/apps/web/$b" -type f -exec cksum {} + | sort)
+  is 'create under a broken one' "CREATED $p/apps/web/deep/$b" "$(create "$p" "$p/apps/web/deep")"
+  is 'its files' "READY $p/apps/web/deep/$b git" "$(state "$p" "$p/apps/web/deep/file")"
+  is 'the other files' 'BLOCKED incomplete' "$(state "$p" "$p/apps/web/file")"
+  is 'the broken one is unchanged' "$before" "$(find "$p/apps/web/$b" -type f -exec cksum {} + | sort)"
+  # Without git, folders above the root are not searched.
+  p="$work/plain"; mkdir -p "$p/api"; create "$p" "$p" unverified >/dev/null
+  is 'above the root without git' NONE "$(state "$p/api" "$p/api/file")"
+  is 'from its project' "READY $p/$b unverified" "$(state "$p" "$p/api/file")"
+  # A link and then .. is the folder above the target of the link.
+  p="$work/links"; new_repo "$p"; mkdir -p "$p/one/deep" "$p/two" "$p/three/deep"
+  ln -s "$p/one/deep" "$p/two/link"; ln -s "$p/three/deep" "$p/two/new"; ln -s "$p/one/deep" "$p/link"
+  create "$p" "$p/one" >/dev/null; create "$p" "$p/two" >/dev/null
+  is 'state after a link and ..' "READY $p/one/$b git" "$(state "$p" "$p/two/link/../file")"
+  is 'a root after a link and ..' 'BLOCKED root' "$(state "$p/link/.." "$p/one/file")"
+  is 'create after a link and ..' "CREATED $p/three/$b" "$(create "$p" "$p/two/new/..")"
+  note_text none | call brain_note "$repo_root" "$p" "$p/two/link/.." >/dev/null
+  is 'a note after a link and ..' '1 0' "$(echo $(ls "$p/one/$b/notes" | wc -l) $(ls "$p/two/$b/notes" | wc -l))"
+}
+
+# AC4: unsafe inputs.
+ac4() {
+  nl='
+'
+  p="$work/app"; new_repo "$p"; mkdir -p "$p/real" "$work/away"; echo x > "$p/a"; commit_all "$p"; create "$p" "$p" >/dev/null
+  ln -s "$p/real" "$p/inside"; ln -s "$work/away" "$p/leaves"; ln -s a "$p/linked"; ln -s missing "$p/dangling"
+  is 'a linked parent inside the root' "READY $p/$b git" "$(state "$p" "$p/inside/file")"
+  is 'a path that leaves the root' 'BLOCKED outside' "$(state "$p" "$p/leaves/file")"
+  is 'a path that leaves the root with ..' 'BLOCKED outside' "$(state "$p" "$p/leaves/../file")"
+  is 'a missing folder before ..' 'BLOCKED input' "$(state "$p" "$p/missing/../../away/file")"
+  for file in linked dangling dangling/file; do is "link $file" 'BLOCKED link' "$(state "$p" "$p/$file")"; done
+  for file in "" "$p" "$p/real" "$p/a$nl" "$p/a${nl}b" "$p/$(printf 'a\tb')" "$p/new/"; do
+    is "input <$file>" 'BLOCKED input' "$(state "$p" "$file")"
+  done
+  is 'a root with a final newline' 'BLOCKED input' "$(state "$p$nl" "$p/a")"
+  is 'a missing argument' 'BLOCKED input' "$(state "$p")"
+  mkdir "$work/end$nl"; ln -s "$work/end$nl" "$work/end-link"
+  is 'a link to a name with a final newline' 'BLOCKED input' "$(state "$work/end-link" "$work/end-link/file")"
+  mkdir "$work/end"
+  is 'create through that link' 'REFUSED argument 2' "$(coded create "$work" "$work/end-link/." unverified)"
+  create "$work" "$work/end" unverified >/dev/null
+  is 'a note through that link' 'REFUSED argument 2' \
+    "$(note_text none | coded call brain_note "$repo_root" "$work" "$work/end-link")"
+  for place in "$p/$b" "$p/$b/notes"; do
+    is "create . in <$place>" 'REFUSED argument 2' "$(cd "$place" && coded create "$p" .)"
+    rm -rf "${place:?}/$b"
+  done
+  mkdir -p "$work/odd/.AI-Engineering-Brain/notes"
+  is 'create . in another spelling' 'REFUSED argument 2' \
+    "$(cd "$work/odd/.AI-Engineering-Brain/notes" && coded create "$work/odd" . unverified)"
+  for target in '' /notes /notes/link; do
+    mv "$p/$b" "$work/saved"; cp -R "$work/saved" "$work/moved"
+    case $target in
+      '') ln -s "$work/moved" "$p/$b" ;;
+      /notes) cp -R "$work/saved" "$p/$b"; rmdir "$p/$b/notes"; ln -s "$work/moved/notes" "$p/$b/notes" ;;
+      *) cp -R "$work/saved" "$p/$b"; ln -s "$p/a" "$p/$b$target" ;;
+    esac
+    is "link at <$target>" 'BLOCKED link' "$(state "$p" "$p/a")"
+    rm -rf "${p:?}/$b" "$work/moved"; mv "$work/saved" "$p/$b"
+  done
+  for name in 'with space' 'ñandú' '100%s' '-dash' '[a]*'; do
+    mkdir "$p/$name"
+    is "create in <$name>" "CREATED $p/$name/$b" "$(cd "$p" && create . "$name")"
+    is "relative file in <$name>" "READY $p/$name/$b git" "$(cd "$p" && state . "$name/file")"
+    case $(cd "$p/$name" && note_text none | call brain_note "$repo_root" "$p" .) in
+      'SAVED '*) ;; *) fail_case "no note in <$name>" ;;
+    esac
+  done
+  for place in '' "$p/missing" "$p/a" "$p/inside" "$p/real$nl" "$p/$b/notes" "$work/away/"/; do
+    is "create argument <$place>" 'REFUSED argument 2' "$(coded create "$p" "$place")"
+  done
+  for place in '' - "$p$nl" "$p/missing"; do
+    is "note argument <$place>" 'REFUSED argument 2' "$(note_text none | coded call brain_note "$repo_root" "$p" "$place")"
+  done
+  mkdir "$p/real/$b" "$work/away/$b"; echo x > "$work/away/$b/other"
+  is 'an empty entry' 'BLOCKED entry' "$(state "$p" "$p/real/file")"
+  is 'an unrelated folder' 'BLOCKED entry' "$(state "$work/away" "$work/away/file")"
+  rmdir "$p/real/$b"; echo x > "$p/real/$b"
+  is 'an unrelated file' 'BLOCKED entry' "$(state "$p" "$p/real/file")"
+  is 'create over it' 'REFUSED exists 2' "$(coded create "$p" "$p/real")"
+  is 'GIT_DIR and GIT_WORK_TREE set' "READY $p/$b git" \
+    "$(GIT_DIR="$work/none"; GIT_WORK_TREE="$work"; export GIT_DIR GIT_WORK_TREE; state "$p" "$p/a")"
+  # bounded comes from the trusted root only, and a different text is not run.
+  mkdir -p "$p/workflows" "$work/wrong/workflows"
+  printf 'bounded() {\n  touch "%s"\n}\n' "$work/ran" | tee "$p/workflows/output-compliance.md" \
+    > "$work/wrong/workflows/output-compliance.md"
+  is 'a project with its own file' "READY $p/$b git" "$(state "$p" "$p/a")"
+  is 'a wrong trusted root' 'BLOCKED tool' "$(call brain_status "$work/wrong" "$p" "$p/a" | cut -d' ' -f1,2)"
+  [ ! -e "$work/ran" ] || fail_case 'code from another output-compliance.md ran'
+}
+
+# Stubs for AC6 and AC9: the same script replaces mkdir, date, od, and awk, and HOOK says what it does.
+mkdir "$fx/hook" "$fx/lib"; mkfifo "$fx/arrived" "$fx/go" "$fx/started" "$fx/never"
+cat > "$fx/hook/mkdir" <<'HOOK'
+#!/bin/sh
+PATH="$REAL_PATH"; export PATH
+name=${0##*/}
+for last do :; done
+# Signals the subshell of the public function: the process whose parent is the runner.
+send_signal() {
+  pid=$$
+  while up=$(ps -o ppid= -p "$pid" | tr -d ' ') && [ "${up:-1}" -gt 1 ] && [ "$up" != "$RUNNER" ]; do pid=$up; done
+  kill -s "$SIGNAL" "$pid"
+}
+case "$HOOK-$name-$last" in
+  hold-mkdir-*/.ai-engineering-brain | hold-date-*) echo here > "$FIFOS/arrived"; read -r word < "$FIFOS/go" ;;
+  term-mkdir-*/notes | inside-mkdir-*/notes | beside-mkdir-*/notes)
+    mkdir "$last" || exit 1
+    case $HOOK in inside) echo x > "$last/foreign" ;; beside) echo x > "$last/../foreign" ;; esac
+    send_signal; exit 0 ;;
+  # Signals the whole process group of the call, which is not the group of the tests.
+  group-brain-mkdir-*/.ai-engineering-brain | group-notes-mkdir-*/notes) mkdir "$last"; kill -s TERM 0; exit 0 ;;
+  after-awk-* | stuck-awk-*) [ -z "$(ls "$SAVED_IN")" ] || send_signal ;;
+  stuck-rm-*) exit 1 ;;
+  same-date-* | early-date-*) echo 20260101T000000Z; exit 0 ;;
+  same-od-*) case "$*" in *-N4*) echo ' 00 00 00 00'; exit 0 ;; esac ;;
+  early-od-*) case "$*" in *-N4*) send_signal; echo ' 00 00 00 00'; exit 0 ;; esac ;;
+esac
+exec "$name" "$@"
+HOOK
+chmod +x "$fx/hook/mkdir"; for tool in date od awk rm; do cp "$fx/hook/mkdir" "$fx/hook/$tool"; done
+# $1 = HOOK; the rest is the call.
+hooked() {
+  (HOOK=$1; REAL_PATH=$PATH; PATH="$fx/hook:$PATH"; FIFOS=$fx; SIGNAL=${SIGNAL:-TERM}; SAVED_IN=${SAVED_IN:-$fx}
+    export HOOK REAL_PATH PATH FIFOS SIGNAL SAVED_IN; shift; "$@")
+}
+# Waits until both held calls arrive, and then releases them. If one never arrives, the guard reports it instead of
+# waiting forever. It never acts when both arrive.
+release_both() {
+  exec 3<>"$fx/arrived" 4<>"$fx/go"
+  perl -e 'sleep 60; open(my $f, ">", shift); print $f "late\nlate\n"' "$fx/arrived" & guard=$!
+  read -r word <&3; read -r other <&3
+  kill "$guard" 2>/dev/null
+  case "$word$other" in *late*) fail_case 'a held call never arrived' ;; esac
+  echo go >&4; echo go >&4
+  wait 2>/dev/null; exec 3>&- 4>&-
+}
+
+# AC5: each git call that never returns is stopped at 10 seconds, under controlled time.
+ac5() {
+  p="$work/app"; new_repo "$p"; create "$p" "$p" >/dev/null; mkdir "$work/bin"
+  cat > "$fx/lib/NoWait.pm" <<'PERL'
+package NoWait;
+BEGIN {
+  *CORE::GLOBAL::alarm = sub {
+    my ($seconds, $target) = (shift, $$);
+    return 0 if "@ARGV" !~ /\Q$ENV{HELD}\E/;
+    open(my $log, '>>', "$ENV{CASE}/alarm"); print $log "$seconds\n"; close($log);
+    if (!fork) { open(my $started, '<', $ENV{STARTED}); <$started>; kill 'ALRM', $target; exec 'true' }
+    return 0;
+  };
+}
+1;
+PERL
+  printf '%s\n' '#!/bin/sh' 'case "$*" in *"$HELD"*) ;; *) PATH="$REAL_PATH" exec git "$@" ;; esac' \
+    '[ -s "$CASE/alarm" ] || { echo unbounded; exit 1; }' 'echo $$ > "$CASE/pid"' \
+    'echo started > "$STARTED"' 'read -r word < "$NEVER"' 'echo finished > "$CASE/finished"' > "$work/bin/git"
+  chmod +x "$work/bin/git"
+  for HELD in --git-dir --show-toplevel --cached --others; do
+    rm -f "$work/alarm" "$work/pid"
+    is "git $HELD never returns" 'BLOCKED git' "$(
+      CASE="$work"; STARTED="$fx/started"; NEVER="$fx/never"; PERL5LIB="$fx/lib"; PERL5OPT=-MNoWait; REAL_PATH=$PATH
+      PATH="$work/bin:$PATH"; export HELD CASE STARTED NEVER PERL5LIB PERL5OPT REAL_PATH PATH; state "$p" "$p/a")"
+    is "the limit of git $HELD" 10 "$(cat "$work/alarm" 2>/dev/null)"
+    [ ! -e "$work/finished" ] || fail_case "git $HELD finished"
+    if kill -0 "$(cat "$work/pid" 2>/dev/null || echo none)" 2>/dev/null; then fail_case "git $HELD is still running"; fi
+  done
+}
+
+# AC6: results, cleanup, races, and secrets.
+ac6() {
+  p="$work/app"; new_repo "$p"; echo x > "$p/a"; commit_all "$p"
+  is 'a note without a Brain' 'REFUSED state NONE 2' "$(note_text none | coded call brain_note "$repo_root" "$p" "$p")"
+  create "$p" "$p" >/dev/null; mkdir "$p/sub" "$work/bin"
+  is 'a note in another Brain' "REFUSED state READY $p/$b git 2" \
+    "$(note_text none | coded call brain_note "$repo_root" "$p" "$p/sub")"
+  is 'create with a wrong root' 'REFUSED state BLOCKED root choose a file, rename the path, or use the correct root 2' \
+    "$(coded create "$p/sub" "$p/sub")"
+  new_repo "$work/damaged"; echo x > "$work/damaged/.git/index"
+  is 'create with a damaged git index' 'REFUSED state BLOCKED git install or repair it, or use a normal working tree 2' \
+    "$(coded create "$work/damaged" "$work/damaged")"
+  mkdir "$work/plain"
+  is 'create without git and without the word' 'REFUSED argument 2' "$(coded create "$work/plain" "$work/plain")"
+  # Every note refusal writes nothing, and no output has the text of the note.
+  long=$(printf '%4096s' x); many=$(printf '%40s' '' | sed 's/ /line\
+/g')
+  is 'size in bytes' 'REFUSED size' "$(save "$p" none "$long")"
+  is 'size in lines' 'REFUSED size' "$(save "$p" none "$many")"
+  sed -n 's/^grep -rnE \(".*"\) \\$/pattern=\1/p' "$repo_root/workflows/commit.md" > "$fx/pattern"; . "$fx/pattern"
+  [ -n "${pattern:-}" ] || fail_case 'the pattern of workflows/commit.md was not read'
+  # The ~ keeps a secret scan from reading these samples as secrets. C = also in the pattern of workflows/commit.md.
+  while IFS=' ' read -r kind sample; do
+    sample=$(printf '%s' "$sample" | tr -d '~')
+    is "secret $kind $sample" 'REFUSED secret 2 2' "$(note_text none "$sample" | coded call brain_note "$repo_root" "$p" "$p")"
+    if [ "$kind" = C ]; then printf '%s\n' "$sample" | grep -qE "$pattern" || fail_case "not a commit form: $sample"; fi
+  done <<'SECRETS'
+C sk_~live_1
+C sk_~test_1
+C AKIA~ABCDEFGHIJKLMNOP
+C ghp~_abcdefghijklmnopqrstuvwxyz0123456789
+C -----BEGIN RSA~ PRIVATE KEY-----
+C -----BEGIN EC~ PRIVATE KEY-----
+C -----BEGIN OPENSSH~ PRIVATE KEY-----
+C password~ = "abcdefgh"
+C passwd~: 'abcdefgh'
+C secret~="abcdefgh"
+C token~: "abcdefgh"
+C api_key~="abcdefgh"
+C api-key~: 'abcdefgh'
+N PASSWORD~="abcdefgh"
+N password~=abc
+N -----BEGIN~ PRIVATE KEY-----
+N -----BEGIN ENCRYPTED~ PRIVATE KEY-----
+N postgres://user:~pass@host/db
+N Authorization: Bearer~ abcdefghijklmnop1234
+SECRETS
+  is 'nothing was written' '' "$(ls "$p/$b/notes")"
+  first=$(save "$p" none 'token use: 169548 tokens, see https://example.com/a')
+  first=${first#SAVED }
+  is 'a normal note' "$first" "$(ls "$p/$b/notes")"
+  # The same name again: nothing is replaced.
+  plant "$p/$b/notes" 20260101T000000Z-00000000 none
+  kept=$(cksum "$p/$b/notes/"*)
+  # The planted note is older than the first one, so it is the second head.
+  is 'an existing name' 'REFUSED exists 2' "$(
+    note_text "$first 20260101T000000Z-00000000.txt" | coded hooked same call brain_note "$repo_root" "$p" "$p")"
+  is 'no note is replaced' "$kept" "$(cksum "$p/$b/notes/"*)"
+  is 'a signal before the file of the note' 'FAILED signal 3' "$(
+    note_text "$first 20260101T000000Z-00000000.txt" | coded hooked early call brain_note "$repo_root" "$p" "$p")"
+  is 'the note with that name is kept' "$kept" "$(cksum "$p/$b/notes/"*)"
+  # brain_status changes nothing.
+  find "$p/$b" -exec touch -t 202001010000 {} +; touch -t 202001010001 "$work/later"
+  before=$(find "$p/$b" -exec ls -ld {} + | sort; cksum "$p/$b/notes/"*)
+  heads "$p" >/dev/null
+  is 'brain_status writes nothing' "$before" "$(find "$p/$b" -exec ls -ld {} + | sort; cksum "$p/$b/notes/"*)"
+  is 'brain_status changes no time' '' "$(find "$p/$b" -newer "$work/later")"
+  # git, visible, and access.
+  git init -q --bare "$work/bare"; mkdir "$work/bad"; echo 'gitdir: missing' > "$work/bad/.git"
+  for place in "$work/bare" "$p/.git" "$work/bad"; do is "git in $place" 'BLOCKED git' "$(state "$place" "$place/file")"; done
+  is 'a missing root' 'BLOCKED root' "$(state "$work/none" "$p/a")"
+  printf '#!/bin/sh\ncase "$*" in *--others*) echo shown; exit 0 ;; esac\nPATH="$REAL_PATH" exec git "$@"\n' > "$work/bin/git"
+  chmod +x "$work/bin/git"
+  is 'a file that git shows' 'BLOCKED visible' \
+    "$(REAL_PATH=$PATH; PATH="$work/bin:$PATH"; export REAL_PATH PATH; state "$p" "$p/a")"
+  if [ "$(id -u)" -eq 0 ]; then
+    echo 'NOT VERIFIED V3.31: access and FAILED write, because the tests run as root'
+  else
+    chmod a-r "$p/$b/notes/$first"; is 'an unreadable note' 'BLOCKED access' "$(state "$p" "$p/a")"; chmod u+r "$p/$b/notes/$first"
+    chmod a-rx "$p/$b/notes"; is 'an unreadable folder' 'BLOCKED access' "$(state "$p" "$p/a")"; chmod u+rx "$p/$b/notes"
+    for place in "$p/$b" "$p/$b/notes"; do
+      chmod a-x "$place"; is "no x permission in <$place>" 'BLOCKED access' "$(state "$p" "$p/a")"; chmod u+x "$place"
+    done
+    chmod a-w "$p/$b/notes" "$p/sub"
+    is 'an unwritable notes folder' 'FAILED write 3' \
+      "$(note_text "$first 20260101T000000Z-00000000.txt" | coded call brain_note "$repo_root" "$p" "$p")"
+    is 'an unwritable project' 'FAILED write 3' "$(coded create "$p" "$p/sub")"
+    chmod u+w "$p/$b/notes" "$p/sub"
+  fi
+  echo 'NOT VERIFIED V3.31: FAILED write on a full disk, Linux, and Git Bash'
+  # Signals, and a file that another process adds.
+  q="$work/signals"; new_repo "$q"
+  for SIGNAL in HUP INT TERM; do
+    is "$SIGNAL during a creation" 'FAILED signal 3' "$(hooked term coded create "$q" "$q")"
+    [ ! -e "$q/$b" ] || fail_case "$SIGNAL during a creation left files"
+  done
+  for place in inside beside; do
+    mkdir "$q/$place"; left="$q/$place/$b"; foreign="$left/foreign"
+    case $place in inside) left="$left/notes"; foreign="$left/foreign" ;; esac
+    is "a foreign file $place" "LEFT $left 4" "$(hooked "$place" coded create "$q" "$q/$place")"
+    [ -e "$foreign" ] || fail_case "the foreign file $place was removed"
+  done
+  is 'git shows nothing of what is left' '' "$(git_shows "$q")"
+  for place in brain notes; do
+    is "TERM to the group during mkdir of $place" 'FAILED signal' "$(hooked "group-$place" \
+      perl -e 'setpgrp(0, 0); exec @ARGV' "${shell:-sh}" "$fx/runner" "$code_file" brain_create "$repo_root" "$q" "$q" 2>/dev/null)"
+    [ ! -e "$q/$b" ] || { fail_case "TERM to the group during mkdir of $place left files"; rm -rf "${q:?}/$b"; }
+  done
+  create "$q" "$q" >/dev/null
+  for SIGNAL in HUP INT TERM; do
+    is "$SIGNAL during a note" 'FAILED signal 3' \
+      "$(SAVED_IN="$q/$b/notes"; note_text none | hooked after coded call brain_note "$repo_root" "$q" "$q")"
+    is "$SIGNAL during a note leaves nothing" '' "$(ls "$q/$b/notes")"
+  done
+  left=$(SIGNAL=TERM; SAVED_IN="$q/$b/notes"; note_text none | hooked stuck coded call brain_note "$repo_root" "$q" "$q")
+  is 'a note that cannot be removed' "LEFT $q/$b/notes/$(ls "$q/$b/notes") 4" "$left"
+  # Two creations held at the same point: one succeeds, and its files stay.
+  q="$work/race"; new_repo "$q"
+  for n in 1 2; do hooked hold coded create "$q" "$q" > "$work/race.$n" & done
+  release_both
+  is 'two creations' "CREATED $q/$b 0 REFUSED exists 2 " "$(sort "$work/race.1" "$work/race.2" | tr '\n' ' ')"
+  is 'the Brain of the race' "READY $q/$b git" "$(state "$q" "$q/a")"
+  # One success and one failure of each public function in the other shells that clients use.
+  for shell in bash zsh zsh-eval; do
+    command -v "${shell%-eval}" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.31: ${shell%-eval} is not available"; continue; }
+    q="$work/$shell"; new_repo "$q"
+    is "$shell" "NONE 0|BLOCKED input|CREATED $q/$b 0|REFUSED exists 2|SAVED|REFUSED heads 2" "$(
+      printf '%s|' "$(coded call brain_status "$repo_root" "$q" "$q/a")" "$(state "$q" "$q")" "$(coded create "$q" "$q")" \
+        "$(coded create "$q" "$q")" "$(save "$q" none | cut -d' ' -f1)"
+      note_text none | coded call brain_note "$repo_root" "$q" "$q")"
+    is "the agent call in $shell" "READY $q/$b git" "$(run_script "$fx/agent-call" "$repo_root" "$q" "$q/a" 2>&1 | head -n 1)"
+    { cat "$code_file"; echo 'notes=$1; read_notes=$2; shift 2'; cat "$fx/search"; } > "$work/search"
+    is "the topic search in $shell" 'goal: work' "$(run_script "$work/search" "$q/$b/notes" none WORK | sed -n 3p)"
+  done
+  # Control: the reserved zsh name that the agent call used before.
+  if command -v zsh >/dev/null 2>&1; then
+    sed 's/brain_functions/functions/g' "$fx/agent-call" > "$work/reserved"
+    case $(zsh "$work/reserved" "$repo_root" "$q" "$q/a" 2>/dev/null) in
+      READY*) fail_case 'the reserved zsh name is not detected' ;;
+    esac
+  fi
+  shell=''
+  # Each code has a fix in the function and a row in the workflow.
+  for code in input tool git root outside link access entry repo ignore tracked visible incomplete; do
+    grep -qE "^    ([a-z]+ \| )*$code( \| [a-z]+)*\) fix=" "$code_file" || fail_case "no fix in the function: $code"
+    grep -qE "^\| .*\`$code\`: " "$brain_doc" || fail_case "no fix in the workflow: $code"
+  done
+  for code in 'REFUSED tracked' 'REFUSED argument' 'REFUSED state' 'REFUSED exists' 'FAILED write' 'FAILED git' 'FAILED signal' 'LEFT <path>'; do
+    grep -qE "^\| .*\`$code\`" "$brain_doc" || fail_case "no fix in the workflow: $code"
+  done
+}
+
+# AC9: work continues from the notes.
+ac9() {
+  p="$work/app"; new_repo "$p"; create "$p" "$p" >/dev/null; n="$p/$b/notes"
+  is 'no notes' '' "$(heads "$p")"
+  case $(save "$p" none) in 'SAVED '*) ;; *) fail_case 'previous: none is refused without notes' ;; esac
+  # The size is the real number of bytes, with or without a final newline, for a saved note and for a file.
+  base=$(note_text none ñ | wc -c); name=20260101T000000Z-00000000.txt
+  for size in 4096 4097; do
+    for end in newline none; do
+      rm -f "$n"/*; pad=$((size - base))
+      if [ "$end" = newline ]; then note_text none "ñ$(printf "%${pad}s" x)" > "$work/note"
+      else printf '%s' "$(note_text none "ñ$(printf "%$((pad + 1))s" x)")" > "$work/note"; fi
+      want="$size SAVED HEAD"; [ "$size" = 4096 ] || want="$size REFUSED size SKIPPED"
+      out=$(call brain_note "$repo_root" "$p" "$p" < "$work/note" | sed 's/^SAVED .*/SAVED/')
+      rm -f "$n"/*; cp "$work/note" "$n/$name"
+      is "a note of $size bytes, final: $end" "$want $name " "$(echo $(wc -c < "$work/note")) $out $(heads "$p")"
+    done
+  done
+  rm "$n"/*
+  last=none
+  for i in 01 02 03 04 05 06 07 08 09 10 11 12; do
+    plant "$n" "20260101T0000${i}Z-000000$i" "$last" "word$i"; last="20260101T0000${i}Z-000000$i.txt"
+  done
+  is 'a chain of 12' "HEAD $last " "$(heads "$p")"
+  # Topic search: the word is in the head, in an older note, and in a newer incomplete file.
+  { cat "$code_file"; echo 'notes=$1; read_notes=$2; shift 2'; cat "$fx/search"; } > "$work/search"
+  plant "$n" 20260101T000005Z-00000005 20260101T000004Z-00000004.txt 'Shared Topic'
+  plant "$n" 20260101T000012Z-00000012 20260101T000011Z-00000011.txt 'shared topic'
+  echo 'shared topic' > "$n/20270101T000000Z-00000000.txt"
+  is 'topic search' 'NOTE 20260101T000005Z-00000005.txt goal: Shared Topic' \
+    "$(sh "$work/search" "$n" "$last" 'shared topic' | sed -n '1p;3p' | tr '\n' ' ' | sed 's/ $//')"
+  rm "$n/20270101T000000Z-00000000.txt"
+  # A previous line that does not name exactly the heads, and a wrong format.
+  plant "$n" 20250101T000000Z-aaaaaaaa none
+  two="$last 20250101T000000Z-aaaaaaaa.txt"; count=$(ls "$n" | wc -l)
+  for wrong in none "$last" "$two 20260101T000001Z-00000001.txt" "20250101T000000Z-aaaaaaaa.txt $last"; do
+    is "previous <$wrong>" 'REFUSED heads' "$(save "$p" "$wrong")"
+  done
+  for edit in '/^done:/d' 's/^done:/goal:/' 's/^done:/next:/;s/^next: go/done:/' '/^end$/d' 's/^end$/end /' \
+    's/^previous: /previous:  /' 's/^previous:/note:/' '1s/$/ x/' '1s/$/  /' '1{p;s/.*/more/;}' '$s/$/\
+more/'; do
+    is "format <$edit>" 'REFUSED format' \
+      "$(note_text "$two" | sed "$edit" | call brain_note "$repo_root" "$p" "$p")"
+  done
+  is 'the refusals wrote nothing' "$count" "$(ls "$n" | wc -l)"
+  is 'empty input' 'REFUSED format' "$(call brain_note "$repo_root" "$p" "$p" </dev/null)"
+  # A NUL byte is never removed: it is a format error, and it counts for the size.
+  is 'a NUL byte' 'REFUSED format' "$(note_text "$two" | sed '2s/$/@/' | tr @ '\000' | call brain_note "$repo_root" "$p" "$p")"
+  full=$(( 4097 - $(note_text "$two" x | wc -c) ))
+  is 'a valid note of 4096 bytes, then a NUL byte' 'REFUSED size' "$({ note_text "$two" "$(printf "%${full}s" x)"
+    printf '\000tail\n'; } | call brain_note "$repo_root" "$p" "$p")"
+  new=$(save "$p" "$two"); new=${new#SAVED }
+  is 'the old heads in a second session' 'REFUSED heads' "$(save "$p" "$two")"
+  # Two notes held at the save point both become heads, and one note joins them.
+  for i in 1 2; do hooked hold save "$p" "$new" "held $i" > "$work/held.$i" & done
+  release_both
+  both=$(cat "$work/held.1" "$work/held.2" | sed -n 's/^SAVED //p' | LC_ALL=C sort -r)
+  is 'two notes saved together' "$(printf 'HEAD %s ' $both)" "$(heads "$p")"
+  joined=$(save "$p" "$(echo $both)")
+  is 'the note that joins them' "HEAD ${joined#SAVED } " "$(heads "$p")"
+  # Ten heads, a cycle made by hand, and files that are not notes.
+  rm "$n"/*
+  for i in 10 11 12 13 14 15 16 17 18 19; do plant "$n" "202601${i}T000000Z-00000000" none; done
+  is 'ten heads' '8 MORE 2' "$(heads "$p" | tr ' ' '\n' | grep -c HEAD) $(heads "$p" | sed 's/.*txt //;s/ $//')"
+  rm "$n"/*
+  plant "$n" 20260101T000000Z-00000001 20260102T000000Z-00000002.txt
+  plant "$n" 20260102T000000Z-00000002 20260101T000000Z-00000001.txt
+  is 'a cycle' 'HEAD 20260102T000000Z-00000002.txt ' "$(heads "$p")"
+  rm "$n"/*; good=20250101T000000Z-00000000; plant "$n" "$good" none
+  plant "$n" 20260101T000000Z-0000000b none "$(printf '%5000s' x)"
+  for bad in 'my note' '20260101T000000Z-0000000b ' 2026-01-01T000000Z-00000000 20260101T000000Z-0000000G 20260101T000000Z-0000; do
+    plant "$n" "$bad" none
+  done
+  mkdir "$n/20260101T000000Z-0000000c.txt"; touch "$n/.hidden" "$n/20260101T000000Z-0000000d.txt"
+  plant "$n" 20260101T000000Z-0000000e "$good.txt  $good.txt"
+  plant "$n" 20260101T000000Z-0000000f "$good.txt
+$good.txt"
+  is 'files that are not notes' "HEAD $good.txt SKIPPED f SKIPPED e SKIPPED d SKIPPED b SKIPPED-MORE 6 " \
+    "$(heads "$p" | sed 's/20260101T000000Z-0000000\(.\).txt/\1/g')"
+  case $(save "$p" "$good.txt") in 'SAVED '*) ;; *) fail_case 'files that are not notes stop a correct save' ;; esac
+  rm -r "$n"/*
+  for i in 10 11 12 13 14 15 16 17 18 19; do echo x > "$n/202601${i}T000000Z-00000000.txt"; done
+  echo x > "$n/private name.txt"
+  out=$(heads "$p")
+  is 'ten incomplete files and one invalid name' '8 SKIPPED-MORE 3' \
+    "$(printf '%s' "$out" | tr ' ' '\n' | grep -cx SKIPPED) $(printf '%s' "$out" | sed 's/.*txt //;s/ $//')"
+  case $out in *private*) fail_case 'an invalid name was printed' ;; esac
+  # A damaged Brain is replaced, and the notes moved back are used again.
+  rm -r "$n"/*; plant "$n" "$good" none; plant "$n" 20250102T000000Z-00000000 "$good.txt"; kept=$(heads "$p")
+  echo broken > "$p/$b/brain.txt"; mv "$n" "$work/notes"; rm -r "${p:?}/$b"
+  create "$p" "$p" >/dev/null; mv "$work/notes"/* "$n/"
+  is 'the notes moved back' "$kept" "$(heads "$p")"
+  note_text "$good.txt" | sed '2s/$/@/' | tr @ '\000' > "$n/20250103T000000Z-00000000.txt"
+  is 'a file with a NUL byte' "${kept}SKIPPED 20250103T000000Z-00000000.txt " "$(heads "$p")"
+}
+
+run_group() { group=$1; work="$fx/$1.$2"; mkdir "$work"; "$1"; }
+for name in ac1 ac2 ac3 ac4 ac5 ac6 ac9; do run_group "$name" real; done
+
+# Controls: each broken copy of the functions must be reported by its group. Each line is: name|group|sed program.
+cat > "$fx/controls" <<'CONTROLS'
+no-git|ac1|s/\[ "$result" -eq 128 \] || code=git/code=git/
+tracked|ac2|s/\[ -z "$shown" \] || { code=tracked; return 0; }/:/
+ignore|ac2|s/2a0a | 2a0d0a)/*)/
+wrong-root|ac3|s/\[ "$full" != "$top" \]/false/
+fallback|ac3|s/while \[ ! -e "$up\/.ai-engineering-brain" \]/while ! grep -qs ^schema "$up\/.ai-engineering-brain\/brain.txt"/
+links|ac4|s/find "$brain" -type l/find "$brain" -name none/
+control-characters|ac4|s/\*\[\[:cntrl:\]\]\*/@never@/
+bounded-text|ac4|s/'bounded() {'\*'alarm shift; exec @ARGV'\*'}')/*)/
+other-limit|ac5|s/GIT_TIMEOUT_SECONDS=10/GIT_TIMEOUT_SECONDS=20/
+inherited-limit|ac5|s/GIT_TIMEOUT_SECONDS=10/GIT_TIMEOUT_SECONDS=${GIT_TIMEOUT_SECONDS:-10}/
+unbounded-git-dir|ac5|s/bounded git -C "$1" rev-parse --git-dir/git -C "$1" rev-parse --git-dir/
+unbounded-toplevel|ac5|s/bounded git -C "$1" rev-parse --is-inside/git -C "$1" rev-parse --is-inside/
+unbounded-cached|ac5|s/bounded git -C "$top" ls-files --cached/git -C "$top" ls-files --cached/
+unbounded-others|ac5|s/bounded git -C "$top" ls-files --others/git -C "$top" ls-files --others/
+logical-state|ac3|s/brain_resolve "${near:-\/}" ||/resolved=$(cd "${near:-\/}" \&\& env pwd -P) ||/
+logical-root|ac3|s/brain_resolve "$root" ||/resolved=$(cd "$root" \&\& env pwd -P) ||/
+logical-create|ac3|s/! brain_resolve "$place"; then/! resolved=$(cd "$place" \&\& env pwd -P); then/
+logical-note|ac3|s/^  brain_resolve "$place" ||/  resolved=$(cd "$place" \&\& env pwd -P) ||/
+final-newline|ac4|s/ && echo \.) || return 1/) || return 1/; s/${resolved%??}/$resolved/
+nested|ac4|s/^  case $(printf .* esac$/  :/
+nested-case|ac4|s/ | tr A-Z a-z//
+early-signal|ac6|/then echo 'FAILED signal'; exit 3; fi/d
+nul-removed|ac9|s/tr '\\000' '\\001'/tr -d '\\000'/
+nul-format|ac9|/index($0, soh)/d
+nul-file|ac9|s/exit(index($_, "\\0") < 0)/exit 1/
+spelling|ac2|s/match=literal,icase/match=literal/
+spelling-above|ac2|s/-C "$top" ls-files --cached -- ":($match)${inside#\/}"/-C "$1" ls-files --cached -- ":($match).ai-engineering-brain"/
+spelling-on-disk|ac2|s/ && \[ -n "$(find "$up\/\."[^)]*)" \]//
+exact-case|ac2|s/\[ ! -e "$top\/.GIT" \] || //
+no-x|ac6|/\[ ! -x "$item" \]/d
+mkdir-brain|ac6|s/(trap '' HUP INT TERM; mkdir "$brain" /(mkdir "$brain" /
+mkdir-notes|ac6|s/(trap '' HUP INT TERM; mkdir "$brain\/notes" /(mkdir "$brain\/notes" /
+create-fix|ac6|s/"$(brain_blocked "$code")"/"BLOCKED $code"/
+create-state|ac6|s/printf 'REFUSED state %s\\n' "$state"; exit 2/printf 'REFUSED state BLOCKED root\\n'; exit 2/
+note-left|ac6|/LEFT %s\\n' "$notes/d
+replace|ac6|s/umask 077; set -C/umask 077/
+signals|ac6|s/trap 'caught=signal' HUP INT TERM/:/
+exposed-leftovers|ac6|s/"$(ls -A "$brain" 2>\/dev\/null)" != .gitignore/1 = 2/
+secret|ac6|s/|bearer/|nothing/
+zsh|ac6|/emulate sh/d
+heads|ac9|s/\[ "$checked" = "ok -$heads" \]/true/
+cycle|ac9|s/if (n \&\& !heads)/if (0)/
+name|ac9|s/|| !valid(n))/)/
+size-input|ac9|s/-gt 4097/-gt 99999/
+size-file|ac9|s/-size +4096c/-size +99999c/g
+lines|ac6|s/lines > 40/0/
+CONTROLS
+controls=0; detected=0
+while IFS='|' read -r name group program; do
+  skip=''
+  case $name in
+    zsh) command -v zsh >/dev/null 2>&1 || skip='zsh is not available' ;;
+    spelling*) [ -e "$fx/HOME" ] || skip='the disk does not ignore case' ;;
+    exact-case) [ ! -e "$fx/HOME" ] || skip='the disk ignores case' ;;
+    no-x) [ "$(id -u)" -ne 0 ] || skip='the tests run as root' ;;
+  esac
+  if [ -n "$skip" ]; then echo "NOT VERIFIED V3.31: control $name was not run: $skip"; continue; fi
+  controls=$((controls + 1))
+  sed "$program" "$fx/functions" > "$fx/broken"
+  if cmp -s "$fx/functions" "$fx/broken"; then echo "FAIL V3.31: control $name changed nothing"; failures=$((failures + 1)); continue; fi
+  if (code_file="$fx/broken"; run_group "$group" "$name") </dev/null 2>/dev/null | grep -q '^FAIL V3.31'; then
+    detected=$((detected + 1))
+  else
+    echo "FAIL V3.31: control $name was not detected"; failures=$((failures + 1))
+  fi
+done < "$fx/controls"
+# AC7: the text. Each row is: file|times|text, without line breaks. Each row is broken once and must be reported.
+cat > "$fx/rows" <<'ROWS'
+AGENTS.md|2|Project Brain (M-134)
+AGENTS.md|1|**Every project receives the Brain offer.**
+AGENTS.md|1|for every project file that the request uses (one check for each parent folder, and one for each linked file)
+AGENTS.md|1|**In `create-project`, every Brain question waits until the first skeleton step that the project runs is verified
+AGENTS.md|1|A message that asks a startup decision never contains a Brain question.
+AGENTS.md|1|If the user stops the creation earlier, the offer goes in that final message; waiting for an answer is not stopping.
+AGENTS.md|1|**The user confirms its exact path before it is created, with an answer that cannot refer to another open question.**
+AGENTS.md|1|reads it before exploring the project, planning the details, or giving a substantive answer.
+AGENTS.md|1|It saves what is needed to continue, also when the request changes nothing, unless a stricter limit below applies.
+AGENTS.md|1|**A note in a `READY` Brain is a limited exception to M-90 and M-91:**
+AGENTS.md|1|**A note is not an application file or a file change under M-41
+AGENTS.md|1|Estimates, audits, reviews, work that a workflow or command calls read-only, plan mode, and read-only agents save no notes.
+AGENTS.md|1|**Independent audits and design reviews never ask or read a Brain.
+AGENTS.md|1|`reviewer-pr` never reads one or receives its content.**
+AGENTS.md|1|(M-90). A note in a `READY` Brain is not in a manifest; M-134 defines this exception.
+AGENTS.md|1|(M-91). A note in a `READY` Brain is a limited exception that M-134 defines.
+workflows/project-brain.md|1|Project Brain (M-134)
+workflows/project-brain.md|1|no Brain question comes before the project's own first decisions.**
+workflows/project-brain.md|1|**The offer waits until the first skeleton step that the project runs is verified:**
+workflows/project-brain.md|1|**A message that asks a startup decision never contains a Brain question.** If the user stops the creation earlier
+workflows/project-brain.md|1|**One answer never approves two things.**
+workflows/project-brain.md|1|**If the offer covers several places, the answer also names each path.**
+workflows/project-brain.md|1|If you plan to create a project here, create the Brain after its first step.
+workflows/project-brain.md|1|If this folder is part of a larger project, confirm that project's top folder first.
+workflows/project-brain.md|1|every new note keeps it in `pending:`, with each position and its source note name
+workflows/project-brain.md|1|**It names any printed heads that it did not read, gives the `MORE` count
+workflows/project-brain.md|1|Your AI client may send the notes that it reads or writes to its model provider
+workflows/project-brain.md|1|`ignore`, `git` when git cannot list the files of the Brain, `tracked`
+workflows/task-to-code.md|1|### Brain offer and first read Follow Project Brain (M-134): read the Brain first, make the offer, and save notes as `workflows/project-brain.md` defines. Its rules are only there. ## Phase 2
+workflows/task-to-code.md|1|writes no file (M-91), except a Brain note (M-134).**
+workflows/task-to-code.md|1|Any file changed by an analysis-only task, except a Brain note (M-134), is a
+workflows/project-initialization.md|1|undone. **Project Brain (M-134).** For every kind of project, after the first skeleton step that the project runs is verified (A1, B1, C1, D1, E1, or its equivalent), its report includes the offer of `workflows/project-brain.md` ("The offer"). **No Brain question comes earlier.** That workflow also covers an early stop. ### 4.4
+agents/orchestrator.md|1|Project Brain (M-134)
+commands/task.md|1|Project Brain (M-134)
+agents/external-auditor.md|1|- any `.ai-engineering-brain` folder, which content searches exclude;
+workflows/code-audit.md|1|any `.ai-engineering-brain` folder, which content searches exclude.
+workflows/estimation.md|1|the approved manifest names exactly this document, and no other file change is authorized
+ROWS
+for file in AGENTS.md workflows/task-to-code.md workflows/project-initialization.md agents/orchestrator.md commands/task.md; do
+  echo "$file|0|This project can have a Brain"
+done >> "$fx/rows"
+echo 'workflows/project-brain.md|1|This project can have a Brain' >> "$fx/rows"
+for file in AGENTS.md contexts/research.md references/mandatory-rules.md references/system-workflow-regression-matrix.md \
+  workflows/commit.md workflows/estimation.md workflows/output-compliance.md workflows/task-to-code.md; do
+  echo "$file|0|single M-91 exception"
+  echo "$file|1|only M-91 exception that writes a project document"
+done >> "$fx/rows"
+mkdir "$fx/text"
+for file in $(cut -d'|' -f1 "$fx/rows" | sort -u); do
+  sed 's/^> //' "$repo_root/$file" | tr -s ' \n' '  ' > "$fx/text/$(echo "$file" | tr / _)"
+done
+text_check() {
+  awk -F'|' -v dir="$fx/text/" '{
+    file = $1; gsub("/", "_", file)
+    if (!(file in text)) getline text[file] < (dir file)
+    rest = text[file]; times = 0
+    while (at = index(rest, $3)) { times++; rest = substr(rest, at + length($3)) }
+    if (times != $2) print "FAIL V3.31: ac7: row " NR ": " $1 " has it " times " times, not " $2 ": " $3
+  }' "$fx/rows"
+}
+text_check > "$fx/text-failures"; cat "$fx/text-failures"
+failures=$((failures + $(wc -l < "$fx/text-failures")))
+rows=0; broken=0
+while IFS='|' read -r file times text; do
+  rows=$((rows + 1)); flat="$fx/text/$(echo "$file" | tr / _)"; cp "$flat" "$fx/kept"
+  TIMES=$times TEXT=$text perl -pe '$ENV{TIMES} ? s/\Q$ENV{TEXT}\E// : s/$/$ENV{TEXT}/' "$fx/kept" > "$flat"
+  if text_check | grep -q "row $rows: "; then broken=$((broken + 1)); else fail_case "row $rows: its broken copy was not detected"; fi
+  cp "$fx/kept" "$flat"
+done < "$fx/rows"
+printf 'V3.31 probe: AC7 broken copies detected=%s of %s\n' "$broken" "$rows"
+printf 'V3.31 probe: failures=%s controls detected=%s of %s\n' "$failures" "$detected" "$controls"
+[ "$failures" -eq 0 ] && echo "V3.31 PASS" || echo "V3.31 FAIL"
 [ "$failures" -eq 0 ]
 ```

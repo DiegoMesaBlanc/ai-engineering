@@ -102,7 +102,8 @@ implementation conversation or session history; the task plan, architecture
 proposal, or file responsibility map; the Folder Architecture Map; any pattern
 selection held outside the change set; the implementer's final report,
 validation claims, or PR description; the implementer's explanation of why a
-choice was made. If the context already holds that material, stop and request a
+choice was made; any `.ai-engineering-brain` folder, which content searches
+exclude. If the context already holds that material, stop and request a
 fresh session. Reading the decision note in the change set is not a breach.
 
 ### Phase I0 — Independence Gate

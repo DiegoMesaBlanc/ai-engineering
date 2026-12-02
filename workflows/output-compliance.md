@@ -2515,7 +2515,7 @@ manifest does not name is a `FAIL`; `git diff --name-only HEAD` alone misses it.
 a change set with **no recorded manifest** is a `FAIL`, never a silent pass: the
 manifest is recorded at alignment before the first file write. An analysis-only
 request records an empty manifest, so any changed file is a `FAIL` (M-91). An estimate
-is the single M-91 exception: the estimation document required by
+is the only M-91 exception that writes a project document: the estimation document required by
 `workflows/estimation.md` is the only manifest path, and any other changed file is a
 `FAIL`.
 

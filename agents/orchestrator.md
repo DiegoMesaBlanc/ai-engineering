@@ -422,6 +422,9 @@ request is not an answer; acceptance is a separate change set, "not now"
 asks again on a later task, and "never" is recorded and respected. A
 read-only task and a documentation-only repository do not ask.
 
+In every session, follow Project Brain (M-134): read the Brain first, make the
+offer, and save notes as `workflows/project-brain.md` defines.
+
 Every task shows a phase plan before the work starts, including a one-phase
 plan, and carries a live checklist during each phase: it leads every update,
 is refreshed at every step transition rather than only at the end, and is

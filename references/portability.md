@@ -39,8 +39,8 @@ repository root it is working in.
 | Consumer | How it reaches the knowledge |
 |---|---|
 | Any client, any OS | Read `$AI_ENGINEERING_HOME/AGENTS.md` and follow the workflows by path |
-| OpenCode | Global configuration directory, with `AGENTS.md` and `commands/` linked to the canonical repository and the agent destinations linked to the generated projection under the state root; its Skills arrive through the global Skill directory that Claude Code also reads, so one link serves both clients |
-| Claude Code | `CLAUDE.md` with `@AGENTS.md`, the canonical `skills/` and `commands/` directories exposed in its global directories, and the generated agent projection. Their `agent` frontmatter applies there only with `context: fork`, which no command sets, and `permission` is not a recognized field, so a command runs in the current session |
+| OpenCode | Global configuration directory, with `AGENTS.md` and `commands/` linked to the canonical repository and the agent destinations linked to the generated projection under the state root; its Skills arrive through the global Skill directory that Claude Code also reads, so one Skill directory serves both clients |
+| Claude Code | `CLAUDE.md` with `@AGENTS.md`, the canonical `commands/` directory exposed in its global directory, a global Skill directory with one link per canonical Skill, and the generated agent projection. Their `agent` frontmatter applies there only with `context: fork`, which no command sets, and `permission` is not a recognized field, so a command runs in the current session |
 | Codex CLI | `AGENTS.md` read from the repository root or through its global link, and the generated `.toml` agent projection. Codex custom prompts are deprecated in favor of Skills, so `commands/` is not linked there, and no Codex Skill directory is linked either |
 | Codex agent catalogue | `.toml` projections generated at bootstrap into `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/codex/agents/`, outside the repository |
 | Any client without Skills support | The canonical wording in `AGENTS.md` is enough; the Skills add operational detail |
@@ -111,14 +111,14 @@ is removed on exit, including on failure. `mktemp` on Windows Git Bash is
 ### Skill directory
 
 The canonical Skills live in the repository's `skills/` directory. When the
-client expects them in a global directory, expose the canonical directory
-there. The bootstrap links the whole directory into a destination that is free,
-repairs a broken link there, and reports and keeps any other destination that
-does not point at the canonical directory. A manual
-setup that finds other Skills in that directory links only the canonical ones
-that are missing, and never overwrites a name that already exists. OpenCode
-reads the same global Skill directory as Claude Code, so the single link serves
-both clients. Codex's skill directory is never linked, because Codex writes its
+client expects them in a global directory, expose each canonical Skill there.
+The bootstrap keeps that directory a real directory with one link per Skill,
+because a client can write into the directory it reads: the Claude app syncs
+account Skills into `synced/` there. It replaces the old whole-directory link,
+keeps a correct per-Skill link, repairs a broken one, removes its links to a
+removed Skill, and keeps other entries ("Skill directory" in
+`workflows/bootstrap.md`). OpenCode reads the same global Skill directory as
+Claude Code, so one directory serves both clients. Codex's skill directory is never linked, because Codex writes its
 built-in skills into the directory it reads. The Codex documentation also names a
 user Skill directory; this system does not link it, a deviation recorded in
 `docs/decisions/0005-client-link-bootstrap.md`.

@@ -306,6 +306,7 @@ Never accept, and never read when discoverable:
   read, see `workflows/code-audit.md`, Allowed artifact);
 - the checkpoints, learning store, and state directory
   (`AI_ENGINEERING_STATE_HOME`), and any `reports/` directory of the workspace;
+- any `.ai-engineering-brain` folder, which content searches exclude;
 - the implementer's validation claims or PR description;
 - the implementer's rationale.
 

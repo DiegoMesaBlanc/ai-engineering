@@ -70,7 +70,7 @@ without a manual step, whatever client starts the first session.
   to type `create-project`. That is a limit of the rule, not a defined behavior.
 - `$HOME/.opencode/agents` stays as a compatibility destination. Its discovery by
   a current client is `NOT VERIFIED`.
-- `link_set_check` in `workflows/system-validation.md:817` compares the table and the block calls in both directions.
+- `link_set_check` in `workflows/system-validation.md` compares the table and the block calls in both directions.
 - That check does not compare targets. V3.29 asserts them by running the block.
 
 ## Names shared with native Claude Code commands
@@ -143,32 +143,32 @@ Each row cites a line that shows its identifier.
 
 | Responsibility | Identifier | Region |
 |---|---|---|
-| Check collection and failure count | `failures` | `workflows/bootstrap.md:111` |
-| Tool verification | `tool` | `workflows/bootstrap.md:117` |
-| Repository root and required files | `required` | `workflows/bootstrap.md:135` |
-| State root | `state` | `workflows/bootstrap.md:139` |
-| Ready record | `record` | `workflows/bootstrap.md:152` |
-| Learning ledger header | `index` | `workflows/bootstrap.md:157` |
-| Projection staging | `runid` | `workflows/bootstrap.md:175` |
-| Canonical parsing | `parse_canonical` | `workflows/bootstrap.md:207` |
-| Projection emission | `emit_projection` | `workflows/bootstrap.md:259` |
-| Catalog gates | `gate_catalog` | `workflows/bootstrap.md:578` |
-| Projection self-test | `projection_selftest` | `workflows/bootstrap.md:589` |
-| Catalog publishing | `publish_projection` | `workflows/bootstrap.md:738` |
-| Link creation | `link_one` | `workflows/bootstrap.md:791` |
-| Link repoint | `relink_projection` | `workflows/bootstrap.md:816` |
-| Superseded record removal | `base_key` | `workflows/bootstrap.md:866` |
-| Exit-status mapping | `exit` | `workflows/bootstrap.md:882` |
+| Check collection and failure count | `failures` | `workflows/bootstrap.md:142` |
+| Tool verification | `tool` | `workflows/bootstrap.md:148` |
+| Repository root and required files | `required` | `workflows/bootstrap.md:166` |
+| State root | `state` | `workflows/bootstrap.md:170` |
+| Ready record | `record` | `workflows/bootstrap.md:183` |
+| Learning ledger header | `index` | `workflows/bootstrap.md:188` |
+| Projection staging | `runid` | `workflows/bootstrap.md:206` |
+| Canonical parsing | `parse_canonical` | `workflows/bootstrap.md:238` |
+| Projection emission | `emit_projection` | `workflows/bootstrap.md:290` |
+| Catalog gates | `gate_catalog` | `workflows/bootstrap.md:609` |
+| Projection self-test | `projection_selftest` | `workflows/bootstrap.md:620` |
+| Catalog publishing | `publish_projection` | `workflows/bootstrap.md:769` |
+| Link creation | `link_one` | `workflows/bootstrap.md:822` |
+| Link repoint | `relink_projection` | `workflows/bootstrap.md:932` |
+| Superseded record removal | `base_key` | `workflows/bootstrap.md:982` |
+| Exit-status mapping | `exit` | `workflows/bootstrap.md:998` |
 
 ## SOLID
 
 | Principle | Status | Unit or mechanism | Evidence or reason |
 |---|---|---|---|
-| SRP | NOT APPLICABLE | The block violates SRP: it keeps the responsibilities of the table above, and the base revision already mixed them. This change adds the record removal inside the ready-record responsibility | `base_key` at `workflows/bootstrap.md:866`; open finding, accepted in D9 |
-| OCP | APPLIES | A new client destination is a table row plus one call, and the helpers are not edited | `link_one` at `workflows/bootstrap.md:858` adds the Claude Code commands destination |
-| LSP | NOT APPLICABLE | The two link helpers take their arguments in a different order and neither substitutes the other | `relink_projection` at `workflows/bootstrap.md:816` |
+| SRP | NOT APPLICABLE | The block violates SRP: it keeps the responsibilities of the table above, and the base revision already mixed them. This change adds the record removal inside the ready-record responsibility | `base_key` at `workflows/bootstrap.md:982`; open finding, accepted in D9 |
+| OCP | APPLIES | A new client destination is a table row plus one call, and the helpers are not edited | `link_one` at `workflows/bootstrap.md:974` adds the Claude Code commands destination |
+| LSP | NOT APPLICABLE | The two link helpers take their arguments in a different order and neither substitutes the other | `relink_projection` at `workflows/bootstrap.md:932` |
 | ISP | NOT APPLICABLE | No unit in scope exposes a consumer-facing type or port | The change adds shell tests and a documentation check |
-| DIP | APPLIES | `workflows/bootstrap.md` is the composition root of the client links: it stages and publishes the catalogs, binds each destination to a repository path or projection, and writes the record | `link_one` at `workflows/bootstrap.md:852` opens the bindings; `references/portability.md` points at the table instead of repeating the list |
+| DIP | APPLIES | `workflows/bootstrap.md` is the composition root of the client links: it stages and publishes the catalogs, binds each destination to a repository path or projection, and writes the record | `link_one` at `workflows/bootstrap.md:968` opens the bindings; `references/portability.md` points at the table instead of repeating the list |
 
 ## Deviations
 

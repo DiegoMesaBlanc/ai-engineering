@@ -13,7 +13,8 @@ call from the repository root. Report its output as printed.
 The block creates only the links listed in `workflows/bootstrap.md`. It keeps a
 working link or a file it does not own, and it repairs a broken link, printing its
 old target. It does not change an `agents` destination whose projection does not
-exist. Do not install tools; report the
+exist. It keeps the Claude Code Skill destination a real directory with one link
+per Skill, as "Skill directory" in that workflow describes. Do not install tools; report the
 install command the block prints.
 
 The first-run rule is First Run on This Machine in AGENTS.md (M-120).

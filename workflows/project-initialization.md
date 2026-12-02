@@ -286,6 +286,11 @@ Do not start the next step on your own initiative. A step that is "mostly
 done" produces a structure that has to be reworked, and a step the user
 never wanted is work that has to be undone.
 
+**Project Brain (M-134).** For every kind of project, after the first skeleton
+step that the project runs is verified (A1, B1, C1, D1, E1, or its equivalent),
+its report includes the offer of `workflows/project-brain.md` ("The offer").
+**No Brain question comes earlier.** That workflow also covers an early stop.
+
 ### 4.4 Stopping is a normal outcome
 
 When the user stops, the project is left exactly at that checkpoint, with
