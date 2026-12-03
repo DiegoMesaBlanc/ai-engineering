@@ -985,7 +985,9 @@ It does not apply to documentation-only knowledge repositories such as
 the canonical ai-engineering repository itself. Never create a
 package.json, install formatter or linter tooling, or add scripts in
 ai-engineering solely to satisfy this policy. Verification infrastructure
-for this system's own documents, if ever needed, is a separate decision.
+for this system's own documents is a separate decision, recorded in
+`docs/decisions/0008-executable-checks.md`: a runner kept as a Markdown block,
+with no script file, no CI configuration, and no package manifest.
 
 - Classify the target repository first: mandatory setup applies only to
   software projects with application source code, never to

@@ -1,6 +1,8 @@
 # 0002. Agent teams for token efficiency
 
-**Status:** superseded by `docs/decisions/0003-domain-subagents.md`.
+**Status:** superseded by `docs/decisions/0003-domain-subagents.md`. Decision 2
+("no separate executable") is superseded in part by
+`docs/decisions/0008-executable-checks.md` for the checks of this repository.
 **Superseded:** this record describes the fifteen role-agent catalog first
 proposed on `feat/agent-teams`. The catalog was later consolidated into six
 domain subagents plus the two retained agents; `0003` is the authoritative

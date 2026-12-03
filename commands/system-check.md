@@ -11,6 +11,13 @@ Resolve the canonical system root first.
 
 Use read-only filesystem and Git inspection.
 
+Run the executable checks first, with the command in the Run section of
+`workflows/system-validation-runner.md` from the canonical root. Its exit
+status decides them: report each `LIMIT` line as `NOT VERIFIED` with its
+declared reason, and read and judge each `REVIEW` block. Then run the 6.1 URL
+check online by reading its block; a `403` or `000` line is `NOT VERIFIED` with
+its URL.
+
 Check that required files exist, references resolve, Skills are not
 duplicated, command agents exist, and PR/review restrictions remain
 consistent.

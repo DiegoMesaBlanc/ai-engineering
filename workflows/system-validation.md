@@ -98,6 +98,8 @@ Check for the existence of:
 - workflows/system-audit.md
 - workflows/bootstrap.md
 - workflows/output-compliance.md
+- workflows/system-validation-runner.md
+- docs/decisions/0008-executable-checks.md
 
 Check that CLAUDE.md references AGENTS.md rather than duplicating
 the complete shared instructions.
@@ -566,12 +568,40 @@ changed files.
 
 **Verdict rule.** Several blocks below report a finding as a line that begins
 with `FAIL` and do not always set a non-zero exit status, so the exit status
-is not evidence on its own. The verdict of a block is read from its output:
-any line beginning with `FAIL` is a `FAIL`; any line beginning with
-`NOT VERIFIED` makes the block `NOT VERIFIED`, whatever the exit status, so a
-check that could not read its input never reads as `PASS`; no output with a
-successful status is a `PASS`; a block that cannot run is `NOT VERIFIED` with
-the reason.
+is not evidence on its own. The verdict of a block is read from its output and
+its exit status, in this order (a verdict line starts at column 0):
+
+1. any line beginning with `FAIL` → `FAIL`;
+2. any line ending in `command not found` (bash), ending in `: not found`
+   (dash), or containing `: command not found: ` (zsh) → `NOT VERIFIED`: a
+   command the block needs is missing, even when a pipeline hides it with exit 0;
+3. any line beginning with `NOT VERIFIED` → `NOT VERIFIED`, whatever the exit
+   status, so a check that could not read its input never reads as `PASS`;
+   it is `LIMIT` only when every such line matches a declared limit of
+   the Known limits block of `workflows/system-validation-runner.md` **and**
+   the block exits 0;
+4. exit 126 or 127 → `NOT VERIFIED` (a command was not found);
+5. any other non-zero exit → `FAIL`;
+6. a block whose first source line is `# runner: review` → `REVIEW`: a
+   judgment a human reads; it is never a `PASS` and never a failure of the run;
+7. otherwise `PASS`. Informational lines do not change it, so **a check that
+   reports a finding prints it on a line that begins with `FAIL`**; an
+   indented or unprefixed finding is not a verdict.
+
+Every block runs on its own, from the repository root, and never depends on a
+function or variable of another block.
+
+The runner of `workflows/system-validation-runner.md` applies this rule to
+every block of this file. Its Run section gives the one command that extracts it
+and runs it with `--offline`; that run exits 0 only when every block is `PASS`,
+`LIMIT`, or `REVIEW` and the repository is unchanged (its HEAD, branch, refs,
+reflog, config, hooks (with their links and modes), info files, worktrees, status,
+and file contents are compared before and after the run).
+`/system-check` runs exactly that command; the decision is
+`docs/decisions/0008-executable-checks.md`. A manual run, such as
+Phase 3 of `workflows/system-audit.md`, keeps the three states: a `LIMIT` line
+is reported `NOT VERIFIED` with its declared reason, and a `REVIEW` block is
+`NOT VERIFIED` until a human reads its output.
 
 ### 6.1 Reference integrity
 
@@ -584,6 +614,7 @@ assertion, not a broken reference. It is a `FAIL` when the file exists, and
 a `PASS` when it does not. Read the sentence before classifying it.
 
 ```sh
+# runner: review
 grep -rhoE '\]\([^)#[:space:]]+\.md\)' --include='*.md' . |
   sed 's/^](//; s/)$//' | sort -u
 ```
@@ -632,15 +663,20 @@ guessing. Check every URL in the changed files, and every URL in
 `references/official-documentation.md` when that file is touched:
 
 ```sh
-grep -rhoE 'https?://[^ )[:space:]]+' references/official-documentation.md |
-  tr -d '`' | sed 's/[.,]$//' | sort -u | while read -r url; do
-    code=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 20 "$url")
-    case "$code" in
-      200) ;;
-      000|403) echo "NOT VERIFIED $code $url (transient or bot protection)" ;;
-      *) echo "FAIL $code $url" ;;
-    esac
-  done
+# An offline run (AIE_OFFLINE=1, set by the runner of workflows/system-validation-runner.md with --offline) calls no network.
+if [ "${AIE_OFFLINE:-}" = 1 ]; then
+  echo "NOT VERIFIED 6.1 URL check: offline run"
+else
+  grep -rhoE 'https?://[^ )[:space:]]+' references/official-documentation.md |
+    tr -d '`' | sed 's/[.,]$//' | sort -u | while read -r url; do
+      code=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 20 "$url")
+      case "$code" in
+        200) ;;
+        000|403) echo "NOT VERIFIED $code $url (transient or bot protection)" ;;
+        *) echo "FAIL $code $url" ;;
+      esac
+    done
+fi
 ```
 
 A status that is not `200` is a finding to investigate. A `403` from a known
@@ -708,7 +744,7 @@ grep -rnE '/[t]mp/|/var/[f]olders/' \
   workflows/ references/ skills/ commands/ 2>/dev/null |
   grep -vE 'references/+portability\.md:' |
   grep -v 'README.md' |
-  sed 's/^/  /'
+  sed 's/^/FAIL portability: /'
 
 # Client configuration directories are a PASS in setup instructions
 # (workflows/bootstrap.md and references/portability.md), which are per
@@ -720,7 +756,7 @@ grep -rnE '~?/\.[c]onfig/opencode|~?/\.[c]laude|~?/\.[c]odex' \
   grep -vE 'references/+portability\.md:' |
   grep -vE 'workflows/+bootstrap\.md:' |
   grep -v 'README.md' |
-  sed 's/^/  /'
+  sed 's/^/FAIL portability: /'
 ```
 
 A hardcoded path is a `FAIL` when it appears in a shared procedure, and a
@@ -1209,6 +1245,7 @@ Return:
 - V3.30 the project creation rule states on each of its surfaces that the signal is the command typed by the user, and a surface without that wording is reported (M-17)
 - V3.31 the Brain functions of `workflows/project-brain.md` in temporary projects under `sh`, `bash`, and zsh: states, git
   safety, creation, notes, heads, time limit, signals, races, secret forms, and the text of M-134 and its surfaces, with broken copies that must be detected (M-134, R-213)
+- V3.32 the runner of `workflows/system-validation-runner.md` over fixture repositories under `sh`, `dash`, `bash`, and zsh: every item of the §6.0 verdict rule, declared and stale limits, the repository snapshot, `TMPDIR`, usage errors, the 6.1 offline branch, the §6.3 `FAIL` prefix, and an interruption; a malformed limit, a workflow with no block, and each of 38 mutants of the runner are reported (R-214).
 - External Skill readiness:
 
 The numbering skips V2.9 to V2.11: those identifiers were never used, and
@@ -2064,6 +2101,7 @@ and the surfaces listed in the registry must reference the rule rather than
 restate its normative wording:
 
 ```sh
+# runner: review
 # The canonical wording of an always-active rule lives in AGENTS.md.
 # Count the files that carry the anchor: more than the canonical file plus
 # the registry means a copy that can drift.
@@ -2080,6 +2118,7 @@ agent load it. A description that only states an abstract purpose does not
 match a concrete task and the Skill is never loaded:
 
 ```sh
+# runner: review
 for skill in skills/*/SKILL.md; do
   printf '%s -> ' "$skill"
   sed -n '3p' "$skill" | cut -c14-
@@ -2920,7 +2959,15 @@ grep -q "A pre-existing declaration is never converted" AGENTS.md || { echo "FAI
 grep -q "pre-existed the change set" AGENTS.md || { echo "FAIL V2.56: no pre-existing rule in AGENTS.md"; failures=1; }
 grep -q "governs the functions the task" skills/implementation-recipes/SKILL.md || { echo "FAIL V2.56: no scope in the recipes"; failures=1; }
 grep -q "Existing projects with legacy declarations" references/linter-rules.md || { echo "FAIL V2.56: no legacy pattern"; failures=1; }
-grep -q "added lines of the change set only" workflows/output-compliance.md || { echo "FAIL V2.56: FUNC-001 not scoped"; failures=1; }
+# FUNC-001 is scoped to the functions the change set creates. The section is joined into one line, so a re-wrap of the
+# sentence does not break the check.
+func001_text=$(awk '/^### FUNC-001/{on=1; next} on && /^### /{exit} on' workflows/output-compliance.md | tr '\n' ' ' | tr -s ' ')
+func001_scoped() { printf '%s\n' "$1" | grep -qF "applies to the functions the change set creates"; }
+func001_scoped "$func001_text" || { echo "FAIL V2.56: FUNC-001 not scoped"; failures=1; }
+# Negative control: the same check on a copy without the scope sentence must miss it.
+func001_mutant=$(printf '%s\n' "$func001_text" | sed 's/applies to the functions the change set creates/applies to every function/')
+if [ "$func001_mutant" = "$func001_text" ]; then echo "FAIL V2.56: the scope mutation did not apply"; failures=1
+elif func001_scoped "$func001_mutant"; then echo "FAIL V2.56: the scope check passed a FUNC-001 without its scope"; failures=1; fi
 grep -q "finding, not a gate failure" workflows/project-validation.md || { echo "FAIL V2.56: gate does not exempt pre-existing"; failures=1; }
 grep -q "M-01" references/mandatory-rules.md || { echo "FAIL V2.56: no M-01"; failures=1; }
 grep -q "R-78" references/system-workflow-regression-matrix.md || { echo "FAIL V2.56: no R-78"; failures=1; }
@@ -3501,9 +3548,9 @@ rmx="references/system-workflow-regression-matrix.md"
 flat_ap=$(tr '\n' ' ' < "$root/$ap" | tr -s ' ')
 
 flat_ag=$(tr '\n' ' ' < "$root/$ag" | tr -s ' ')
-grep -qF "is a control only when every external input" <<< "$flat_ag" || { echo "FAIL V2.66: $ag is missing the M-48 wording"; failures=1; }
-grep -qF "is imported by another module" <<< "$flat_ag" || { echo "FAIL V2.66: $ag is missing the M-49 wording"; failures=1; }
-grep -qF "its record is in the change set" <<< "$flat_ag" || { echo "FAIL V2.66: $ag is missing the M-50 wording"; failures=1; }
+printf '%s\n' "$flat_ag" | grep -qF "is a control only when every external input" || { echo "FAIL V2.66: $ag is missing the M-48 wording"; failures=1; }
+printf '%s\n' "$flat_ag" | grep -qF "is imported by another module" || { echo "FAIL V2.66: $ag is missing the M-49 wording"; failures=1; }
+printf '%s\n' "$flat_ag" | grep -qF "its record is in the change set" || { echo "FAIL V2.66: $ag is missing the M-50 wording"; failures=1; }
 for id in M-48 M-49 M-50; do
   grep -q "^| $id |" "$root/$mr" || { echo "FAIL V2.66: no $id row"; failures=1; }
 done
@@ -3511,9 +3558,9 @@ for id in R-88 R-89 R-90; do
   grep -q "^| $id |" "$root/$rmx" || { echo "FAIL V2.66: no $id row"; failures=1; }
 done
 grep -qF "Control wiring" "$root/$sr" || { echo "FAIL V2.66: $sr has no control-wiring step"; failures=1; }
-grep -qF "reaches it on the path from the trust boundary to the sink (M-48)" <<< "$flat_ap" || { echo "FAIL V2.66: $ap Dimension 6 has no wiring criterion"; failures=1; }
-grep -qF "is a \`FAIL\` of SOLID SRP" <<< "$flat_ap" || { echo "FAIL V2.66: $ap Dimension 3 has no SRP extraction criterion"; failures=1; }
-grep -qF "never \`NOT VERIFIED\`" <<< "$flat_ap" || { echo "FAIL V2.66: $ap Dimension 2 does not make a missing record a FAIL"; failures=1; }
+printf '%s\n' "$flat_ap" | grep -qF "reaches it on the path from the trust boundary to the sink (M-48)" || { echo "FAIL V2.66: $ap Dimension 6 has no wiring criterion"; failures=1; }
+printf '%s\n' "$flat_ap" | grep -qF "is a \`FAIL\` of SOLID SRP" || { echo "FAIL V2.66: $ap Dimension 3 has no SRP extraction criterion"; failures=1; }
+printf '%s\n' "$flat_ap" | grep -qF "never \`NOT VERIFIED\`" || { echo "FAIL V2.66: $ap Dimension 2 does not make a missing record a FAIL"; failures=1; }
 grep -q "DEAD-EXPORT-001" "$root/$oc" || { echo "FAIL V2.66: $oc does not define DEAD-EXPORT-001"; failures=1; }
 grep -qF "on the lines the change set adds" "$root/$oc" || { echo "FAIL V2.66: $oc does not scope modified test files to added lines"; failures=1; }
 
@@ -3604,20 +3651,20 @@ flat_er=$(flat "$er")
 flat_sr=$(flat "$sr")
 flat_sd=$(flat "$sd")
 
-grep -qF "excludes inputs by extension, path, or size" <<< "$flat_ag" || { echo "FAIL V2.67: $ag is missing the M-51 wording"; failures=1; }
-grep -qF "never as clean" <<< "$flat_ag" || { echo "FAIL V2.67: $ag is missing the M-51 never-clean wording"; failures=1; }
+printf '%s\n' "$flat_ag" | grep -qF "excludes inputs by extension, path, or size" || { echo "FAIL V2.67: $ag is missing the M-51 wording"; failures=1; }
+printf '%s\n' "$flat_ag" | grep -qF "never as clean" || { echo "FAIL V2.67: $ag is missing the M-51 never-clean wording"; failures=1; }
 for id in M-51; do
   grep -q "^| $id |" "$root/$mr" || { echo "FAIL V2.67: no $id row"; failures=1; }
 done
 for id in R-91 R-92 R-93 R-94; do
   grep -q "^| $id |" "$root/$rmx" || { echo "FAIL V2.67: no $id row"; failures=1; }
 done
-grep -qF "**Scan coverage.**" <<< "$flat_sr" || { echo "FAIL V2.67: $sr has no scan-coverage step"; failures=1; }
-grep -qF "Scan coverage:" <<< "$flat_sd" || { echo "FAIL V2.67: $sd has no scan-coverage bullet"; failures=1; }
-grep -qF "excludes inputs by extension, path, or size" <<< "$flat_ap" || { echo "FAIL V2.67: $ap Dimension 6 has no scan-coverage criterion"; failures=1; }
-grep -qF "A comment, JSDoc, or document that states a behavior" <<< "$flat_ap" || { echo "FAIL V2.67: $ap has no comment-accuracy criterion"; failures=1; }
-grep -qF "Comment and document accuracy" <<< "$flat_er" || { echo "FAIL V2.67: $er has no comment-accuracy bullet"; failures=1; }
-grep -qF "Duplicate contract declarations" <<< "$flat_er" || { echo "FAIL V2.67: $er has no duplicate-contract bullet"; failures=1; }
+printf '%s\n' "$flat_sr" | grep -qF "**Scan coverage.**" || { echo "FAIL V2.67: $sr has no scan-coverage step"; failures=1; }
+printf '%s\n' "$flat_sd" | grep -qF "Scan coverage:" || { echo "FAIL V2.67: $sd has no scan-coverage bullet"; failures=1; }
+printf '%s\n' "$flat_ap" | grep -qF "excludes inputs by extension, path, or size" || { echo "FAIL V2.67: $ap Dimension 6 has no scan-coverage criterion"; failures=1; }
+printf '%s\n' "$flat_ap" | grep -qF "A comment, JSDoc, or document that states a behavior" || { echo "FAIL V2.67: $ap has no comment-accuracy criterion"; failures=1; }
+printf '%s\n' "$flat_er" | grep -qF "Comment and document accuracy" || { echo "FAIL V2.67: $er has no comment-accuracy bullet"; failures=1; }
+printf '%s\n' "$flat_er" | grep -qF "Duplicate contract declarations" || { echo "FAIL V2.67: $er has no duplicate-contract bullet"; failures=1; }
 grep -q "^### TYPE-004 " "$root/$oc" || { echo "FAIL V2.67: $oc does not define TYPE-004"; failures=1; }
 grep -q "TYPE-004" "$root/$co" || { echo "FAIL V2.67: $co does not run TYPE-004 as evidence"; failures=1; }
 grep -qF "| A contract name declared in one file only | No | Verified by \`TYPE-004\` |" "$root/$lr" || { echo "FAIL V2.67: $lr has no TYPE-004 row"; failures=1; }
@@ -3707,7 +3754,7 @@ cm="workflows/commit.md"
 flat() { tr '\n' ' ' < "$root/$1" | tr -s ' '; }
 
 need() {
-  grep -qF -- "$2" <<< "$(flat "$1")" || { echo "FAIL V2.68: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$2" || { echo "FAIL V2.68: $1 is missing $3"; failures=1; }
 }
 
 need "$ag" "identifies its caller only from a credential the client cannot forge" "the M-52 wording"
@@ -3811,7 +3858,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.69: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.69: $1 is missing $3"; failures=1; }
 }
 
 need "$ag" "every external call has an explicit timeout" "the M-54 wording"
@@ -3967,7 +4014,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.70: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.70: $1 is missing $3"; failures=1; }
 }
 
 need "$ag" "is encoded with the encoder of its context" "the M-59 wording"
@@ -4202,7 +4249,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.71: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.71: $1 is missing $3"; failures=1; }
 }
 
 # M-62 and M-63 canonical wording and reachability on every required surface.
@@ -4374,7 +4421,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.72: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.72: $1 is missing $3"; failures=1; }
 }
 
 # M-64 and M-65 canonical wording and reachability on every required surface.
@@ -4502,7 +4549,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.73: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.73: $1 is missing $3"; failures=1; }
 }
 
 # Canonical wording and reachability of M-66, M-67, and M-68 on every required surface.
@@ -4698,7 +4745,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.74: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.74: $1 is missing $3"; failures=1; }
 }
 
 # Canonical wording and reachability of M-69, M-70, and M-71 on every required surface.
@@ -4869,7 +4916,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.75: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.75: $1 is missing $3"; failures=1; }
 }
 
 # Canonical wording and reachability of M-72, M-73, and M-74 on every required surface.
@@ -5014,7 +5061,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.76: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.76: $1 is missing $3"; failures=1; }
 }
 
 # M-65 performance and technical-property wording on every required surface.
@@ -5122,7 +5169,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.77: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.77: $1 is missing $3"; failures=1; }
 }
 
 # Prints a FAIL line for every rule identifier of the headings that the Procedure does not name.
@@ -5225,7 +5272,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.78: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.78: $1 is missing $3"; failures=1; }
 }
 
 # Canonical wording of each new rule on every surface that must carry it.
@@ -5383,7 +5430,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.79: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.79: $1 is missing $3"; failures=1; }
 }
 
 # The four identifiers exist as sections, in the coverage table, and in the regression matrix.
@@ -5533,7 +5580,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.80: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.80: $1 is missing $3"; failures=1; }
 }
 
 # The rule, its registry row, its regression row, and its detector are on every surface.
@@ -5671,7 +5718,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.81: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.81: $1 is missing $3"; failures=1; }
 }
 
 # The rule, its registry row, its regression row, and its detector are on every surface.
@@ -5807,7 +5854,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.82: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.82: $1 is missing $3"; failures=1; }
 }
 
 # The canonical wording of the four rules, and of the two expanded rules, is in AGENTS.md.
@@ -6042,7 +6089,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.83: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.83: $1 is missing $3"; failures=1; }
 }
 
 # The canonical wording of M-85 to M-89 is in AGENTS.md, and every required surface carries its anchor.
@@ -6283,7 +6330,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.84: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.84: $1 is missing $3"; failures=1; }
 }
 
 # The canonical wording of M-90 to M-93 is in AGENTS.md, and each listed surface carries its anchor.
@@ -6587,7 +6634,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.86: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.86: $1 is missing $3"; failures=1; }
 }
 
 # Canonical wording and each listed surface carries its anchor.
@@ -6860,23 +6907,27 @@ design_review_check() {
 
 # Canonical check: its output is the verdict. No FAIL line means PASS.
 design_review_check .
-```
 
-Removal probe. Run the check over a temporary copy, with the Phase 9 gate
-removed and then with the denied-input list removed, and confirm each is
-detected. The probe never touches the repository:
-
-```sh
-fx=$(mktemp -d "${TMPDIR:-/tmp}/v287.XXXXXX")
+# Removal probe, in the same block so it uses the function above (a block runs on its own). It runs the check over a
+# temporary copy, with the Phase 9 gate removed and then with the denied-input list removed, and confirms each is
+# detected. A detected removal prints nothing (grep -q); a missed one prints a FAIL line. It never touches the repository.
+fx=$(mktemp -d "${TMPDIR:-/tmp}/v287.XXXXXX") || { echo "NOT VERIFIED V2.87: mktemp failed"; exit 2; }
 trap 'rm -rf "$fx"' EXIT
-mkdir -p "$fx/workflows" "$fx/references"
-cp AGENTS.md "$fx/"
-cp references/mandatory-rules.md references/system-workflow-regression-matrix.md "$fx/references/"
-cp workflows/design-review.md workflows/task-to-code.md workflows/system-validation.md "$fx/workflows/"
-echo "compliant copy:"; design_review_check "$fx"
-sed '/Pre-code design review\./,/^$/d' "$fx/workflows/task-to-code.md" > "$fx/t" && mv "$fx/t" "$fx/workflows/task-to-code.md"
-echo "gate removed:"; design_review_check "$fx" | grep 'FAIL V2.87: the pre-code' || echo "NOT DETECTED"
-rm -rf "$fx"
+v287_copy() {
+  rm -rf "$fx/c"; mkdir -p "$fx/c/workflows" "$fx/c/references"
+  cp AGENTS.md "$fx/c/"
+  cp references/mandatory-rules.md references/system-workflow-regression-matrix.md "$fx/c/references/"
+  cp workflows/design-review.md workflows/task-to-code.md workflows/system-validation.md "$fx/c/workflows/"
+}
+v287_copy
+[ -z "$(design_review_check "$fx/c")" ] || echo "FAIL V2.87: the check reports a finding on a compliant copy"
+sed '/Pre-code design review\./,/^$/d' "$fx/c/workflows/task-to-code.md" > "$fx/t" && mv "$fx/t" "$fx/c/workflows/task-to-code.md"
+if cmp -s workflows/task-to-code.md "$fx/c/workflows/task-to-code.md"; then echo "FAIL V2.87: the gate removal did not apply"
+else design_review_check "$fx/c" | grep -q 'FAIL V2.87: the pre-code' || echo "FAIL V2.87: the removed gate was not detected"; fi
+v287_copy
+sed '/Denied input/d' "$fx/c/workflows/design-review.md" > "$fx/t" && mv "$fx/t" "$fx/c/workflows/design-review.md"
+if cmp -s workflows/design-review.md "$fx/c/workflows/design-review.md"; then echo "FAIL V2.87: the denied-input removal did not apply"
+else design_review_check "$fx/c" | grep -q 'FAIL V2.87: design-review.md has no Denied input' || echo "FAIL V2.87: the removed denied-input list was not detected"; fi
 ```
 
 ## V2.88 Regression — Visibility Changes, Caches That Decide Actions, and Schema State at Process Start
@@ -6931,7 +6982,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.88: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.88: $1 is missing $3"; failures=1; }
 }
 
 # Canonical wording and reachability of M-100, M-101, and M-102 on every required surface.
@@ -7104,7 +7155,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.89: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.89: $1 is missing $3"; failures=1; }
 }
 
 # Canonical wording and reachability of M-103 to M-107 on every required surface.
@@ -7345,7 +7396,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.90: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.90: $1 is missing $3"; failures=1; }
 }
 
 # Canonical wording and reachability of M-108 to M-112 on every required surface.
@@ -7549,7 +7600,7 @@ flat() { tr '\n' ' ' < "$root/$1" | tr -s ' ' | tr 'A-Z' 'a-z'; }
 
 need() {
   needle="$(printf '%s' "$2" | tr 'A-Z' 'a-z')"
-  grep -qF -- "$needle" <<< "$(flat "$1")" || { echo "FAIL V2.91: $1 is missing $3"; failures=1; }
+  printf '%s\n' "$(flat "$1")" | grep -qF -- "$needle" || { echo "FAIL V2.91: $1 is missing $3"; failures=1; }
 }
 
 # Canonical wording and reachability of M-113 on every required surface, and the M-54, M-55, M-107, M-109 extensions.
@@ -8165,7 +8216,20 @@ need() {
 need "$oc" 'a PASS verdict in prose carries an open item' "the M-80 prose PASS check"
 need "$oc" 'a wall-clock read in a test with no controlled clock' "the M-76 wall-clock check"
 need "$oc" 'the gates ran on Node' "the M-112 runtime comparison"
-need "$oc" 'autoriz|authoriz|permis|consent' "the M-92 approval keywords"
+# M-92: each keyword is on the APPROVAL-001 regex line ("weak = (lw ~ /.../)"), not anywhere in the file,
+# where prose such as "permission" would satisfy it. The order of the keywords in the regex does not matter.
+m92_regex_ok() {
+  for kw in autoriz authoriz permis consent; do
+    printf '%s\n' "$1" | grep -q "$kw" || return 1
+  done
+}
+m92_weak=$(awk '/^### APPROVAL-001/{on=1; next} on && /^### /{exit} on && /weak = \(lw ~/' "$root/$oc")
+if [ -z "$m92_weak" ]; then echo "FAIL V2.94: APPROVAL-001 has no 'weak = (lw ~' keyword line"; failures=1
+elif ! m92_regex_ok "$m92_weak"; then echo "FAIL V2.94: $oc does not carry the M-92 approval keywords"; failures=1; fi
+# Negative control: the same check on a copy of the line without one keyword must fail.
+m92_mutant=$(printf '%s\n' "$m92_weak" | sed 's/|consent//')
+if [ "$m92_mutant" = "$m92_weak" ]; then echo "FAIL V2.94: the keyword mutation did not apply"; failures=1
+elif m92_regex_ok "$m92_mutant"; then echo "FAIL V2.94: the keyword check passed a line without consent"; failures=1; fi
 need "$oc" 'the behavior of an agent' "the M-115 behavior wording"
 need "$sa" '**Open decisions**' "the open-decisions reporting rule (a dismissed question stays OPEN)"
 need "$sa" 'never decided by default' "the no-default rule for policy decisions"
@@ -10407,19 +10471,25 @@ static_check() {
 fx=$(mktemp -d "${TMPDIR:-/tmp}/v319.XXXXXX") || { echo "NOT VERIFIED V3.19: mktemp failed"; exit 2; }
 trap 'rm -rf "$fx"' EXIT
 
-# Pre-fix negative control: reconstruct HEAD surfaces outside the working tree.
-mkdir -p "$fx/head"
-for rel in $surfaces; do
-  mkdir -p "$fx/head/$(dirname "$rel")"
-  git -C "$root" show "HEAD:$rel" > "$fx/head/$rel" \
-    || { echo "NOT VERIFIED V3.19: HEAD:$rel is unreadable"; exit 2; }
-done
-if static_check "$fx/head" >/dev/null 2>&1; then
-  echo "FAIL V3.19: pre-fix HEAD already stated the exception; the negative control is void"
-  failures=1
-else
-  echo "V3.19 pre-fix control: HEAD fails the exception check as expected"
-fi
+# Negative controls: a copy of the current surfaces with the fix reversed on one surface must fail the check. The copy
+# is built from the working tree, never from HEAD, so the control holds after the fix is committed.
+v319_copy() {
+  rm -rf "$fx/mut"
+  for rel in $surfaces; do
+    mkdir -p "$fx/mut/$(dirname "$rel")" && cp "$root/$rel" "$fx/mut/$rel" \
+      || { echo "NOT VERIFIED V3.19: $rel could not be copied"; exit 2; }
+  done
+}
+# $1 = surface, $2 = sed program that reverses one part of the fix, $3 = name of the control
+v319_control() {
+  v319_copy
+  sed "$2" "$fx/mut/$1" > "$fx/t" && mv "$fx/t" "$fx/mut/$1"
+  if cmp -s "$root/$1" "$fx/mut/$1"; then echo "FAIL V3.19: control $3: the mutation did not apply"; failures=1
+  elif static_check "$fx/mut" >/dev/null 2>&1; then echo "FAIL V3.19: control $3: the check passed without the fix"; failures=1
+  else echo "V3.19 control $3: detected"; fi
+}
+v319_control workflows/estimation.md 's/M-91 exception/M-91 rule/g' exception-removed
+v319_control AGENTS.md 's/authorizes no file change in any project/authorizes a file change/g' analysis-wording-removed
 
 # The working tree must state the exception on every surface.
 static_check "$root" || failures=1
@@ -10541,8 +10611,9 @@ printf 'V3.20 probe: fixed partitioned=%s\n' "${fixed_partitioned:-<clean>}"
 GF-04 independently confirmed that STRUCT-005 matched a negated benefit phrase
 ("no shared code") as if it were a recorded benefit, suppressing the `FAIL` for
 a monorepo whose decision record explicitly denies every concrete benefit. The
-pre-fix shard is reconstructed from HEAD (where STRUCT-005 still holds the bare
-`grep -rqiE ... || echo FAIL`); the fixed shard is read from the working tree.
+pre-fix control is a copy of the current shard with the negation filter (the
+`sed -E` line that removes negated benefit phrases) deleted, so it holds after the
+fix is committed; the fixed shard is read from the working tree.
 The regression proves the control misses the negated form, then proves the fix
 reports it, preserves affirmative-benefit and no-benefit cases, and keeps a
 single-package repository clean.
@@ -10560,13 +10631,14 @@ trap 'rm -rf "$fx"' EXIT
 
 anchor='/^packages=\$(find \. -maxdepth 3/,/^fi$/p'
 
-git -C "$root" show HEAD:workflows/output-compliance.md | sed -n "$anchor" > "$fx/struct005-prefix.sh"
 sed -n "$anchor" "$root/workflows/output-compliance.md" > "$fx/struct005-fixed.sh"
+# Pre-fix control: the current shard without its negation filter (the line that names the negation words).
+sed '/no|not|without|never|neither/d' "$fx/struct005-fixed.sh" > "$fx/struct005-prefix.sh"
 sh -n "$fx/struct005-prefix.sh" || { echo "FAIL V3.21: pre-fix STRUCT-005 shard has a syntax error"; exit 1; }
 sh -n "$fx/struct005-fixed.sh" || { echo "FAIL V3.21: fixed STRUCT-005 shard has a syntax error"; exit 1; }
 
-grep -qF 'grep -rqiE' "$fx/struct005-prefix.sh" \
-  || { echo "NOT VERIFIED V3.21: reconstructed control lost the bare grep; negative control is void"; failures=1; }
+cmp -s "$fx/struct005-prefix.sh" "$fx/struct005-fixed.sh" \
+  && { echo "FAIL V3.21: the negation-filter mutation did not apply; negative control is void"; failures=1; }
 grep -qF 'no|not|without|never|neither' "$fx/struct005-fixed.sh" \
   || { echo "FAIL V3.21: fixed STRUCT-005 lost the negation filter"; failures=1; }
 grep -qF 'echo "FAIL monorepo without a recorded concrete benefit"' "$fx/struct005-fixed.sh" \
@@ -10629,7 +10701,9 @@ META-08 independently confirmed that STRUCT-004 hardcoded the feature-driven
 example (`for folder in app shared features;`) and reported `FAIL src/app is
 missing` for a legitimately chosen layered tree whose decision record named
 `src/domain`, `src/application` and `src/interfaces`. The pre-fix shard is
-reconstructed from HEAD; the fixed shard is read from the working tree. The
+a copy of the current shard whose expected folders are replaced by the hardcoded
+`app shared features` list, so it holds after the fix is committed; the fixed
+shard is read from the working tree. The
 regression proves the control false-fails the agreed layered tree, then proves
 the fix accepts it, accepts the feature-driven tree, still fails a genuinely
 missing agreed folder, honours an explicit agreed-tree declaration, and reports
@@ -10648,13 +10722,15 @@ trap 'rm -rf "$fx"' EXIT
 
 anchor='/^has_manifest() {/,/^fi$/p'
 
-git -C "$root" show HEAD:workflows/output-compliance.md | sed -n "$anchor" > "$fx/struct004-prefix.sh"
 sed -n "$anchor" "$root/workflows/output-compliance.md" > "$fx/struct004-fixed.sh"
+# Pre-fix control: the current shard with the agreed tree replaced by the hardcoded feature-driven folders.
+sed 's/expected="\$(struct004_expected_folders)"/expected=$(echo app; echo shared; echo features)/' \
+  "$fx/struct004-fixed.sh" > "$fx/struct004-prefix.sh"
 sh -n "$fx/struct004-prefix.sh" || { echo "FAIL V3.22: pre-fix STRUCT-004 shard has a syntax error"; exit 1; }
 sh -n "$fx/struct004-fixed.sh" || { echo "FAIL V3.22: fixed STRUCT-004 shard has a syntax error"; exit 1; }
 
-grep -qF 'for folder in app shared features' "$fx/struct004-prefix.sh" \
-  || { echo "NOT VERIFIED V3.22: reconstructed control lost the hardcoded style; negative control is void"; failures=1; }
+cmp -s "$fx/struct004-prefix.sh" "$fx/struct004-fixed.sh" \
+  && { echo "FAIL V3.22: the hardcoded-style mutation did not apply; negative control is void"; failures=1; }
 grep -qF 'STRUCT004_EXPECTED_FOLDERS' "$fx/struct004-fixed.sh" \
   || { echo "FAIL V3.22: fixed STRUCT-004 lost the agreed-tree declaration"; failures=1; }
 grep -qF 'NOT VERIFIED STRUCT-004' "$fx/struct004-fixed.sh" \
@@ -10712,14 +10788,17 @@ printf '%s\n' "$fixed_doconly" | grep -qF 'NOT APPLICABLE STRUCT-004' \
 [ -z "$fixed_explicit" ] \
   || { printf 'FAIL V3.22: fixed detector ignored the explicit agreed-tree declaration, got: %s\n' "$fixed_explicit"; failures=1; }
 
-printf 'V3.22 probe: pre-fix feature=%s\n' "${pre_feature:-<clean>}"
-printf 'V3.22 probe: pre-fix layered=%s\n' "${pre_layered:-<none>}"
-printf 'V3.22 probe: fixed feature=%s\n' "${fixed_feature:-<clean>}"
-printf 'V3.22 probe: fixed layered=%s\n' "${fixed_layered:-<clean>}"
-printf 'V3.22 probe: fixed missing=%s\n' "${fixed_missing:-<none>}"
-printf 'V3.22 probe: fixed undeclared=%s\n' "${fixed_undeclared:-<none>}"
-printf 'V3.22 probe: fixed doconly=%s\n' "${fixed_doconly:-<none>}"
-printf 'V3.22 probe: fixed explicit=%s\n' "${fixed_explicit:-<clean>}"
+# A probe value can span several lines that start with FAIL; it is printed on one line, joined by ' | ', so only
+# the block's own verdict lines start with FAIL (the runner reads every column-0 FAIL as a verdict).
+v322_probe() { printf 'V3.22 probe: %s=%s\n' "$1" "$(printf '%s' "$2" | tr '\n' '|' | sed 's/|/ | /g')"; }
+v322_probe "pre-fix feature" "${pre_feature:-<clean>}"
+v322_probe "pre-fix layered" "${pre_layered:-<none>}"
+v322_probe "fixed feature" "${fixed_feature:-<clean>}"
+v322_probe "fixed layered" "${fixed_layered:-<clean>}"
+v322_probe "fixed missing" "${fixed_missing:-<none>}"
+v322_probe "fixed undeclared" "${fixed_undeclared:-<none>}"
+v322_probe "fixed doconly" "${fixed_doconly:-<none>}"
+v322_probe "fixed explicit" "${fixed_explicit:-<clean>}"
 [ "$failures" -eq 0 ] && echo "V3.22 PASS" || echo "V3.22 FAIL"
 [ "$failures" -eq 0 ]
 ```
@@ -10854,11 +10933,14 @@ fi
 printf '%s\n' "$fixed_doconly" | grep -qF 'NOT APPLICABLE STRUCT-004' \
   || { printf 'FAIL V3.23: documentation-only branch lost, got: %s\n' "${fixed_doconly:-<none>}"; failures=1; }
 
-printf 'V3.23 probe: control sh=%s\n' "${pre_sh:-<clean>}"
-printf 'V3.23 probe: control zsh=%s\n' "${pre_zsh:-<clean>}"
-printf 'V3.23 probe: fixed rejected sh=%s\n' "${fixed_rejected_sh:-<clean>}"
-printf 'V3.23 probe: fixed rejected zsh=%s\n' "${fixed_rejected_zsh:-<clean>}"
-printf 'V3.23 probe: fixed missing=%s\n' "${fixed_missing:-<none>}"
+# A probe value can span several lines that start with FAIL; it is printed on one line, joined by ' | ', so only
+# the block's own verdict lines start with FAIL (the runner reads every column-0 FAIL as a verdict).
+v323_probe() { printf 'V3.23 probe: %s=%s\n' "$1" "$(printf '%s' "$2" | tr '\n' '|' | sed 's/|/ | /g')"; }
+v323_probe "control sh" "${pre_sh:-<clean>}"
+v323_probe "control zsh" "${pre_zsh:-<clean>}"
+v323_probe "fixed rejected sh" "${fixed_rejected_sh:-<clean>}"
+v323_probe "fixed rejected zsh" "${fixed_rejected_zsh:-<clean>}"
+v323_probe "fixed missing" "${fixed_missing:-<none>}"
 [ "$failures" -eq 0 ] && echo "V3.23 PASS" || echo "V3.23 FAIL"
 [ "$failures" -eq 0 ]
 ```
@@ -10870,8 +10952,9 @@ MB-09 independently reproduced that `i18n_rtl_test_check` computes
 co-located test names an RTL locale: the `grep … || echo` short-circuits on the
 RTL-named branch. The mandate at `output-compliance.md:1664-1665` classifies a
 literal-direction unit as FAIL regardless of its test, so the computed FAIL must
-not be silently dropped. The negative control is the pre-fix function at HEAD;
-the regression proves it is silent on a literal-direction unit with an RTL-named
+not be silently dropped. The negative control is a copy of the current function
+whose RTL-named branch never emits (its `[ "$verdict" = "FAIL" ]` guard is made
+always false), so it holds after the fix is committed; the regression proves it is silent on a literal-direction unit with an RTL-named
 test, then proves the fixed function emits that FAIL, still emits the gap finding
 when the test names no RTL locale, still emits NOT VERIFIED for a non-literal
 unit with no test, stays silent for a non-literal unit that has an RTL assertion,
@@ -10890,11 +10973,10 @@ trap 'rm -rf "$fx"' EXIT
 
 # Shared helper (unchanged by the fix), extracted from the canonical source.
 sed -n '/^rtl_project() {/,/^}/p' "$root/workflows/output-compliance.md" > "$fx/helpers.sh"
-# Negative control: the pre-fix function at HEAD, whose RTL-named branch
-# short-circuits with `||` and drops the computed FAIL.
-git -C "$root" show HEAD:workflows/output-compliance.md |
-  sed -n '/^i18n_rtl_test_check() {/,/^}/p' > "$fx/control-fn.sh"
 sed -n '/^i18n_rtl_test_check() {/,/^}/p' "$root/workflows/output-compliance.md" > "$fx/fixed-fn.sh"
+# Negative control: the current function with the RTL-named branch silenced, which drops the computed FAIL as the
+# pre-fix `||` short-circuit did.
+sed 's/\[ "\$verdict" = "FAIL" \] \&\&/[ "$verdict" = "NEVER" ] \&\&/' "$fx/fixed-fn.sh" > "$fx/control-fn.sh"
 
 for fn in control fixed; do
   [ -s "$fx/$fn-fn.sh" ] || { echo "NOT VERIFIED V3.24: $fn function extraction empty"; exit 2; }
@@ -10906,8 +10988,8 @@ i18n_rtl_test_check "$root" "$@"
 RUN
 done
 
-grep -qF 'rtl|RTL" "$t" 2>/dev/null ||' "$fx/control-fn.sh" \
-  || { echo "NOT VERIFIED V3.24: control lost the short-circuit; negative control is void"; failures=1; }
+cmp -s "$fx/control-fn.sh" "$fx/fixed-fn.sh" \
+  && { echo "FAIL V3.24: the silencing mutation did not apply; negative control is void"; failures=1; }
 grep -qF 'even though its test' "$fx/fixed-fn.sh" \
   || { echo "FAIL V3.24: fixed function lost the literal-direction emission"; failures=1; }
 
@@ -12878,5 +12960,299 @@ done < "$fx/rows"
 printf 'V3.31 probe: AC7 broken copies detected=%s of %s\n' "$broken" "$rows"
 printf 'V3.31 probe: failures=%s controls detected=%s of %s\n' "$failures" "$detected" "$controls"
 [ "$failures" -eq 0 ] && echo "V3.31 PASS" || echo "V3.31 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.32 the runner of `workflows/system-validation-runner.md`, which runs this file, run over fixture repositories
+  under `sh`, `dash`, `bash`, and `zsh --emulate sh`. Each case mirrors an item of the
+  §6.0 verdict rule or a guard of the runner: rule 1 (`FAIL` line, indented `FAIL`),
+  rule 2 (the bash, dash, and zsh forms of a missing command, a real missing command
+  on stderr, a "not found" inside a line), rule 3 (unmatched, `any`, operating-system,
+  and mode limits, a stale limit, a limited line with a non-zero exit), rule 4 (exit
+  127), rule 5 (exit 3), rule 6 (`# runner: review`), rule 7 (informational output),
+  precedence (FAIL with NOT VERIFIED, FAIL with exit 127, one limited and one
+  unlimited line), malformed limits, a workflow with no block, the repository
+  snapshot (files, a commit, a tag, a config change, a reflog-only change, a hook
+  file, a hook link, a hook mode, `.git/info`, a worktree, a second change to a
+  modified file, and a second change to a staged file), `TMPDIR`, usage errors that create
+  nothing, the 6.1 offline branch against a `curl` stub, the §6.3 `FAIL` prefix, and
+  an interruption by INT to the process group, as Ctrl-C sends it. Every mutant is a
+  broken copy of the runner that one case must report; it is asserted to differ from
+  the runner first. V3.32 never runs the runner over this file, because it is one of
+  its blocks (R-214).
+
+```sh
+root="$(cd "${1:-.}" && pwd)"
+failures=0
+for cmd in git sh awk sed grep mktemp perl mkfifo cmp ln; do
+  command -v "$cmd" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.32: $cmd is not available, no fixture was run"; exit 2; }
+done
+[ -f "$root/workflows/system-validation-runner.md" ] || { echo "FAIL V3.32: workflows/system-validation-runner.md is missing"; exit 1; }
+fx=$(mktemp -d "${TMPDIR:-/tmp}/v332.XXXXXX") || { echo "NOT VERIFIED V3.32: mktemp failed"; exit 2; }
+trap 'for p in $(cat "$fx"/pids 2>/dev/null); do kill "$p" 2>/dev/null; done; chmod -R u+rwx "$fx" 2>/dev/null; rm -rf "$fx"' EXIT
+: > "$fx/pids"
+fence=$(printf '\140\140\140')
+# The runner is the only sh block of its workflow; it is extracted as the Run section of that file does.
+runner="$fx/run-blocks.sh"
+awk -v f="$fence" '$0 == f "sh" {b = 1; next} b && $0 == f {exit} b' "$root/workflows/system-validation-runner.md" > "$runner"
+[ -s "$runner" ] || { echo "FAIL V3.32: no runner block in workflows/system-validation-runner.md"; exit 1; }
+case "$(uname -s)" in Darwin) os=macos; other=linux ;; *) os=linux; other=macos ;; esac
+fail_case() { echo "FAIL V3.32: $*"; failures=$((failures + 1)); }
+# A fixture counter (dash has no RANDOM) and a one-line form of a multi-line value.
+seq=0
+next_name() { seq=$((seq + 1)); }
+one_line() { printf '%s' "$1" | tr '\n' '|' | sed 's/|/ | /g'; }
+
+# $1 = repository: a git repository with one commit, so its snapshot has a HEAD.
+new_repo() {
+  mkdir -p "$1" && git -C "$1" init -q && printf 'base\n' > "$1/tracked.txt" && git -C "$1" add tracked.txt &&
+    git -C "$1" -c user.name=v332 -c user.email=v332@example.invalid commit -qm base
+}
+# $1 = file, $2 = heading, $3 = block body: appends one fenced sh block.
+add_block() { printf '## %s\n%ssh\n%s\n%s\n' "$2" "$fence" "$3" "$fence" >> "$1"; }
+# $1 = shell, $2 = runner, $3 = repository, then the runner arguments. Sets out, rc, and left (entries left in the
+# runner's TMPDIR, which must be 0: the run directory is always removed).
+run_with() {
+  rw_shell=$1; rw_runner=$2; rw_repo=$3; shift 3
+  next_name; rw_tmp="$fx/tmp.$seq"; mkdir -p "$rw_tmp"
+  case "$rw_shell" in
+    zsh) out=$(cd "$rw_repo" && TMPDIR="$rw_tmp" zsh --emulate sh "$rw_runner" "$@" 2>&1) ;;
+    *) out=$(cd "$rw_repo" && TMPDIR="$rw_tmp" "$rw_shell" "$rw_runner" "$@" 2>&1) ;;
+  esac
+  rc=$?; left=$(ls -A "$rw_tmp" | wc -l | tr -d ' '); rm -rf "$rw_tmp"
+}
+has() { printf '%s\n' "$out" | grep -q -- "$1"; }
+
+# Each case takes a shell and a runner and succeeds when the runner behaves as §6.0 says.
+# $1 = name, $2 = block body, $3 = expected verdict word, $4 = expected exit, then extra runner arguments.
+one_block() {
+  ob_name=$1; ob_body=$2; ob_verdict=$3; ob_exit=$4; shift 4
+  next_name; r="$fx/case-$ob_name.$seq"; new_repo "$r"; add_block "$r/w.md" "$ob_name" "$ob_body"
+  git -C "$r" add w.md && git -C "$r" -c user.name=v332 -c user.email=v332@example.invalid commit -qm w
+  run_with "$SHELL_UNDER_TEST" "$RUNNER_UNDER_TEST" "$r" "$@" w.md
+  printf '%s\n' "$out" | grep -q "^$ob_verdict #1 " && [ "$rc" -eq "$ob_exit" ] && [ "$left" -eq 0 ]
+}
+# A limits file must be inside the fixture repository; the case copies it there.
+one_block_limits() {
+  obl_name=$1; obl_body=$2; obl_verdict=$3; obl_exit=$4; obl_mode=$5; shift 5
+  next_name; r="$fx/case-$obl_name.$seq"; new_repo "$r"; add_block "$r/w.md" "$obl_name" "$obl_body"
+  printf '%s\n' "$@" > "$r/l.txt"
+  git -C "$r" add w.md l.txt && git -C "$r" -c user.name=v332 -c user.email=v332@example.invalid commit -qm w
+  if [ "$obl_mode" = offline ]; then set -- --offline; else set --; fi
+  run_with "$SHELL_UNDER_TEST" "$RUNNER_UNDER_TEST" "$r" "$@" --limits l.txt w.md
+  printf '%s\n' "$out" | grep -q "^$obl_verdict #1 " && [ "$rc" -eq "$obl_exit" ] && [ "$left" -eq 0 ]
+}
+
+c_pass()       { one_block pass 'echo informational line' PASS 0; }
+c_fail()       { one_block fail 'echo "FAIL something"' FAIL 1; }
+c_indented()   { one_block indented 'echo "  FAIL inside a captured probe"' PASS 0; }
+c_nv()         { one_block nv 'echo "NOT VERIFIED no input"' 'NOT VERIFIED' 1; }
+c_prec_fail_nv() { one_block prec1 'echo "NOT VERIFIED x"; echo "FAIL y"' FAIL 1; }
+c_prec_fail_127() { one_block prec2 'echo "FAIL y"; exit 127' FAIL 1; }
+c_nf_bash()    { one_block nfb "printf '%s\n' 'b.sh: line 3: helper: command not found'" 'NOT VERIFIED' 1; }
+c_nf_dash()    { one_block nfd "printf '%s\n' 'b.sh: 3: helper: not found'" 'NOT VERIFIED' 1; }
+c_nf_zsh()     { one_block nfz "printf '%s\n' 'zsh:1: command not found: helper'" 'NOT VERIFIED' 1; }
+c_nf_real()    { one_block nfr 'v332_no_such_command_anywhere; exit 0' 'NOT VERIFIED' 1; }
+c_nf_mid()     { one_block nfm 'echo "the lookup was not found in the cache, which is expected"' PASS 0; }
+c_silent127()  { one_block s127 'exit 127' 'NOT VERIFIED' 1; }
+c_silent3()    { one_block s3 'exit 3' FAIL 1; }
+c_review()     { one_block review '# runner: review
+echo for a human' REVIEW 0 && one_block review_text 'echo "# runner: review"' PASS 0; }
+c_limit_any()  { one_block_limits lany 'echo "NOT VERIFIED disk: a"' LIMIT 0 online 'limit any any NOT VERIFIED disk:'; }
+c_limit_os()   { one_block_limits los 'echo "NOT VERIFIED disk: a"' LIMIT 0 online "limit $os any NOT VERIFIED disk:" &&
+                 one_block_limits lother 'echo "NOT VERIFIED disk: a"' 'NOT VERIFIED' 1 online "limit $other any NOT VERIFIED disk:" &&
+                 ! has 'stale limit'; }
+c_limit_mode() { one_block_limits moff 'echo "NOT VERIFIED net: a"' LIMIT 0 offline 'limit any offline NOT VERIFIED net:' &&
+                 one_block_limits mon 'echo "NOT VERIFIED net: a"' 'NOT VERIFIED' 1 online 'limit any offline NOT VERIFIED net:' &&
+                 ! has 'stale limit' &&
+                 one_block_limits monl 'echo "NOT VERIFIED net: a"' 'NOT VERIFIED' 1 offline 'limit any online NOT VERIFIED net:' &&
+                 ! has 'stale limit'; }
+c_stale()      { one_block_limits stale 'echo ok' PASS 1 online 'limit any any NOT VERIFIED never printed' && has '^FAIL stale limit: NOT VERIFIED never printed'; }
+c_prec_limits() { one_block_limits prec3 'echo "NOT VERIFIED disk: a"; echo "NOT VERIFIED other"' 'NOT VERIFIED' 1 online 'limit any any NOT VERIFIED disk:'; }
+c_limit_exit() { one_block_limits lexit1 'echo "NOT VERIFIED disk: a"; exit 1' 'NOT VERIFIED' 1 online 'limit any any NOT VERIFIED disk:' &&
+                 one_block_limits lexit127 'echo "NOT VERIFIED disk: a"; exit 127' 'NOT VERIFIED' 1 online 'limit any any NOT VERIFIED disk:'; }
+c_tmpdir()     { one_block tmpdir 'echo x > "$TMPDIR/left-behind"' PASS 0; }
+# A malformed limit entry fails the run: an empty prefix would otherwise waive every NOT VERIFIED line.
+c_limit_malformed() {
+  one_block_limits mal1 'echo "NOT VERIFIED anything"' LIMIT 1 online 'limit any any ' && has '^FAIL malformed limit: ' &&
+  one_block_limits mal2 'echo ok' PASS 1 online 'limit mars any NOT VERIFIED x' && has '^FAIL malformed limit: ' &&
+  one_block_limits mal3 'echo ok' PASS 1 online 'limit any any something else' && has '^FAIL malformed limit: ' &&
+  one_block_limits notentry 'echo ok' PASS 0 online 'limited() {' 'limits of the word' && ! has 'malformed limit' &&
+  one_block_limits tabbed 'echo "NOT VERIFIED disk: a"' LIMIT 0 online "$(printf 'limit\tany any NOT VERIFIED disk:')"
+}
+# A workflow with no sh block is not a pass.
+c_zero_blocks() {
+  next_name; r="$fx/zero.$seq"; new_repo "$r"; printf '# Nothing to run\n' > "$r/w.md"
+  git -C "$r" add w.md && git -C "$r" -c user.name=v332 -c user.email=v332@example.invalid commit -qm w
+  run_with "$SHELL_UNDER_TEST" "$RUNNER_UNDER_TEST" "$r" w.md
+  [ "$rc" -eq 1 ] && has '^NOT VERIFIED run-blocks: .* has no sh block' && [ "$left" -eq 0 ]
+}
+
+# Snapshot: $1 = name, $2 = setup run in the repository, $3 = block body, $4 = expected exit.
+snap_case() {
+  next_name; r="$fx/snap-$1.$seq"; new_repo "$r"; (cd "$r" && eval "$2")
+  add_block "$r/w.md" "$1" "$3"
+  # Commit w.md only, so a change the setup staged stays staged.
+  git -C "$r" add w.md && git -C "$r" -c user.name=v332 -c user.email=v332@example.invalid commit -qm w -- w.md
+  run_with "$SHELL_UNDER_TEST" "$RUNNER_UNDER_TEST" "$r" w.md
+  [ "$rc" -eq "$4" ] || return 1
+  if [ "$4" -eq 1 ]; then has '^NOT VERIFIED run-blocks: the repository changed'; else ! has 'repository changed'; fi
+}
+c_snapshot() {
+  snap_case tracked ':' 'echo more >> tracked.txt' 1 &&
+  snap_case untracked ':' 'echo x > new.txt' 1 &&
+  snap_case ignored 'printf "ign/\n" > .gitignore && git add .gitignore && git -c user.name=v332 -c user.email=v332@example.invalid commit -qm i && mkdir ign && echo a > ign/a' 'echo b > ign/b' 1 &&
+  snap_case content 'echo a > u.txt' 'echo b >> u.txt' 1 &&
+  snap_case dsstore ':' 'echo x > .DS_Store' 0 &&
+  snap_case commit ':' 'git -c user.name=v332 -c user.email=v332@example.invalid commit -q --allow-empty -m extra' 1 &&
+  snap_case tag ':' 'git tag v332-tag' 1 &&
+  snap_case config ':' 'git config v332.key 1' 1 &&
+  snap_case reflog ':' 'git reset -q --hard HEAD' 1 &&
+  snap_case hook ':' 'printf "%s\\n" "#!/bin/sh" > .git/hooks/pre-commit' 1 &&
+  snap_case info ':' 'echo extra >> .git/info/exclude' 1 &&
+  snap_case hooklink ':' 'ln -s /bin/sh .git/hooks/pre-push' 1 &&
+  snap_case hookmode 'printf "%s\\n" "#!/bin/sh" > .git/hooks/h1' 'chmod +x .git/hooks/h1' 1 &&
+  snap_case worktree ':' 'git worktree add --detach "$TMPDIR/wt" HEAD >/dev/null 2>&1' 1 &&
+  snap_case remodified 'echo once >> tracked.txt' 'echo twice >> tracked.txt' 1 &&
+  snap_case restaged 'echo once >> tracked.txt && git add tracked.txt' 'echo twice >> tracked.txt && git add tracked.txt' 1
+}
+
+# Usage errors exit 2 and create nothing. $1 = arguments, run from a fixture repository.
+usage_case() {
+  run_with "$SHELL_UNDER_TEST" "$RUNNER_UNDER_TEST" "$ur" "$@"
+  [ "$rc" -eq 2 ] && [ "$left" -eq 0 ]
+}
+c_usage() {
+  next_name; ur="$fx/usage.$seq"; new_repo "$ur"; add_block "$ur/w.md" u 'echo ok'; printf '# none\n' > "$ur/l.txt"
+  ln -s w.md "$ur/link.md"; mkdir -p "$ur-x"; printf '# none\n' > "$ur-x/l.txt"
+  mkdir -p "$fx/outside"; printf '# x\n' > "$fx/outside/w.md"
+  usage_case && usage_case --bogus w.md && usage_case link.md && usage_case "$fx/outside/w.md" &&
+    usage_case --limits "$ur-x/l.txt" w.md && usage_case --limits "../$(basename "$ur")-x/l.txt" w.md &&
+    usage_case w.md --limits
+}
+
+# 6.1 offline branch, on a copy of the real block with a curl stub that records its calls.
+c_offline() {
+  next_name; r="$fx/offline.$seq"; new_repo "$r"; mkdir -p "$r/references" "$fx/bin"
+  printf '%s\n' '- Docs: https://example.invalid/docs' > "$r/references/official-documentation.md"
+  printf '%s\n' '#!/bin/sh' 'echo "$*" >> "$V332_CALLS"' 'printf 200' > "$fx/bin/curl"; chmod +x "$fx/bin/curl"
+  awk -v f="$fence" '$0 == f "sh" {inb = 1; body = ""; next} inb && $0 == f {inb = 0; if (body ~ /URL check: offline run/) {printf "%s", body; exit}; next} inb {body = body $0 "\n"}' \
+    "$root/workflows/system-validation.md" > "$fx/b61.sh"
+  [ -s "$fx/b61.sh" ] || return 1
+  add_block "$r/w.md" "6.1 URL" "$(cat "$fx/b61.sh")"
+  git -C "$r" add -A && git -C "$r" -c user.name=v332 -c user.email=v332@example.invalid commit -qm w
+  V332_CALLS="$fx/calls.off"; export V332_CALLS; : > "$V332_CALLS"
+  saved_path=$PATH; PATH="$fx/bin:$PATH"; run_with "$SHELL_UNDER_TEST" "$RUNNER_UNDER_TEST" "$r" --offline w.md; PATH=$saved_path
+  has '^  NOT VERIFIED 6.1 URL check: offline run' && [ ! -s "$fx/calls.off" ] || return 1
+  # An inherited AIE_OFFLINE=1 (a nested run) must not make an online run offline.
+  V332_CALLS="$fx/calls.on"; export V332_CALLS; : > "$V332_CALLS"; AIE_OFFLINE=1; export AIE_OFFLINE
+  saved_path=$PATH; PATH="$fx/bin:$PATH"; run_with "$SHELL_UNDER_TEST" "$RUNNER_UNDER_TEST" "$r" w.md; PATH=$saved_path
+  unset AIE_OFFLINE
+  has '^PASS #1 ' && [ -s "$fx/calls.on" ]
+}
+
+# Interruption: INT to the runner's process group, as Ctrl-C sends it. The block's own trap must fire (V3.31 needs
+# it), the runner must exit 1, and nothing may remain. The test releases the block itself right after the signal, and
+# a 10-second guard per run turns a hang into a FAIL.
+c_interrupt() {
+  next_name; r="$fx/int.$seq"; new_repo "$r"; D="$fx/intd.$seq"; mkdir -p "$D"; mkfifo "$D/ready" "$D/hold"; export D
+  add_block "$r/w.md" interrupt 'echo $$ > "$D/blockpid"; trap '\''echo caught-int >> "$D/sig"; exit 0'\'' INT
+echo go > "$D/ready"; cat "$D/hold" >/dev/null'
+  git -C "$r" add w.md && git -C "$r" -c user.name=v332 -c user.email=v332@example.invalid commit -qm w
+  it="$D/tmp"; mkdir -p "$it"
+  case "$SHELL_UNDER_TEST" in zsh) set -- zsh --emulate sh ;; *) set -- "$SHELL_UNDER_TEST" ;; esac
+  (cd "$r" && TMPDIR="$it" exec perl -e '$SIG{INT} = $SIG{QUIT} = "DEFAULT"; setpgrp(0, 0); exec @ARGV' "$@" "$RUNNER_UNDER_TEST" w.md) >/dev/null 2>&1 &
+  rp=$!; echo "$rp" >> "$fx/pids"
+  perl -e 'sleep 10; for my $f (@ARGV) { open(my $h, ">", $f) and print $h "guard\n" }' "$D/ready" "$D/hold" 2>/dev/null &
+  g=$!; echo "$g" >> "$fx/pids"
+  read -r tok < "$D/ready"
+  kill -INT -"$rp" 2>/dev/null
+  ( printf x > "$D/hold" ) 2>/dev/null &
+  w=$!
+  wait "$rp"; irc=$?
+  kill "$w" "$g" 2>/dev/null; wait "$w" 2>/dev/null; wait "$g" 2>/dev/null
+  bp=$(cat "$D/blockpid" 2>/dev/null)
+  alive=no; [ -n "$bp" ] && kill -0 "$bp" 2>/dev/null && { alive=yes; kill "$bp" 2>/dev/null; }
+  ileft=$(ls -A "$it" | wc -l | tr -d ' ')
+  [ "$tok" = go ] && [ "$irc" -eq 1 ] && grep -q caught-int "$D/sig" 2>/dev/null && [ "$alive" = no ] && [ "$ileft" -eq 0 ]
+}
+
+# §6.3 prints a planted temporary path as a FAIL line (the path is built at run time, so this block holds none).
+portability_case() {
+  next_name; r="$fx/port.$seq"; mkdir -p "$r/references" "$r/workflows" "$r/skills" "$r/commands"
+  printf 'write to /%s/x.log\n' "tmp" > "$r/references/planted.md"
+  (cd "$r" && sh "$1") 2>&1 | grep -q '^FAIL portability: references/'
+}
+awk -v f="$fence" '$0 == f "sh" {inb = 1; body = ""; next} inb && $0 == f {inb = 0; if (body ~ /FAIL portability: /) {printf "%s", body; exit}; next} inb {body = body $0 "\n"}' \
+  "$root/workflows/system-validation.md" > "$fx/b63.sh"
+if ! portability_case "$fx/b63.sh"; then fail_case "§6.3 did not print the planted temporary path as a FAIL line"; fi
+sed 's/FAIL portability: /  /' "$fx/b63.sh" > "$fx/b63-mutant.sh"
+if cmp -s "$fx/b63.sh" "$fx/b63-mutant.sh"; then fail_case "the §6.3 prefix mutation did not apply"
+elif portability_case "$fx/b63-mutant.sh"; then fail_case "the §6.3 check without its FAIL prefix was not detected"; fi
+
+cases='c_pass c_fail c_indented c_nv c_prec_fail_nv c_prec_fail_127 c_nf_bash c_nf_dash c_nf_zsh c_nf_real c_nf_mid c_silent127 c_silent3 c_review c_limit_any c_limit_os c_limit_mode c_stale c_prec_limits c_limit_exit c_tmpdir c_limit_malformed c_zero_blocks c_snapshot c_usage c_offline c_interrupt'
+shells='sh'
+for s in dash bash zsh; do
+  if command -v "$s" >/dev/null 2>&1; then shells="$shells $s"; else echo "NOT VERIFIED V3.32: $s is not available, its cases were not run"; fi
+done
+RUNNER_UNDER_TEST=$runner
+for SHELL_UNDER_TEST in $shells; do
+  for c in $cases; do "$c" || fail_case "$c under $SHELL_UNDER_TEST: $(one_line "${out:-<no output>}") (exit ${rc:-?})"; done
+done
+
+# Mutants: each is a broken copy of the runner that the named case must report.
+SHELL_UNDER_TEST=sh
+detected=0; mutants=0
+while read -r name case program; do
+  [ -n "$name" ] || continue
+  mutants=$((mutants + 1))
+  sed "$program" "$runner" > "$fx/mutant.sh"
+  if cmp -s "$runner" "$fx/mutant.sh"; then fail_case "mutant $name: the mutation did not apply"; continue; fi
+  RUNNER_UNDER_TEST="$fx/mutant.sh"
+  if "$case"; then fail_case "mutant $name was not detected by $case"; else detected=$((detected + 1)); fi
+done <<'MUTANTS'
+fail-rule c_fail /if grep -q '^FAIL' "\$out"; then echo FAIL; return; fi/d
+not-found-rule c_nf_bash s/if grep -qE 'command not found\$|: not found\$|: command not found: ' "\$out"; then/if false; then/
+not-found-anchor c_nf_mid s/'command not found\$|: not found\$|: command not found: '/'not found'/
+not-verified-rule c_nv s/if grep -q '^NOT VERIFIED' "\$out"; then/if false; then/
+limit-exit c_limit_exit s/\[ "\$all" -eq 1 \] && \[ "\$2" -eq 0 \]/[ "$all" -eq 1 ]/
+exit-126-127 c_silent127 /126|127) echo 'NOT VERIFIED'; return ;;/d
+silent-exit c_silent3 s/\*) echo FAIL; return ;;/*) ;;/
+reordered c_prec_fail_nv s/if grep -q '^FAIL' "\$out"; then echo FAIL;/if grep -q '^FAIL' "$out" \&\& ! grep -q '^NOT VERIFIED' "$out"; then echo FAIL;/
+review-as-pass c_review s/echo REVIEW; else/echo PASS; else/
+review-fails c_review s/REVIEW) sed 's\/^\/  | \/' "\$run\/b\$n.out" ;;/REVIEW) bad=1 ;;/
+stale-rule c_stale s/^  stale_limits$/  :/
+os-mode-filter c_limit_os s/if ((o == os || o == "any") && (m == mode || m == "any")) print line/print line/
+mode-filter c_limit_mode s/(m == mode || m == "any")/1/
+snapshot c_snapshot s/if \[ "\$(repository_state | cksum)" != "\$before" \]; then/if false; then/
+ignored-content c_snapshot s/ls-files --others 2>/ls-files --others --exclude-standard 2>/
+dsstore-filter c_snapshot s/ | grep -v '\\.DS_Store\$'//g
+int-trap c_interrupt /trap 'chmod -R u+rwx "\$run" 2>\/dev\/null; rm -rf "\$run"; exit 1' INT TERM HUP/d
+background-block c_interrupt s/( cd "\$root" && sh "\$run\/b\$n.sh" ) > "\$run\/b\$n.out" 2>&1$/( cd "$root" \&\& sh "$run\/b$n.sh" ) > "$run\/b$n.out" 2>\&1 \& wait $!/
+stderr-dropped c_nf_real s/( cd "\$root" && sh "\$run\/b\$n.sh" ) > "\$run\/b\$n.out" 2>&1$/( cd "$root" \&\& sh "$run\/b$n.sh" ) > "$run\/b$n.out"/
+tmpdir-export c_tmpdir s/TMPDIR="\$run\/tmp"; export TMPDIR/:/
+symlink-check c_usage s/ || \[ -L "\$path" \]//
+prefix-check c_usage s#"\$2"/\*) return 0#"$2"*) return 0#
+mktemp-first c_usage s/^  parse_args "\$@"$/  mktemp -d "${TMPDIR:-\/tmp}\/early.XXXXXX" >\/dev\/null; parse_args "$@"/
+offline-export c_offline s/then AIE_OFFLINE=1; export AIE_OFFLINE; else/then :; else/
+offline-inherited c_offline s/else unset AIE_OFFLINE; fi/else :; fi/
+malformed-rule c_limit_malformed s/^  malformed_limits > "\$run\/malformed"; .*$/  :/
+entry-word c_limit_malformed s/\/^limit(\[ \\t\]|\$)\/ {/\/^limit\/ {/
+zero-blocks c_zero_blocks s/\[ "\$count" -gt 0 \] || { echo/true || { echo/
+config-line c_snapshot /cksum < "\$gd\/config"/d
+hooks-info c_snapshot /find "\$gd\/hooks" "\$gd\/info"/d
+link-mode c_snapshot s/\\( -type f -o -type l \\) -exec ls -ld {} \\; -exec cksum/-type f -exec cksum/
+worktree-line c_snapshot /git -C "\$root" worktree list --porcelain/d
+diff-line c_snapshot /^  git -C "\$root" diff 2>/d
+cached-line c_snapshot /^  git -C "\$root" diff --cached 2>/d
+reflog-line c_snapshot /git -C "\$root" reflog -n 3/d
+tab-entry c_limit_malformed s/\/^limit\[ \\t\]\/ {/\/^limit \/ {/
+refs-line c_snapshot /git -C "\$root" for-each-ref/d
+head-lines c_snapshot /git -C "\$root" rev-parse HEAD 2>/d;/symbolic-ref -q --short HEAD/d;/git -C "\$root" for-each-ref/d;/git -C "\$root" reflog -n 3/d
+MUTANTS
+
+[ "$mutants" -eq 38 ] || fail_case "the mutant table holds $mutants mutants, not 38"
+printf 'V3.32 probe: shells=%s mutants detected=%s of %s\n' "$shells" "$detected" "$mutants"
+[ "$failures" -eq 0 ] && echo "V3.32 PASS" || echo "V3.32 FAIL"
 [ "$failures" -eq 0 ]
 ```

@@ -141,8 +141,8 @@ a runtime-specific or framework-specific behavior.
 ### Solid
 
 - Official documentation: https://docs.solidjs.com/
-- Components basics: https://docs.solidjs.com/concepts/components/basics
-- SolidStart: https://docs.solidjs.com/solid-start
+- Components and JSX: https://docs.solidjs.com/concepts/components-and-jsx
+- SolidStart: https://start.solidjs.com/
 
 ## Backend
 
@@ -594,9 +594,10 @@ canonical applicability matrix in
   styles); the SFC format is inherently one component per file.
 - **Svelte — `.svelte` files**: https://svelte.dev/docs/svelte/svelte-files
   — components are written into `.svelte` files; the file is the component.
-- **Solid — Components basics**: https://docs.solidjs.com/concepts/components/basics
-  — named exports allow multiple components to be exported from a single
-  file; do **not** impose one component per file.
+- **Solid — Components and JSX**: https://docs.solidjs.com/concepts/components-and-jsx
+  — the official examples declare several components in one module
+  (`Compact`, `Detailed`, and `Preview`); do **not** impose one component per
+  file.
 - **Java — JLS §7.6**: https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.6
   — at most one public top-level class/interface that is referenced by
   other compilation units per compilation unit; putting each class or

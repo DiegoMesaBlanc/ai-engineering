@@ -68,7 +68,12 @@ directory for it.
 ### System validation versus project validation
 
 - `/system-check` audits the AI Engineering System, file structure,
-  Skills, workflows, references, and client configuration.
+  Skills, workflows, references, and client configuration. Its executable
+  checks run with the one command in the Run section of
+  `workflows/system-validation-runner.md`, which exits 0 only when every check
+  passes, is a declared limit, or is a `REVIEW` block that a person reads. Nothing runs it automatically: run it before a
+  commit that changes a workflow or a reference. The decision is
+  `docs/decisions/0008-executable-checks.md`.
 - `/validate` audits the current software project's changes using
   detected tooling, relevant tests, static checks, and build validation,
   and configures the mandatory formatter and linter when they are missing.
