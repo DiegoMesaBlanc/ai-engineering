@@ -151,9 +151,11 @@ directory for it.
 - `/commit` generates and validates commits from the current change set
   using project-native quality gates (format, lint, typecheck, tests,
   build, security, AI sanity review), creating atomic commits with
-  English messages only after the user reviewed the proposed change set and
-  approved it in the current conversation, including when the prompt itself
-  asks for the commit. It creates commits; it does not push or deploy.
+  English messages only when the user typed `/commit`, after the user
+  reviewed the proposed change set and approved it in the current
+  conversation, including when the prompt itself asks for the commit. Without
+  a `/commit` the user typed, the system delivers only the commit text and
+  the user commits manually. It never pushes or deploys.
 - Documentation-only repositories skip application gates; only Git hygiene
   and commit message rules apply.
 
@@ -315,7 +317,8 @@ directory for it.
   Claude, Codex, and Aider; no client has a hardcoded path.
 - Promotion to a Skill, workflow, `AGENTS.md`, or a reference is applied
   automatically in the ai-engineering working tree, validated by the system
-  audit, and never committed, pushed, or merged without the user's approval.
+  audit, and never committed, pushed, or merged by the agent: the user
+  commits it, manually or with a `/commit` the user typed after its approval.
   Maturity (L1 Guided to L5 Adaptive) is
   evidence-based and descriptive, never self-declared authority.
 

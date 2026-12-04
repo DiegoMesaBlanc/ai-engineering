@@ -4693,14 +4693,14 @@ fixture_deviation_check() {
 | `DB-006` | source files in the change set and the sweep | a source file captures a schema probe in a field or module constant (M-102) |
 | `CACHE-001` | source files in the change set and the sweep | a source file reads a cache and decides a charge, authorization, or revocation (M-101) |
 | `AUTH-002` | changed authorization, permission, role, or scope files | such a file is created or modified (M-86) |
-| `COMMIT-002` | commits in `base..HEAD` against the approved scope manifest | a commit proposal is prepared (M-87) |
+| `COMMIT-002` | commits in `base..HEAD` against the approved scope manifest | a commit proposal is prepared or a commit text is delivered (M-87) |
 | `SCOPE-001` | change set, tracked and untracked, against the approved manifest | any change set exists; a missing manifest is a `FAIL` (M-90, M-91) |
 | `SCOPE-002` | change set diff against the approved manifest | a source, configuration, or test file is modified |
 | `APPROVAL-001` | reports, decision records, checkpoints, and proposals in the change set, and every Markdown document of the sweep (M-92, M-111) | such a file claims a human approval (M-92) |
 | `EVIDENCE-001` | documents in the change set and the sweep | a document claims a time window, counts a set, or says a tool covers files without the tool's file resolution (M-109) |
 | `PRECOND-001` | documents in the change set and the sweep | a document declares an initial state or a precondition (M-108) |
 | `CI-001`, `NODE-001`, `DEP-RANGE-001` | the whole project, from the health probe | the health probe runs (M-112) |
-| `TEARDOWN-001` | the task checkpoint in the handoff directory | a commit proposal is prepared (M-93) |
+| `TEARDOWN-001` | the task checkpoint in the handoff directory | a commit proposal is prepared or a commit text is delivered (M-93) |
 | `INV-001` | reports or analyses that list an inventory | the change set contains such a report |
 | `STATE-001` | read-only gates | a read-only gate runs |
 | `A11Y-001`, `A11Y-002` | changed UI and platform files | accessibility applies |
@@ -4709,7 +4709,7 @@ fixture_deviation_check() {
 | `ARTIFACT-001` | documents in the change set and the sweep | a document cites an artifact path (M-97), a path that climbs out of the repository, a home or absolute path, or a directory (M-110) |
 | `BEHAVIOR-001` | modified test files against the base revision, and the approved manifest | a test file is modified (M-94) |
 | `PREFLIGHT-001` | the target repository, before alignment | a task begins alignment (M-95) |
-| `COMMIT-001` | each proposed commit group, from `workflows/commit.md` Phase 11 | a commit group is proposed |
+| `COMMIT-001` | each proposed commit group, from `workflows/commit.md` Phase 11 | a commit group is proposed or a commit text is delivered |
 | `BOUND-001` | changed source files that declare a bound, and the test files | a changed source declares a timeout, a busy or lock wait, a deadline, or a retry budget |
 | `COMMENT-001` | changed TypeScript or JavaScript files | a changed file contains a comment |
 | `COMMENT-001` (names) | changed source files; `comment_name_check` | a changed comment names a header such as `x-user-id` (M-129) |

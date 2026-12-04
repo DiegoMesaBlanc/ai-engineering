@@ -46,7 +46,9 @@ It applies in three situations:
 - **Read-only until consent.** The diagnosis writes nothing.
 - **No package** without `workflows/dependency-assessment.md` and human
   authorization.
-- **No commit, push, or publication** without explicit approval.
+- **No commit, push, or publication** by the agent: it delivers the commit
+  text, and a commit is created by the user or under a `/commit` the user
+  typed after its explicit approval.
 
 ## Modules
 

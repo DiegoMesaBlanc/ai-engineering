@@ -95,8 +95,9 @@ Apply the adjustment with the normal engineering flow, not with a shortcut:
   registry row, its regression row, and its check.
 - Do not create a parallel flow, command, or file that duplicates what
   already exists.
-- Do not commit without the explicit approval required by the commit
-  approval policy.
+- Do not commit: deliver the commit text; a commit is created by the user, or
+  under a `/commit` the user typed after the explicit approval required by
+  the commit approval policy.
 
 ## Phase 3 — Structural Audit
 

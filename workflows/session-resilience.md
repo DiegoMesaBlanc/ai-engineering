@@ -423,8 +423,9 @@ presented again and approved again. If the user declines or asks for changes,
 the next phase does not start; the plan is adjusted and the question asked
 again.
 
-The last phase has no transition to approve: its result is delivered, and the
-commit approval gate applies if a commit is proposed. A single-phase task
+The last phase has no transition to approve: its result is delivered with the
+commit text, and the commit approval gate applies only to the proposal of a
+`/commit` the user typed. A single-phase task
 therefore has a one-phase plan, its checklist, and no transition gate.
 
 A phase that ends with pending work is not a failure to report as done.

@@ -85,14 +85,23 @@ chore(ci): update test pipeline
 4. Verify relevant tests.
 5. Verify type checking when available.
 6. Verify linting when available.
-7. Stage only the intended files.
-8. Show the proposed commit groups, messages, and the change set (files,
+7. Show the proposed commit groups, messages, and the change set (files,
    line ranges, diff) so the adjustments can be reviewed.
+
+Without a `/commit` the user typed, stop here and deliver the commit text:
+each group with its files and its message in English. Do not stage and do not
+commit; the user creates the commit manually. An agent that invokes `/commit`
+on its own, a request in other words, or a "yes" reply is not that command.
+
+Only under a `/commit` the user typed:
+
+8. Stage only the intended files.
 9. Ask for explicit approval in the current conversation.
 10. Create the commit only after the user replies affirmatively to that
     question, having reviewed the proposal.
 
-No commit is ever created without that question and its affirmative answer.
+No commit is ever created without a `/commit` the user typed, that question,
+and its affirmative answer.
 Invoking `/commit`, a general request to implement a task, and an instruction
 to commit in the prompt, the task, or a command argument are not commit
 approval. If the user declines or requests changes, do not commit; adjust
@@ -109,8 +118,9 @@ see `workflows/commit.md` and the `/commit` command. That workflow:
   security audit, and a lightweight AI correctness review.
 - Groups changes into atomic commits with English Conventional Commit
   messages.
-- Creates commits only after all gates pass **and the user explicitly
-  approves the proposed commit groups and messages**.
+- Creates commits only under a `/commit` the user typed, after all gates
+  pass **and the user explicitly approves the proposed commit groups and
+  messages**; otherwise it delivers the commit text.
 - Never pushes or deploys.
 - Documentation-only repositories skip application gates.
 

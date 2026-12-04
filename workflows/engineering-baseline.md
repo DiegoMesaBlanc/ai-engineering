@@ -43,7 +43,7 @@ This workflow is **not**:
 | B-6 | **Conflict is reported, not resolved silently** | A module that conflicts with an existing convention stops and asks. |
 | B-7 | **Verified, not declared** | A module is `adopted` only when its verification passed. Artifacts without evidence are `partial`, with the gap named. |
 | B-8 | **No package without the gate** | Any new formatter, linter, test runner, or tooling dependency goes through `workflows/dependency-assessment.md` and human authorization. |
-| B-9 | **No remote write, no commit** | The workflow writes only inside the target project and never commits, pushes, publishes, or opens a PR without explicit approval. |
+| B-9 | **No remote write, no commit** | The workflow writes only inside the target project and never commits, pushes, publishes, or opens a PR: it delivers the commit text, and a commit is created by the user or under a `/commit` the user typed after its explicit approval. |
 
 ## The Single Question
 

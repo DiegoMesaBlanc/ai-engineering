@@ -511,12 +511,13 @@ Never claim successful execution without evidence.
 
 A completed change may end with:
 
-- commit proposal
-- commit only after the user reviewed the presented change set and approved
-  the proposed commit groups and messages in the current conversation (using
-  `workflows/commit.md` for project-native quality gates: format, lint,
-  typecheck, tests, build, security, AI sanity review; English messages; no
-  push/deploy)
+- commit text: each commit group with its files and its English message, for
+  the user to commit manually (prepared with `workflows/commit.md` and its
+  project-native quality gates: format, lint, typecheck, tests, build,
+  security, AI sanity review; no staging; no push/deploy)
+- a commit only under a `/commit` the user typed, after the user reviewed the
+  presented change set and approved the proposed commit groups and messages
+  in the current conversation
 - PR proposal
 - copy-ready review feedback
 - task branch verification
@@ -530,14 +531,16 @@ approves, merges, pushes, or modifies a PR, and it never updates a remote task;
 the user creates the PR. PR preparation and PR review remain separate
 workflows and separate subagents, as defined in the PR policy below.
 
-Write actions require explicit authorization. Invoking `/commit`, `/task`,
-or any other command authorizes preparing and validating a proposal, not
-creating commits. Never run `git commit` or `git commit --amend` without
-explicit approval of the proposed scope and message, given after the user
-reviewed the presented change set. A general request to implement a task is
+Write actions require explicit authorization. Invoking `/task` or any other
+command authorizes preparing and validating the commit text, not creating
+commits. Never run `git commit` or `git commit --amend` without a `/commit`
+the user typed and the explicit approval of the proposed scope and message,
+given after the user reviewed the presented change set. An agent-invoked
+`/commit`, a request in other words, or a "yes" reply is not that command. A general request to implement a task is
 not commit approval, and an instruction to commit in the prompt, the task, or
-a command argument is not commit approval either: the proposal and the
-question always come first.
+a command argument is not commit approval either: without a `/commit` the user
+typed it receives the commit text only, and under that command the proposal
+and its question come first.
 
 When a task touches CI/CD or delivery, follow
 `workflows/secure-delivery.md`. Its read-only assessment mode never
@@ -579,8 +582,9 @@ check (`workflows/output-compliance.md`) stays with the Orchestrator; the
 engineering review of a PR is delegated to `reviewer-pr`, and the independent
 whole-cycle audit to `external-auditor`. Any delegated result still carries its
 checklist and never removes a gate. Gaps in this repository are
-closed in its working tree, validated by `workflows/system-audit.md`, and never
-committed without the user's approval.
+closed in its working tree, validated by `workflows/system-audit.md`, and
+committed only by the user, manually or with a `/commit` the user typed after
+its approval; the agent delivers the commit text.
 
 Keep token and context spend proportional to the task as described in
 `workflows/session-resilience.md`; never trade correctness, safety, or

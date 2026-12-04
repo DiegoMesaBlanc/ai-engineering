@@ -54,8 +54,9 @@ its state and change nothing.
    `adopted` only after the newcomer test passes with zero questions.
 8. Keep the record truthful: `adopted` requires evidence; otherwise
    `partial` with the gap named.
-9. Never commit, push, publish, or open a pull request. Creating a commit
-   requires explicit approval in the current conversation.
+9. Never commit, push, publish, or open a pull request. Deliver the commit
+   text; a commit is created by the user, or under a `/commit` the user typed
+   after its explicit approval in the current conversation.
 10. Write only inside the target project. An evidence-only path is read-only.
 
 ## Modules

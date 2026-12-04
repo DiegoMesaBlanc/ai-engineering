@@ -10,12 +10,19 @@ reviewing the presented change set**. This workflow is the canonical procedure
 for local commit generation; `commands/commit.md` is the OpenCode adapter that
 delegates here.
 
-Invoking `/commit` authorizes preparing and validating the proposal, not
-creating commits. There is no implicit or standing commit authorization.
+**Only a `/commit` the user typed reaches commit creation** (Commit Approval
+Policy in `AGENTS.md`). Every other path — the end of a task, an agent that
+invokes `/commit` on its own, a request in other words, or a "yes" reply — runs
+this workflow as **commit text delivery** (see "Commit Text Delivery" below):
+Phases 1 to 12 and the Phase 13 proposal, then the commit text is delivered and
+the user creates the commit manually. A `/commit` the user typed authorizes
+preparing and validating the proposal, not creating commits. There is no
+implicit or standing commit authorization.
 
 The request that started the work is not commit approval either. A prompt,
 task, ticket, or argument that says "commit", "haz el commit", or anything
-equivalent still receives the proposal and the approval question first,
+equivalent receives only the commit text, with no approval question. Under a
+`/commit` the user typed, the proposal and its approval question come first,
 because approval cannot exist before the change set the user has to review.
 
 This workflow is **not** a code architecture audit; it validates project
@@ -189,7 +196,9 @@ If no security tooling is configured: report `NOT_CONFIGURED` and continue.
 
 ## Phase 10 — AI Sanity Review
 
-Run a lightweight review of the staged diff:
+Run a lightweight review of the scoped diff of Phase 1 (`git diff HEAD` plus
+the untracked files in scope; under a `/commit` the user typed, the staged
+diff):
 
 - Check for obvious correctness issues: broken imports, undefined
   references, missing error handling, hardcoded secrets not caught by
@@ -217,7 +226,9 @@ Group the scoped changes into atomic commits:
   preserved and reported to the user, never discarded.
 - Do not create commits merely because a file changed.
 - Prefer small, atomic commits.
-- Stage only the intended files/hunks for each commit.
+- Stage only the intended files/hunks for each commit, and only under a
+  `/commit` the user typed; for commit text delivery, name the files and hunks
+  of each group instead of staging them.
 - Check the closure of every group with `commit_group_closure_check` (COMMIT-001 in
   `workflows/output-compliance.md`), passing the files of that group. Every relative
   import and every decision-record citation of a group must resolve inside the group
@@ -284,11 +295,15 @@ Then ask explicitly:
 
 Rules:
 
-- Invoking `/commit` is authorization to prepare this proposal, not to
-  create commits.
+- This question is asked only under a `/commit` the user typed; without it,
+  the proposal is delivered as the commit text and no question is asked.
+- A `/commit` the user typed is authorization to prepare this proposal, not
+  to create commits.
 - A prompt, task, ticket, argument, or earlier message that orders the commit
   ("commit", "haz el commit", "commit and push", or equivalent) is **not
-  commit approval**. Do not create anything: present the proposal and ask.
+  commit approval**. Do not create anything: without a `/commit` the user
+  typed, deliver the commit text; only under it, present the proposal and
+  ask.
 - Approval only counts when it answers this question in the current
   conversation, after the proposal was presented. An approval expressed
   before the proposal exists is not approval: treat it as absent and ask
@@ -321,8 +336,8 @@ Rules:
 
 ## Phase 14 — Create Approved Commits
 
-Only after the affirmative answer to the Phase 13 question, for each approved
-group:
+Only under a `/commit` the user typed, and only after the affirmative answer
+to the Phase 13 question, for each approved group:
 
 1. Stage exactly the approved files/hunks.
 2. Verify no secrets in the staged diff.
@@ -349,6 +364,23 @@ Produce a summary:
 - Warnings from AI sanity review.
 - Checks skipped and why.
 - Next steps if blocked or not approved.
+
+## Commit Text Delivery (no `/commit` the user typed)
+
+When the user did not type `/commit`, the workflow delivers the commit text:
+
+- Execute Phases 1 to 12 and present the Phase 13 proposal without its approval
+  question. Every check that blocks a proposal (`COMMIT-001`, `COMMIT-002`,
+  `TEARDOWN-001`, the learning-cycle record of M-122) blocks the commit text.
+- Do not stage or commit: Phase 11 names the files and hunks of each group
+  instead of staging them. The only working-tree change allowed is the one
+  `AGENTS.md` requires: a formatter or linter rewrite of a file the manifest
+  does not name is reverted for that file, and the revert is reported.
+- Deliver the commit text: each commit group with its files and its message in
+  English, ready for the user to commit manually.
+- An agent that invokes `/commit` on its own, a request in other words
+  ("commit", "haz el commit"), or a "yes" reply is not a `/commit` the user
+  typed, and it receives the commit text only.
 
 ## Read-only Policy (for dry-run)
 

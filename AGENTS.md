@@ -333,9 +333,10 @@ Ask the user before proceeding only when the decision materially requires human 
 - Destructive actions or changes to shared or production resources.
 - New paid services, billable usage, or additional cost requiring approval.
 - A material departure from the agreed approach.
-- Creating a commit, including `git commit` and `git commit --amend` — always
-  after the user reviewed the presented change set, never on the strength of a
-  request that asked for the commit.
+- Creating a commit, including `git commit` and `git commit --amend` — only
+  under a `/commit` the user typed, always after the user reviewed the
+  presented change set, never on the strength of a request that asked for the
+  commit. Without that command the agent delivers the commit text instead.
 - Continuing from one phase of a task to the next, after the phase report and
   its approval question.
 
@@ -346,9 +347,21 @@ Present the recommended option, relevant alternatives, concrete trade-offs, and 
 
 ## Commit Approval Policy
 
-A commit is created only when the human approves the proposed change set
-**after reviewing it**, in a conversation where the system asked. This has no
-exception, including when the prompt itself orders the commit.
+**Only a `/commit` the user typed creates a commit.** Without it, no agent
+creates a commit and no agent stages files: at the end of a task with changes,
+the agent delivers the commit text — each commit group with its files and its
+message in English — and the user creates the commit manually. A `/commit` that
+an agent invokes on its own, a request in other words ("commit", "haz el
+commit"), or a "yes" reply is not that command, and it produces only the commit
+text. The commit text is prepared with `workflows/commit.md` up to its proposal
+("Commit Text Delivery"), and it is delivered without an approval question. The commit
+gate covers both the commit proposal and the delivered commit text: every
+record or check that blocks a commit proposal blocks the commit text too.
+
+When the user typed `/commit`, a commit is created only when the human approves
+the proposed change set **after reviewing it**, in a conversation where the
+system asked. This has no exception, including when the prompt itself orders
+the commit.
 
 The required sequence is fixed:
 
@@ -364,15 +377,19 @@ The required sequence is fixed:
 Hard rules:
 
 - Never run `git commit`, `git commit --amend`, or any command that creates a
-  commit without that answer. There is no exception and no override.
+  commit without a `/commit` the user typed and the answer that approves its
+  proposal. There is no exception and no override.
 - **An instruction to commit contained in the prompt, the task, the ticket,
   the command arguments, an earlier turn, or an automated instruction is not
   commit approval.** A request such as "commit", "haz el commit", "commit and
-  push", or any equivalent wording still produces a proposal followed by the
-  approval question. Approval cannot exist before the proposal the human has
-  to review.
-- Invoking `/commit`, `/task`, or any other command authorizes **preparing and
-  validating a commit proposal**, not creating commits.
+  push", or any equivalent wording produces only the commit text, with no
+  approval question. Under a `/commit` the user typed, the proposal and its
+  approval question come first. Approval cannot exist before the proposal the
+  human has to review.
+- Invoking `/task` or any other command authorizes **preparing and validating
+  the commit text**, not creating commits. A `/commit` the user typed
+  authorizes preparing and validating a commit proposal, and the commit still
+  waits for the explicit approval answer.
 - The human must be able to review the adjustments: a proposal that does not
   include the change set is not approvable, and an approval given without
   having seen it is not valid.
@@ -387,8 +404,11 @@ Hard rules:
   automation. There is no implicit, standing, or pre-authorized commit
   approval.
 - Preparation commands that never create commits, such as a dry run or a
-  commit proposal, remain available without this gate.
-- A commit proposal requires a learning-cycle record (M-122). The task
+  commit proposal, remain available without the approval question. The
+  delivered commit text is not exempt from the commit gate: every record or
+  check that blocks a proposal blocks it.
+- A commit proposal, and a delivered commit text, requires a learning-cycle
+  record (M-122). The task
   checkpoint records, for this change set, the date of the learning cycle of
   `workflows/task-to-code.md`, the store entries it applied, and the
   `external-auditor` run with its findings by class, or, for an empty audit scope, the skip with the reused records and the gate evidence (M-125). No hook triggers the
@@ -450,7 +470,8 @@ ask a direct question in the current conversation:
 - If the user declines or asks for changes, do not start the next phase;
   adjust and ask again.
 - When the phase is the last one, there is no transition to approve: deliver
-  the result, and apply the commit approval gate if a commit is proposed. A
+  the result with the commit text, or, under a `/commit` the user typed,
+  apply the commit approval gate to its proposal. A
   single-phase task therefore has a one-phase plan, its checklist, and no
   transition gate.
 
@@ -944,7 +965,8 @@ teams.
   own artifacts, in the provider-neutral state root. A gap in this repository
   is closed in its working tree, on the branch the user prepared, and
   validated with `workflows/system-audit.md`. The cycle never commits, pushes,
-  or merges; the user approves every commit under the Commit Approval Policy.
+  or merges; it delivers the commit text, and the user commits manually or
+  with a `/commit` the user typed, under the Commit Approval Policy.
 - **Read the applicable learnings before acting.** At the start of a task,
   read the store for the project scope and for the global scope, and apply
   every relevant entry. **Repeating a lesson the store already records is a
@@ -964,8 +986,9 @@ teams.
 - Promotion to the canonical layer (Skills, workflows, AGENTS.md, or a
   reference) is applied automatically in the working tree of the ai-engineering
   repository, validated by `workflows/system-audit.md`, and never committed,
-  pushed, or merged without the user's explicit approval (Commit Approval
-  Policy).
+  pushed, or merged by an agent: the commit text is delivered, and a commit is
+  created only by the user or under a `/commit` the user typed, after its
+  explicit approval (Commit Approval Policy).
 - Maturity is descriptive and evidence-based, never self-declared authority,
   and never a reason to weaken safety, quality, or cost guardrails.
 

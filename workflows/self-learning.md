@@ -251,8 +251,10 @@ Promotion means changing the canonical knowledge layer — a Skill, a workflow,
 automatically with these limits:
 
 - the change lands only in the working tree of the ai-engineering repository,
-  on the branch the user prepared; it is never committed, pushed, or merged
-  without explicit approval under the Commit Approval Policy
+  on the branch the user prepared; the agent never commits, pushes, or merges
+  it: it delivers the commit text, and a commit is created by the user or
+  under a `/commit` the user typed after its explicit approval (Commit
+  Approval Policy)
 - present the change, the lesson it encodes, and the evidence in the report
 - validate it with `workflows/system-audit.md` before it is reported
 - follow the normal branch, dependency, architecture, and validation
@@ -326,7 +328,8 @@ treat a higher level as permission to skip a check.
 - Never store secrets, credentials, or personal data.
 - Never overwrite or delete unrelated entries or another scope's store.
 - The canonical repository is edited only by a gap closure of Phase 4: in its
-  working tree, validated, and never committed without approval.
+  working tree, validated, and committed only by the user, manually or with a
+  `/commit` the user typed after its approval.
 - Never weaken safety, quality, or cost guardrails in the name of learning.
 - Never present a hypothesis, or an unverified result, as established
   knowledge.

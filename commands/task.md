@@ -169,9 +169,11 @@ Key required behaviors within that workflow:
 - write arrow functions and keep every interface, type, enum, and contract
   in a dedicated file in the folder of the layer or module that owns it,
   following `skills/implementation-recipes/SKILL.md`
-- present the Git diff and the commit proposal, and ask for explicit approval
-  before creating any commit; the task request, including a prompt that tells
-  the agent to commit, is not commit approval
+- present the Git diff and deliver the commit text (groups, files, English
+  message) for the user to commit manually; a commit is created only under a
+  `/commit` the user typed, after its proposal and explicit approval; the task
+  request, including a prompt that tells the agent to commit, is not commit
+  approval
 - show the phase plan for every task, including a one-phase plan, and treat
   each phase boundary as the phase gate: ask before starting the next phase
   and never treat the task request or an earlier instruction to continue as

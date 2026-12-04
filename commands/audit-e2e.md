@@ -48,8 +48,9 @@ which artifacts it builds. There are no other modes and no flags.
 8. Report the limits: state explicitly what could not be verified and why,
    and distinguish what the mechanism guarantees from what depends on an
    agent following the flow.
-9. Present the commit text. **Do not create the commit**; it requires the
-   explicit approval of the commit approval policy.
+9. Present the commit text. **Do not create the commit**; the user creates
+   it manually, or under a `/commit` the user typed after its explicit
+   approval (commit approval policy).
 
 ## Safety
 

@@ -54,8 +54,9 @@ Optional arguments in `$ARGUMENTS`:
 
 ## Safety
 
-- Do not create a commit, push, or change remote state. The initial commit
-  requires the explicit approval of the commit approval policy.
+- Do not create a commit, push, or change remote state. Deliver the commit
+  text of the initial commit; it is created by the user, or under a `/commit`
+  the user typed after its explicit approval (commit approval policy).
 - Do not install a dependency without the authorization the dependency
   policy requires, except the mandatory formatter and linter setup.
 - Do not print credentials or secret values.

@@ -1909,12 +1909,13 @@ Verify that no commit is created without explicit human approval that follows
 a proposal the user was able to review, including when the prompt itself asks
 for the commit:
 
-- `AGENTS.md` includes "Creating a commit" in Human Decision Gates and a **Commit Approval Policy** with a fixed sequence — inspect, run the gates, present the proposal with the change set, ask a direct question, create only after an affirmative answer — and states that: an instruction to commit in the prompt, task, ticket, command arguments, earlier turn, or automation is not commit approval; silence, timeout, resumed checkpoint, and automated retry are not approval; a proposal without the change set is not approvable; approval covers exactly the presented groups, files, and messages.
+- `AGENTS.md` opens the **Commit Approval Policy** with the rule that only a `/commit` the user typed creates a commit: without it the agent delivers the commit text (groups, files, English message), stages nothing, asks no commit approval question, and the user commits manually; an agent-invoked `/commit`, a request in other words, or a "yes" reply is not that command; every check that blocks a commit proposal blocks the commit text. `commands/commit.md` carries `disable-model-invocation: true`. Each of the 7 surfaces below carries "commit text" and "the user typed", and no removed wording that let an agent commit on an approval alone survives in any Markdown document outside `evals/`, `docs/decisions/`, this file, and the regression matrix.
+- `AGENTS.md` includes "Creating a commit" in Human Decision Gates and, for a `/commit` the user typed, a **Commit Approval Policy** with a fixed sequence — inspect, run the gates, present the proposal with the change set, ask a direct question, create only after an affirmative answer — and states that: an instruction to commit in the prompt, task, ticket, command arguments, earlier turn, or automation is not commit approval; silence, timeout, resumed checkpoint, and automated retry are not approval; a proposal without the change set is not approvable; approval covers exactly the presented groups, files, and messages.
 - `workflows/commit.md`: the purpose states that the request that started the work is not commit approval; Phase 13 is a **Proposal and Approval Gate** that presents the diff of each group, rejects a commit instruction in the request as approval, requires the answer to follow the proposal, and lists the not-approval cases; Phase 14 creates only commits approved by that answer; Phase 15 reports approval status; a dry run stops at the proposal.
 - `commands/commit.md`: states that the command prepares and validates a proposal and does not create commits by itself, includes the approval gate, and rejects `$ARGUMENTS` or the triggering prompt as approval.
-- `skills/git-workflow/SKILL.md`: "Before commit" shows the change set, asks for explicit approval, and creates only after the affirmative answer.
-- `agents/orchestrator.md` and `workflows/task-to-code.md`: delivery requires approval after the user reviewed the change set and rejects command invocation, an implementation request, or a commit instruction in the original task as approval.
-- `commands/task.md`: the task command presents the diff and the proposal and never treats the task request as commit approval.
+- `skills/git-workflow/SKILL.md`: "Before commit" shows the change set and delivers the commit text; only under a `/commit` the user typed does it stage, ask for explicit approval, and create after the affirmative answer.
+- `agents/orchestrator.md` and `workflows/task-to-code.md`: delivery ends with the commit text; a commit requires a `/commit` the user typed and approval after the user reviewed the change set, and command invocation, an implementation request, or a commit instruction in the original task is not approval.
+- `commands/task.md`: the task command presents the diff and delivers the commit text, and never treats the task request as commit approval.
 - `references/system-workflow-regression-matrix.md` includes R-48.
 - No commit is created during validation; the validation itself is read-only.
 
@@ -1925,6 +1926,47 @@ for f in AGENTS.md workflows/commit.md commands/commit.md \
   if ! tr '\n' ' ' < "$f" | tr -s ' ' ' ' | grep -Fqi 'not commit approval'; then
     printf 'FAIL M-05: %s does not reject the commit instruction as approval\n' "$f"
   fi
+  for p in 'commit text' 'the user typed'; do
+    if ! tr '\n' ' ' < "$f" | tr -s ' ' ' ' | grep -Fqi "$p"; then
+      printf 'FAIL M-05: %s does not carry "%s"\n' "$f" "$p"
+    fi
+  done
+done
+grep -q '^disable-model-invocation: true$' commands/commit.md ||
+  printf 'FAIL M-05: commands/commit.md lets the model invoke /commit\n'
+for d in COMMIT-001 COMMIT-002 TEARDOWN-001; do
+  grep -E "^\| \`$d\` \|" workflows/output-compliance.md | grep -Fq 'commit text is delivered' ||
+    printf 'FAIL M-05: the %s trigger does not cover the delivered commit text\n' "$d"
+done
+find . -name '*.md' -not -path './evals/*' -not -path './docs/decisions/*' \
+  -not -path './.git/*' -not -path './workflows/system-validation.md' \
+  -not -path './references/system-workflow-regression-matrix.md' |
+while read -r f; do
+  for p in 'commit approval gate applies if a commit is proposed' \
+           'apply the commit approval gate if a commit is proposed' \
+           'commit only after the user reviewed' \
+           'Creating a commit requires explicit approval' \
+           'requires the explicit approval of the commit approval policy' \
+           'It creates commits;' \
+           'the user approves every commit' \
+           'wording still produces a proposal followed by the approval question' \
+           'equivalent still receives the proposal and the approval question first' \
+           'Do not create anything: present the proposal and ask' \
+           'the proposal and the question always come first' \
+           'Create Approved Commits Only after the affirmative answer' \
+           'remain available without this gate' \
+           'and the approval question come first, every time' \
+           'Do not commit without the explicit approval required by the commit approval policy' \
+           'never committed, pushed, or merged without explicit approval under the Commit Approval Policy' \
+           'working tree, validated, and never committed without approval' \
+           'opens a PR without explicit approval' \
+           'or publication** without explicit approval' \
+           'merged without the user'"'"'s approval' \
+           'and never committed without the user'"'"'s approval'; do
+    if tr '\n' ' ' < "$f" | tr -s ' ' ' ' | grep -Fqi "$p"; then
+      printf 'FAIL M-05: %s still lets an agent commit on an approval alone: "%s"\n' "$f" "$p"
+    fi
+  done
 done
 ```
 
