@@ -6262,6 +6262,17 @@ trap 'rm -rf "$fx"' EXIT
     || { echo "FAIL V2.83: DEC-002 did not report the stale citation in prose: $c1"; exit 1; }
   c2="$(decision_citation_check . docs/decisions/d2.md)"
   [ -z "$c2" ] || { echo "FAIL V2.83: DEC-002 reports the twin that cites the line: $c2"; exit 1; }
+  # DEC-002, a cited path with an at sign (the manifest naming of this repository, name@version.md):
+  # the defect cites a line 6 away and is reported with the whole path; the twin cites the line.
+  mkdir -p manifests
+  printf '%s\n' '| a | 1 |' '| b | 2 |' '| tdd | 3 |' '| c | 4 |' '| d | 5 |' '| e | 6 |' '| f | 7 |' '| g | 8 |' '| h | 9 |' > manifests/rules@1.md
+  printf '%s\n' 'The `tdd` row routes the trigger (manifests/rules@1.md:9).' > docs/decisions/d3.md
+  printf '%s\n' 'The `tdd` row routes the trigger (manifests/rules@1.md:3).' > docs/decisions/d4.md
+  c3="$(decision_citation_check . docs/decisions/d3.md)"
+  printf '%s\n' "$c3" | grep -qF 'FAIL DEC-002: docs/decisions/d3.md:1: manifests/rules@1.md:9 does not show tdd within 5 lines' \
+    || { echo "FAIL V2.83: DEC-002 did not report the stale citation of a path with an at sign: $c3"; exit 1; }
+  c4="$(decision_citation_check . docs/decisions/d4.md)"
+  [ -z "$c4" ] || { echo "FAIL V2.83: DEC-002 reports the twin that cites a path with an at sign: $c4"; exit 1; }
 
   # DB-004, defect: a WHERE equality on user_id with no index led by it; the twin adds the index;
   # a JOIN statement is NOT VERIFIED rather than passed.

@@ -3784,7 +3784,8 @@ exist, the line must be inside it, and the identifier that the line names first 
 backticks must appear within five lines of the cited line. A citation that points to
 a different line of the same file is a `FAIL` with both the cited line and the line
 where the identifier is found. A line that names no identifier is `NOT VERIFIED`,
-because its citation cannot be checked.
+because its citation cannot be checked. A cited path may hold an at sign, as the
+versioned manifests of this repository do (`<name>@<version>.md`).
 
 **Scope.** Every line of a decision record or a contract document that carries a
 `file:line` citation is checked, in a table row, a list item, or prose. A citation
@@ -3798,10 +3799,10 @@ decision_citation_check() {
   for f in "$@"; do
     case "$f" in *.md) ;; *) continue ;; esac
     [ -f "$root/$f" ] || continue
-    grep -nE '[A-Za-z0-9_./-]+\.[A-Za-z0-9]+:[0-9]+' "$root/$f" 2>/dev/null | while IFS= read -r hit; do
+    grep -nE '[A-Za-z0-9_./@-]+\.[A-Za-z0-9]+:[0-9]+' "$root/$f" 2>/dev/null | while IFS= read -r hit; do
       rowno="${hit%%:*}"; row="${hit#*:}"
       sym="$(printf '%s\n' "$row" | grep -oE '`[A-Za-z_][A-Za-z0-9_]*`' | head -n 1 | tr -d '`')"
-      printf '%s\n' "$row" | grep -oE '[A-Za-z0-9_./-]+\.[A-Za-z0-9]+:[0-9]+' | while IFS= read -r cite; do
+      printf '%s\n' "$row" | grep -oE '[A-Za-z0-9_./@-]+\.[A-Za-z0-9]+:[0-9]+' | while IFS= read -r cite; do
         cited_file="${cite%:*}"; line="${cite##*:}"
         [ -f "$root/$cited_file" ] || { echo "FAIL DEC-002: $f:$rowno: cited file $cited_file does not exist (M-78)"; continue; }
         total="$(wc -l < "$root/$cited_file" | tr -d ' ')"
