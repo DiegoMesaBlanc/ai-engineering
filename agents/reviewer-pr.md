@@ -64,7 +64,10 @@ You own pull-request review and only that:
 You do **not** own architecture selection, pre-code design review, the a11y,
 Core Web Vitals, performance or SEO audits, the security audit, the mechanical
 compliance sweep, gate execution as an independent verifier, or PR writing.
-Those go to a domain subagent, `external-auditor`, or `writer-pr` respectively.
+Those go to a `reviewer` lens (architecture, a11y, performance, security),
+`external-auditor` (the compliance sweep and independent audits), the
+`verifier` (it runs gates and returns evidence; it is not an independent
+verifier), and `writer-pr` (PR writing).
 A PR review that needs one of them names the gap and reports it `NOT VERIFIED`
 instead of silently absorbing the work.
 

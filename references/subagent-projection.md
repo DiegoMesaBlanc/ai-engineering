@@ -10,7 +10,7 @@ reviewing, or validating a projection.
 This is provider-neutral. It does not assume a client exposes a given tool or
 surface; where a capability is absent, the projection reports it and the check
 is `NOT VERIFIED` with the capability named
-(`references/portability.md:134-136`).
+(`references/portability.md:137-139`).
 
 ## Model
 
@@ -24,11 +24,33 @@ The composition root is `agents/orchestrator.md`. It alone binds the client
 tools and selects the concrete adapters, and it selects and dispatches the
 subagents. A subagent never dispatches another subagent unless its contract
 explicitly lists the `delegate` capability. `coder` is a primary implementation
-surface, not a subagent and not a second composition root: it may dispatch the
-read-only domain subagents and `explore`, and it writes only inside the target
-project. It is outside the v1 subagent contract, so the `delegate` field does
+surface, not a subagent and not a second composition root: as a dispatching
+surface it may dispatch the same subagents the orchestrator does, including the
+writer and runner classes, it returns the results to its caller and writes no
+status file, and it writes only inside the target project. It is outside the v1 subagent contract, so the `delegate` field does
 not apply to it; the client's agent-dispatch tool is its mechanism. It does not
 bind client tools or select concrete adapters.
+
+## Catalog
+
+The catalog has four main agents and seven subagents. "Main" is a catalog
+label: OpenCode runs `orchestrator`, `coder` and `external-auditor` as primary
+agents and `explore` as a subagent, and Claude Code has no primary or subagent
+flag.
+
+| id | role | class | projected to |
+|---|---|---|---|
+| `orchestrator` | main | legacy | Claude Code, OpenCode |
+| `coder` | main | legacy | Claude Code, OpenCode |
+| `explore` | main | `reader` | Claude Code, OpenCode, Codex |
+| `external-auditor` | main | legacy | Claude Code, OpenCode |
+| `planner` | subagent | `reader` | Claude Code, OpenCode, Codex |
+| `architect` | subagent | `reader` | Claude Code, OpenCode, Codex |
+| `reviewer` | subagent | `reader` | Claude Code, OpenCode, Codex |
+| `reviewer-pr` | subagent | `reader` | Claude Code, OpenCode, Codex |
+| `implementer` | subagent | `writer` | Claude Code |
+| `verifier` | subagent | `runner` | Claude Code |
+| `writer-pr` | subagent | `state-writer` | Claude Code, OpenCode |
 
 ## Canonical tool map
 
@@ -42,27 +64,49 @@ silently replaced with a different tool.
 | `read` | Read a file at a path | Native read tool of the client |
 | `grep` | Search file contents | Native search tool |
 | `glob` | Match file paths | Native glob tool |
-| `shell` | Run a bounded shell command | Native shell tool, with an explicit timeout |
+| `shell` | Run a bounded shell command | Native shell tool. Claude's Bash tool takes a per-call timeout parameter, which the runner prompt requires on every command (at most 600 seconds); the contract keeps `timeout.source: unavailable` |
 | `webfetch` | Read a public URL | Native fetch tool |
 | `websearch` | Search the public web | Native web-search tool |
-| `skill` | Load a skill's content on demand | Native skill tool; `explore` uses it to load the skills a domain needs |
-| `edit` | Modify an existing file | Native edit tool (writable agents only) |
-| `write` | Create a file | Native write tool (writable agents only) |
+| `skill` | Load a skill's content on demand | Native skill tool; `explore` uses it to name the skills a team subagent needs as its lens |
+| `edit` | Modify an existing file | Native edit tool (class `writer` only) |
+| `write` | Create a file | Native write tool (classes `writer` and `state-writer` only) |
 | `todowrite` | Maintain the native task panel | Native task tool, no lifecycle labels |
 | `delegate` | Dispatch a further subagent | Native subagent tool; the composition root or a primary implementation surface only |
 
-A domain subagent (`frontend`, `backend`, `data`, `devops`, `mobile`,
-`security`) lists only `read`, `grep`, `glob`, and, when needed, `webfetch` and
-`websearch`. `explore` additionally lists `skill`, because its role is to load
-the skills a domain needs. A domain never lists `edit`, `write`, or `delegate`:
-every domain is read-only and returns findings and evidence for the orchestrator
-to apply. No
-subagent writes to the target repository. `writer-pr` is the sole writable
-subagent: it lists `read` and `write` and writes only generated PR content to a
-per-run directory under the neutral state root. `reviewer-pr` is read-only and
-never writes PR content. `coder` is a primary implementation surface, not a
-subagent: it writes application code inside the target project and is outside
-this reader-only rule. `explore` is a read-only subagent.
+The tools of a subagent follow its class (`schemas/subagent-contract.md`):
+
+| Class | Agents | Tools | Reaches |
+|---|---|---|---|
+| `reader` | `explore`, `planner`, `architect`, `reviewer`, `reviewer-pr` | `read`, `grep`, `glob`; `reviewer` also `webfetch` and `websearch`; `explore` also `webfetch`, `websearch` and `skill` | Claude, OpenCode, Codex |
+| `writer` | `implementer` | `read`, `grep`, `glob`, `edit`, `write`; no shell | Claude Code only |
+| `runner` | `verifier` | `read`, `grep`, `glob`, `shell`; no `edit` or `write` | Claude Code only |
+| `state-writer` | `writer-pr` | `read`, `write`; writes only generated PR content to a per-run directory under the neutral state root | Claude Code and OpenCode |
+
+No agent lists `delegate`: only a dispatching surface (the orchestrator, or
+`coder` as a primary session) fans out. `writer` and `runner` write the target
+project only through a declared edit surface or an authorized command list, both
+prompt-level rules. Where the client does not carry them (OpenCode, Codex) the
+dispatching surface writes and runs the gates inline. `coder` is a primary
+implementation surface, not a subagent: it writes application code inside the
+target project and is outside the class rules.
+
+A projection never carries a grant the canonical definition does not list. The
+OpenCode `webfetch` and `websearch` allows are emitted only for an agent whose
+canonical tools list them, and the OpenCode `edit` on the state root is the form
+in which that client authorizes the `write` of `writer-pr`; `writer-pr` gets no
+`shell` there.
+
+**Enforcement probe (Claude Code 2.1.340, `claude -p`, 2026-12-09).** A
+path-scoped `disallowedTools` entry (`Write(<path>)`, `Edit(<path>)`,
+`Bash(<pattern>)`) in an agent definition removed the whole tool from the
+subagent, and a `PreToolUse` hook declared in an agent definition did not run;
+only a hook in the user settings blocked a path. The projection therefore emits
+no per-path or per-command deny list: the separation of tools by class, the
+prompt rules, the dispatching surface's snapshot around each wave
+(`references/team-execution-protocol.md`, "Post-wave check") and the client's own
+permission prompts are the guards, and mechanical per-path enforcement is
+`NOT VERIFIED`. A user may add a settings-level hook; the bootstrap never writes
+the user settings. This is a one-off probe, not a versioned test.
 
 ## Security invariants (every projection)
 
@@ -70,15 +114,17 @@ These come from the contract's `invariants` object and are non-negotiable in
 every client:
 
 - `readOnly`: a reader subagent performs no repository writes. Its projection
-  grants no write tool.
+  grants no write tool. A `writer` or `runner` is `readOnly: false` and
+  `scope: target-project`; a `state-writer` is `scope: evidence-only`.
 - `scope`: `evidence-only` means the subagent reads evidence paths but never
   modifies them; the target project is the only writable scope and only for a
   writable agent acting inside it.
 - `noCommit`: no subagent creates a commit. Commit approval is a human gate in
   the caller session.
 - `noHomeWrite`: no subagent writes to the home or client-configuration
-  directories, except `writer-pr` writing generated PR content to the neutral
-  state root. Only the orchestrator writes the runtime status file, and only
+  directories, except the `state-writer` class (`writer-pr`) writing generated PR
+  content to the neutral state root. Only the orchestrator writes the runtime
+  status file, and only
   after the human gate in Phase D authorizes the client configuration paths.
 - `timeout`: a declared bound counts only when the client tool enforces it. If
   the tool exposes no enforced timeout, the projection records `unavailable`
@@ -135,14 +181,22 @@ The canonical `agents/<id>.md` is the source of truth and validates against
 `schemas/subagent-contract.md`. Its `mode` field means delegation
 mode (`underneath` / `parallel`), not the client's agent-type flag; the
 projection records that value in a note and the canonical file still wins on
-conflict. OpenCode projections emit `mode: subagent` for every canonical agent:
-on OpenCode only `Plan`, `Build`, `orchestrator`, `coder` and
-`external-auditor` are agents, and every other definition is a subagent visible
+conflict. Each client gets the set it can run: Claude carries every canonical
+agent (11 with the legacy `orchestrator`, `coder` and `external-auditor`),
+OpenCode carries 9 (no `implementer` and no `verifier`), and Codex carries the 5
+readers (`explore`, `planner`, `architect`, `reviewer`, `reviewer-pr`;
+`writer-pr` is not projected to Codex because its read-only sandbox cannot
+write, so the PR content is delivered as text there). OpenCode projections emit
+`mode: subagent` for every projected canonical agent: on OpenCode only `Plan`,
+`Build`, `orchestrator`, `coder` and `external-auditor` are agents, and every
+other definition is a subagent visible
 through the native subagent picker, not the interactive agent list. Claude has
 no client-level agent/subagent flag: it ignores `mode`, discovers every
 definition as a subagent, and `claude --agent <id>` can run any of them as the
 main session agent. The five-agent restriction is therefore enforced by the
 canonical catalog and the OpenCode gate; Claude enforcement is `NOT VERIFIED`.
+The projector skips an agent by class with its own status and counter, so a
+client never receives a definition it cannot run.
 The canonical id is `explore`; the Claude projection's `name` is `Explore` so
 it overrides the built-in. Callers dispatch `explore` in OpenCode and `Explore`
 in Claude; the dispatch protocol resolves the client projection. Read-only is
@@ -164,9 +218,9 @@ violation, not a mechanically denied one, so Claude mechanical read-only for
 
 | Client | Native projection | Status-bar support |
 |---|---|---|
-| OpenCode | `<id>.md` generated at bootstrap: native frontmatter, deny-first permissions, per-id skill grants; linked at the client discovery path | Native task navigation; no configurable count bar in v2.3.2 (`NOT VERIFIED`) |
-| Claude Code | `<id>.md` generated at bootstrap: native `name`/`description`/`tools`/`skills`; linked at the client discovery path | `statusLine` in the user configuration file, resolved at setup time; writing it is a human gate |
-| Codex | `<id>.toml` generated at bootstrap from the canonical files, outside the repository, and linked at the client discovery path | `SubagentStart`/`SubagentStop` hooks with a bounded bridge; real trigger in the user session `NOT VERIFIED` |
+| OpenCode | `<id>.md` generated at bootstrap: native frontmatter, deny-first permissions, per-id skill grants, and an on-demand sentence that names the allowed Skill ids; linked at the client discovery path | Native task navigation; no configurable count bar in v2.3.2 (`NOT VERIFIED`) |
+| Claude Code | `<id>.md` generated at bootstrap: native `name`/`description`/`tools` and no `skills` key, so no Skill is preloaded; an on-demand sentence names the allowed ids, `<root>/skills/<id>/SKILL.md`, `DETENIDO`, and the read rule `Read(/<root>/**)`, which the user adds to the user settings (a human gate; the bootstrap prints a `NOTE` while it is absent); linked at the client discovery path | `statusLine` in the user configuration file, resolved at setup time; writing it is a human gate |
+| Codex | `<id>.toml` generated at bootstrap from the canonical files, outside the repository, with an on-demand sentence that names the allowed ids, `<root>/skills/<id>/SKILL.md`, and `DETENIDO`, and linked at the client discovery path | `SubagentStart`/`SubagentStop` hooks with a bounded bridge; real trigger in the user session `NOT VERIFIED` |
 | Other chat clients | Manual selection from the canonical definition using the retrieval profile | No native bar; `NOT VERIFIED`, documented only |
 
 All three generators live in the single POSIX bootstrap block of
@@ -209,8 +263,9 @@ to a reader. A failing projection blocks the change set that introduces it. For
 all three clients, the bootstrap structural gate, the staged catalog gate and
 the executing self-test are the projection checks (`workflows/bootstrap.md`,
 "The block"); the generated files are outside the change set and are never
-checked in. The live catalog is checked with `opencode api get /api/agent`: all
-canonical and legacy ids must be present; the only non-`subagent` custom ids are
+checked in. The live catalog is checked with `opencode api get /api/agent`: every
+id of the OpenCode set (9) must be present and `implementer` and `verifier`
+absent; the only non-`subagent` custom ids are
 `orchestrator`, `coder` and `external-auditor`; `Plan` and `Build` are the
 built-in agents on OpenCode. Claude has `Plan` but no `Build`. Every other
 custom id must report `mode: subagent`.

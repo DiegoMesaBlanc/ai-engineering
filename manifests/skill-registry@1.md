@@ -12,8 +12,8 @@ Inventory of the 34 skills in `skills/` and their routing targets. A target is
 either a subagent that loads the skill on demand, the `coder` primary
 implementation surface, or `root` when the orchestrator keeps it. A target is
 the orchestrator's default route, not an ownership lock:
-`references/domain-execution-protocol.md` lets any domain subagent load a skill
-named in its own `context.skills` allowlist. Audit defaults point to
+`references/team-execution-protocol.md` lets any function subagent load a skill
+named in its own `context.skills` allowlist (the ceiling of that agent). Audit defaults point to
 `external-auditor`; implementation defaults to `coder`; PR content defaults to
 `writer-pr`, and PR review defaults to `reviewer-pr`. This registry is data,
 not executable behavior: the orchestrator reads it to decide delegation and
@@ -25,40 +25,40 @@ The path of every row is `skills/<id>/SKILL.md`.
 
 | id | target | flags |
 |---|---|---|
-| accessibility | subagent:external-auditor | audit default; domains load via allowlist |
-| api-contract-design | subagent:backend | |
-| architecture-advisor | root | shared by all six domains |
-| best-practices | subagent:external-auditor | audit default; security domain loads via allowlist |
+| accessibility | subagent:external-auditor | audit default; `reviewer` loads via allowlist |
+| api-contract-design | subagent:architect | |
+| architecture-advisor | root | `architect` and `explore` load via allowlist |
+| best-practices | subagent:external-auditor | audit default; `implementer` loads via allowlist |
 | complexity-advisor | root | |
-| context-compression | root | |
-| core-web-vitals | subagent:external-auditor | audit default |
-| database-engineering | subagent:data | |
-| dependency-management | root | |
-| design-analysis | subagent:frontend | |
-| devops-engineering | subagent:devops | |
+| context-compression | root | `implementer` loads via allowlist |
+| core-web-vitals | subagent:external-auditor | audit default; `reviewer` loads via allowlist |
+| database-engineering | subagent:architect | |
+| dependency-management | root | `planner` loads via allowlist |
+| design-analysis | subagent:architect | |
+| devops-engineering | subagent:implementer | |
 | discovery | root | |
 | engineering-baseline | root | |
-| engineering-review | subagent:reviewer-pr | PR review default |
-| frontend-design | subagent:frontend | |
-| git-workflow | subagent:devops | |
+| engineering-review | subagent:reviewer-pr | PR review default; `reviewer` loads via allowlist |
+| frontend-design | subagent:implementer | |
+| git-workflow | coder | the dispatching surface owns git |
 | implementation-recipes | coder | required for code changes |
-| internationalization | subagent:frontend | |
+| internationalization | subagent:implementer | |
 | knowledge-graph | root | |
-| mobile-engineering | subagent:mobile | |
-| performance | subagent:external-auditor | audit default |
+| mobile-engineering | subagent:implementer | |
+| performance | subagent:external-auditor | audit default; `reviewer` loads via allowlist |
 | project-analysis | root | |
 | pull-request | subagent:writer-pr | PR content default |
-| replica | subagent:frontend | |
-| repository-strategy | root | shared by four domains (frontend, data, devops, security) |
+| replica | coder | a workflow run through `task-to-code` |
+| repository-strategy | root | `architect` loads via allowlist |
 | review-memory | subagent:reviewer-pr | PR review default |
-| security-review | subagent:external-auditor | audit default |
-| seo | subagent:external-auditor | audit default |
+| security-review | subagent:external-auditor | audit default; `reviewer` loads via allowlist |
+| seo | subagent:external-auditor | audit default; `reviewer` loads via allowlist |
 | stack-detection | root | |
 | task-context | root | |
-| test-driven-development | subagent:backend | |
-| testing-strategy | subagent:external-auditor | independent gate audit default |
-| ui-ux-design | subagent:frontend | |
-| vulnerability-catalog | subagent:external-auditor | audit default |
+| test-driven-development | subagent:implementer | |
+| testing-strategy | subagent:external-auditor | independent gate audit default; `verifier` loads via allowlist |
+| ui-ux-design | subagent:implementer | |
+| vulnerability-catalog | subagent:external-auditor | audit default; `reviewer` loads via allowlist |
 
 ## Maintenance
 

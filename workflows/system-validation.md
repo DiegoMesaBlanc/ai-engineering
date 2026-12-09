@@ -31,12 +31,11 @@ Check for the existence of:
 - CLAUDE.md
 - README.md
 - agents/orchestrator.md
-- agents/frontend.md
-- agents/backend.md
-- agents/data.md
-- agents/devops.md
-- agents/mobile.md
-- agents/security.md
+- agents/planner.md
+- agents/architect.md
+- agents/implementer.md
+- agents/verifier.md
+- agents/reviewer.md
 - agents/explore.md
 - agents/coder.md
 - agents/writer-pr.md
@@ -318,12 +317,14 @@ text, that external-directory access remains narrowly scoped:
 - more-specific rules follow the wildcard so the intended rule wins
 - no broad allowance is granted for the entire home directory, all projects,
   or the whole filesystem
-- the read-only restrictions of the six domain subagents, `explore`,
-  `reviewer-pr` and `external-auditor` remain in effect and are not widened by
-  an inherited wildcard; `writer-pr` is the sole writable subagent and its
-  projection grants `write` only for generated PR content under the neutral
-  state root; `coder` is a primary agent, not a subagent, and writes only
-  inside the target project
+- the read-only restrictions of the reader agents (`explore`, `planner`,
+  `architect`, `reviewer`, `reviewer-pr`) and `external-auditor` remain in effect
+  and are not widened by an inherited wildcard; the only agents that write are the
+  `implementer` (class `writer`, inside a declared edit surface, Claude Code
+  only), the `verifier` (class `runner`, authorized commands only, Claude Code
+  only) and `writer-pr` (class `state-writer`), whose projection grants `write`
+  only for generated PR content under the neutral state root; `coder` is a
+  primary agent, not a subagent, and writes only inside the target project
 
 ### Projection Identity
 
@@ -1241,11 +1242,14 @@ Return:
 - V3.26 DB-005 derives the visibility column from non-comment migration text, not a comment keyword (M-100)
 - V3.27 the commit-gate secrets scan redacts matched secret values from output (M-123, M-51)
 - V3.28 the client link set: §6.8 run as written reports the eleven destinations of the repository, a disagreeing or commented-call fixture fails, an unreadable file is `NOT VERIFIED`, and a block without the call is silent (R-212)
-- V3.29 the bootstrap block in a temporary HOME and state root under `sh`, `bash`, and zsh: the first-run line, the eleven destinations and their targets, the per-Skill directory with its migration, prune, Skill fingerprint, and the move of the `synced` folder of `skills/`, run in copies of the repository, the ledger, the ready record, record pruning, the rerun, link repair and refusal, and an untouched repository, with mutation controls (R-193)
+- V3.29 the bootstrap block in a temporary HOME and state root under `sh`, `bash`, and zsh: the first-run line, the eleven destinations and their targets, the per-Skill directory with its migration, prune, Skill fingerprint, and the move of the `synced` folder of `skills/`, run in copies of the repository, the ledger, the ready record, record pruning, the rerun, link repair and refusal, an untouched repository, the on-demand Skill sentence of each client in the projections, and the Skill read rule probe over six settings files left byte-identical, with mutation controls (R-193)
 - V3.30 the project creation rule states on each of its surfaces that the signal is the command typed by the user, and a surface without that wording is reported (M-17)
 - V3.31 the Brain functions of `workflows/project-brain.md` in temporary projects under `sh`, `bash`, and zsh: states, git
   safety, creation, notes, heads, time limit, signals, races, secret forms, and the text of M-134 and its surfaces, with broken copies that must be detected (M-134, R-213)
 - V3.32 the runner of `workflows/system-validation-runner.md` over fixture repositories under `sh`, `dash`, `bash`, and zsh: every item of the §6.0 verdict rule, declared and stale limits, the repository snapshot, `TMPDIR`, usage errors, the 6.1 offline branch, the §6.3 `FAIL` prefix, and an interruption; a malformed limit, a workflow with no block, and each of 38 mutants of the runner are reported (R-214).
+- V3.33 a read-only agent claims no gate it cannot run: the `readOnly: true` canonical agents, the team execution protocol, and the Skill seniority manifest name no gate result, gate execution, or green gate as their own work; each wording removed by F1 is reported, and a sentence that says what the agent does not own is exempt (R-215)
+- V3.34 the agent classes of `schemas/subagent-contract.md`: the class gate of the bootstrap block accepts each canonical agent of the catalog, accepts one fixture per class, rejects each fixture that breaks a rule of the closed class table (a tool outside the class, a missing required tool, `readOnly`, `scope`, `editSurface`, an unknown class), and each of eight mutations of the gate is reported; the contract names the four classes, the edit surface, and the three reasons (R-216)
+- V3.35 the routing data and the client sets: registry, seniority and Skill count agree with `skills/` in both directions, a registry target and a trigger delegate exist, the `load` set of a trigger is inside its delegate's `context.skills` ceiling, `triggerCount` and the order of `tdd` before `testing` hold, the client sets derived from the classes are 11 (Claude), 9 (OpenCode) and the 5 readers (Codex), the new agents are named by their id, and the reasons `partial`, `blocked` and `needs-surface` agree across the contract, the protocol and the agents, the dispatch rules are stated in the protocol and both dispatching surfaces, a test-first unit whose RED run passes ends `DETENIDO` with `reason: blocked`, and the catalog table marks the four main agents; 19 controls, one defect each, are reported (R-217)
 - External Skill readiness:
 
 The numbering skips V2.9 to V2.11: those identifiers were never used, and
@@ -11544,9 +11548,19 @@ printf 'V3.28 probe: block without call=%s\n' "${nocall:-<silent>}"
   first-run line under `sh`, `bash`, and an interactive zsh whose startup file
   defines aliases (including `echo`), a `chpwd` hook, and `nomatch`, and one
   whose `sh` is replaced, which prints `missing`; and a user folder with the
-  name of a repository Skill, which is kept, fails, and writes no record. When the working tree holds
+  name of a repository Skill, which is kept, fails, and writes no record; and a
+  canonical agent that the class gate rejects, which fails, publishes no catalog of
+  any client, and writes no record. When the working tree holds
   a `synced` folder in `skills/`, every case runs on a copy. A scan of this block reports any use
-  of the real `$HOME` outside the case directories. Each mutation control removes
+  of the real `$HOME` outside the case directories. The projections of the first
+  run load Skills on demand: no Claude Code projection has a `skills` key, and each
+  v1 agent with an allowlist names every id, each resolving to its `SKILL.md`, in the
+  sentence of each client, with the path and `DETENIDO` for Claude Code and Codex,
+  the read rule for Claude Code, and the skill tool for OpenCode. The Skill read
+  rule probe runs with no settings file and with five: the rule in a multiline and
+  a single-line `allow` array prints its `PASS`; the rule only in `deny`, in `deny`
+  after an `allow` array, or as a longer path prints the `NOTE`; each file stays
+  byte-identical, and `CLAUDE_CONFIG_DIR` is unset. Each mutation control removes
   or breaks one behavior of the block and must be detected; the controls of the
   Skill directory run in copies.
 
@@ -11583,9 +11597,14 @@ awk '/^## Authorized paths/{t=1;next} t&&/^## /{exit}
 
 # The cases that change skills/, use the old whole-directory Skill link, or run a
 # Skill control work in their own copy of this pristine clone, never in the
-# working tree. The clone holds HEAD, not uncommitted changes under skills/.
+# working tree. The clone holds HEAD for skills/ and the working-tree agents/.
 git clone -q --no-hardlinks --depth 1 "file://$top" "$fx/pristine" 2>/dev/null \
   || { echo "NOT VERIFIED V3.29: the repository could not be cloned, the block was not run"; exit 2; }
+# The block under test is the working-tree block, so the clone takes the agents/ folder of
+# the working tree too: the block and the definitions it reads are then validated together.
+# skills/ stays that of HEAD, because the cases below change and pollute it on purpose.
+rm -rf "$fx/pristine/agents" && cp -R "$top/agents" "$fx/pristine/agents" \
+  || { echo "NOT VERIFIED V3.29: the agents folder could not be copied into the clone, the block was not run"; exit 2; }
 if [ -e "$top/skills/synced" ] || [ -L "$top/skills/synced" ]; then
   echo "NOTE V3.29: $top/skills/synced exists, so every case runs on a copy of the repository"
   cp -R "$fx/pristine" "$fx/top-copy"
@@ -11613,6 +11632,86 @@ opencode_agents="$(grep -E '[o]pencode/agents$' "$fx/destinations")"
   || { echo "NOT VERIFIED V3.29: a destination the cases need is not in the table"; exit 2; }
 
 fail_case() { echo "FAIL V3.29: $*"; failures=1; }
+# The read-only Claude rule for this repository, the NOTE the block prints while the
+# rule is absent from the user settings, and the PASS it prints when it is present.
+claude_dir="${claude_agents%/agents}"
+rule="Read(/$top/**)"
+rule_note="NOTE  claude-skill-read: add \"$rule\" to permissions.allow in the Claude Code user settings (human decision)"
+rule_pass="PASS  claude-skill-read rule present in "
+# $1 = projections directory; $2 = repository root. Prints one line per defect of the
+# on-demand Skill projection, then "CHECKED <n>" with the number of agents with an
+# allowlist: no Claude projection has a skills key; every v1 agent with an allowlist
+# names each id in the Claude, OpenCode, and Codex sentence, each id resolves to a
+# SKILL.md, the Claude sentence names the path, the rule, and DETENIDO, the Codex one
+# the path and DETENIDO, and the OpenCode one the skill tool; an empty allowlist has none.
+ondemand_defects() {
+  od_n=0
+  for od_p in "$1"/claude/agents/*.md; do
+    awk '/^---$/{n++; next} n==1' "$od_p" | grep -q '^skills:' && echo "${od_p##*/}: the Claude projection has a skills key"
+  done
+  for od_c in "$2"/agents/*.md; do
+    grep -q '^schema: ai-engineering.subagent.v1$' "$od_c" || continue
+    od_id=${od_c##*/}; od_id=${od_id%.md}
+    od_ids=$(awk '/^---$/{n++; next} n!=1{next} /^context:/{c=1; next} c && /^  skills:/{s=1; next} s && /^    - /{print $2; next} s{exit}' "$od_c")
+    # The class of the agent decides which clients carry it: Claude every class, OpenCode
+    # every class but writer and runner, Codex the readers only. A projection that a class
+    # does not reach must not exist.
+    od_cls=$(awk '/^---$/{n++; next} n==1&&/^class:/{print $2; exit}' "$od_c"); od_cls=${od_cls:-reader}
+    od_oc=1; od_cx=1
+    case "$od_cls" in writer|runner) od_oc=0 ;; esac
+    [ "$od_cls" = reader ] || od_cx=0
+    od_bad=0
+    [ -f "$1/claude/agents/$od_id.md" ] || od_bad=1
+    if [ "$od_oc" -eq 1 ]; then [ -f "$1/opencode/agents/$od_id.md" ] || od_bad=1; else [ ! -e "$1/opencode/agents/$od_id.md" ] || od_bad=1; fi
+    if [ "$od_cx" -eq 1 ]; then [ -f "$1/codex/agents/$od_id.toml" ] || od_bad=1; else [ ! -e "$1/codex/agents/$od_id.toml" ] || od_bad=1; fi
+    if [ "$od_bad" -eq 1 ]; then echo "$od_id: a projection is missing or present for a client its class does not reach"; continue; fi
+    od_cn=$(grep -m1 '^> Canonical delegation mode:' "$1/claude/agents/$od_id.md")
+    od_on=""; [ "$od_oc" -eq 0 ] || od_on=$(grep -m1 '^> Canonical delegation mode:' "$1/opencode/agents/$od_id.md")
+    od_xn=""; [ "$od_cx" -eq 0 ] || od_xn=$(grep '^Skills load on demand:' "$1/codex/agents/$od_id.toml")
+    if [ -z "$od_ids" ]; then
+      printf '%s\n%s\n%s\n' "$od_cn" "$od_on" "$od_xn" | grep -q 'Skills load on demand' \
+        && echo "$od_id: an empty allowlist carries an on-demand sentence"
+      continue
+    fi
+    od_n=$((od_n + 1))
+    for od_s in $od_ids; do
+      [ -f "$2/skills/$od_s/SKILL.md" ] || echo "$od_id: $od_s does not resolve to skills/$od_s/SKILL.md"
+      printf '%s\n' "$od_cn" | grep -Fq "\`$od_s\`" || echo "$od_id: the Claude sentence does not name $od_s"
+      [ "$od_oc" -eq 0 ] || printf '%s\n' "$od_on" | grep -Fq "\`$od_s\`" || echo "$od_id: the OpenCode sentence does not name $od_s"
+      [ "$od_cx" -eq 0 ] || printf '%s\n' "$od_xn" | grep -Fq "\`$od_s\`" || echo "$od_id: the Codex sentence does not name $od_s"
+    done
+    for od_w in "$2/skills/<id>/SKILL.md" "Read(/$2/**)" DETENIDO; do
+      printf '%s\n' "$od_cn" | grep -Fq "$od_w" || echo "$od_id: the Claude sentence lacks $od_w"
+    done
+    if [ "$od_cx" -eq 1 ]; then
+      for od_w in "$2/skills/<id>/SKILL.md" DETENIDO; do
+        printf '%s\n' "$od_xn" | grep -Fq "$od_w" || echo "$od_id: the Codex sentence lacks $od_w"
+      done
+    fi
+    [ "$od_oc" -eq 0 ] || printf '%s\n' "$od_on" | grep -Fq 'with the skill tool by its id' || echo "$od_id: the OpenCode sentence lacks the skill tool"
+  done
+  echo "CHECKED $od_n"
+}
+# $1 = name; $2 = settings content, empty for no settings file; $3 = block (default the
+# block): runs it in case k-<name> and keeps a copy of the settings file it was given
+settings_run() {
+  mkdir -p "$fx/k-$1/home/$claude_dir"
+  if [ -n "$2" ]; then
+    printf '%s\n' "$2" > "$fx/k-$1/home/$claude_dir/settings.json"
+    cp "$fx/k-$1/home/$claude_dir/settings.json" "$fx/k-$1.orig"
+  fi
+  run_block "${3:-$fx/block.sh}" "$fx/k-$1"
+}
+# $1 = probe case: the settings file it gives the block
+settings_body() {
+  case "$1" in
+    multiline) printf '{\n  "permissions": {\n    "allow": [\n      "Bash(ls:*)",\n      "%s"\n    ]\n  }\n}' "$rule" ;;
+    single) printf '{"permissions":{"allow":["%s"]}}' "$rule" ;;
+    deny-only) printf '{"permissions":{"deny":["%s"]}}' "$rule" ;;
+    allow-then-deny) printf '{"permissions":{"allow":["Bash(ls:*)"],"deny":["%s"]}}' "$rule" ;;
+    prefix) printf '{"permissions":{"allow":["Read(/%s-old/**)"]}}' "$top" ;;
+  esac
+}
 # $1 = repository: its status, its tracked changes, and the content of untracked and ignored files
 repository_state() {
   {
@@ -11632,6 +11731,8 @@ run_block() {
     cd "${4:-$top}" || exit 2
     HOME="$2/home"; AI_ENGINEERING_STATE_HOME="$2/state"; ZDOTDIR="$2/home"
     export HOME AI_ENGINEERING_STATE_HOME ZDOTDIR
+    # The Claude settings probe reads the settings file of the case HOME only.
+    unset CLAUDE_CONFIG_DIR
     case "${3:-sh}" in
       zsh-eval) zsh -c 'eval "$(cat "$1")"' zsh-eval "$1" ;;
       *) "${3:-sh}" "$1" ;;
@@ -11709,7 +11810,7 @@ links_snapshot() {
 }
 seed_records() {
   mkdir -p "$1/state/bootstrap"
-  for record in "$key.done" "$key.v2.done" "$key.v3.done" "${key}1.done" "999999.v2.done"; do
+  for record in "$key.done" "$key.v2.done" "$key.v3.done" "$key.v4.done" "${key}1.done" "999999.v2.done"; do
     printf 'seed\n' > "$1/state/bootstrap/$record"
   done
 }
@@ -11728,7 +11829,7 @@ after="$(first_run_line "$c1")"
 [ "$before" = missing ] || fail_case "the first-run line printed '$before' before the run, expected missing"
 [ "$exit_code" -eq 0 ] || { fail_case "first run exited $exit_code"; printf '%s\n' "$out" | grep '^FAIL'; }
 [ "$after" = ready ] || fail_case "the first-run line printed '$after' after the run, expected ready"
-[ -f "$c1/state/bootstrap/$key.v4.done" ] || fail_case "the first run wrote no .v4 record"
+[ -f "$c1/state/bootstrap/$key.v5.done" ] || fail_case "the first run wrote no .v5 record"
 check_links "$c1"
 (cd "$c1/home" && find . ! -type d | sed 's#^\./##' | sort) > "$fx/home-entries"
 {
@@ -11747,6 +11848,8 @@ done > "$fx/extra-dirs"
 printf 'V3.29 probe: first run exit=%s pass=%s fail=%s links=%s line=%s->%s\n' "$exit_code" \
   "$(printf '%s\n' "$out" | grep -c '^PASS')" "$(printf '%s\n' "$out" | grep -c '^FAIL')" \
   "$matched" "$before" "$after"
+printf '%s\n' "$out" | grep -qxF "$rule_note" || fail_case "the first run without a Claude settings file did not print: $rule_note"
+[ ! -e "$c1/home/$claude_dir/settings.json" ] || fail_case "the first run created the Claude settings file"
 
 # Case 1b: first run under the other shells a client may use
 for shell_name in bash zsh zsh-eval; do
@@ -11757,7 +11860,7 @@ for shell_name in bash zsh zsh-eval; do
   cs="$fx/shell-$shell_name"
   out="$(run_block "$fx/block.sh" "$cs" "$shell_name")"; exit_code=$?
   [ "$exit_code" -eq 0 ] || { fail_case "the $shell_name run exited $exit_code"; printf '%s\n' "$out" | grep '^FAIL'; }
-  [ -f "$cs/state/bootstrap/$key.v4.done" ] || fail_case "the $shell_name run wrote no .v4 record"
+  [ -f "$cs/state/bootstrap/$key.v5.done" ] || fail_case "the $shell_name run wrote no .v5 record"
   check_links "$cs"
   printf 'V3.29 probe: %s exit=%s pass=%s links=%s\n' "$shell_name" "$exit_code" \
     "$(printf '%s\n' "$out" | grep -c '^PASS')" "$matched"
@@ -11765,7 +11868,7 @@ done
 
 # Case 2: rerun on the prepared machine
 seed_ledger_row "$c1"
-printf 'stale\n' > "$c1/state/bootstrap/$key.v4.done"
+printf 'stale\n' > "$c1/state/bootstrap/$key.v5.done"
 links_snapshot "$c1" > "$fx/links.before"
 ledger_before="$(cksum < "$c1/state/learnings/index.tsv")"
 catalog_before="$(readlink "$c1/state/projections/claude/agents")"
@@ -11780,20 +11883,21 @@ for client in opencode claude codex; do
   versions=$(find "$c1/state/projections/$client" -mindepth 1 -maxdepth 1 -type d -name '.agents.*' | wc -l | tr -d ' ')
   [ "$versions" -eq 1 ] || fail_case "$client keeps $versions catalog versions after the rerun, expected 1"
 done
-[ "$(sed -n 1p "$c1/state/bootstrap/$key.v4.done" 2>/dev/null)" = "$top" ] || fail_case "the rerun did not write the record again"
-[ "$(sed -n 2p "$c1/state/bootstrap/$key.v4.done" 2>/dev/null)" = "$(fingerprint_of "$top")" ] \
+[ "$(sed -n 1p "$c1/state/bootstrap/$key.v5.done" 2>/dev/null)" = "$top" ] || fail_case "the rerun did not write the record again"
+[ "$(sed -n 2p "$c1/state/bootstrap/$key.v5.done" 2>/dev/null)" = "$(fingerprint_of "$top")" ] \
   || fail_case "the record does not hold the Skill fingerprint on its second line"
 printf 'V3.29 probe: rerun exit=%s catalog replaced=%s\n' "$exit_code" \
   "$([ "$catalog_before" != "$catalog_after" ] && echo yes || echo no)"
 
 # Case 3: superseded records of this repository are removed, other keys are kept
 c2="$fx/c2"; seed_records "$c2"
-[ "$(first_run_line "$c2")" = missing ] || fail_case "the first-run line accepted a .v3 record"
+[ "$(first_run_line "$c2")" = missing ] || fail_case "the first-run line accepted a .v4 record"
 out="$(run_block "$fx/block.sh" "$c2")"; exit_code=$?
 [ "$exit_code" -eq 0 ] || fail_case "the run over seeded records exited $exit_code"
 [ ! -e "$c2/state/bootstrap/$key.done" ] || fail_case "the unversioned record was kept"
 [ ! -e "$c2/state/bootstrap/$key.v2.done" ] || fail_case "the .v2 record was kept"
 [ ! -e "$c2/state/bootstrap/$key.v3.done" ] || fail_case "the .v3 record was kept"
+[ ! -e "$c2/state/bootstrap/$key.v4.done" ] || fail_case "the .v4 record was kept"
 [ -f "$c2/state/bootstrap/${key}1.done" ] || fail_case "a record of another key was removed"
 [ -f "$c2/state/bootstrap/999999.v2.done" ] || fail_case "a record of another repository was removed"
 printf 'V3.29 probe: pruning removed=%s\n' "$(printf '%s\n' "$out" | grep -c '^NOTE  removed superseded')"
@@ -11810,7 +11914,7 @@ failed_run_over_ready() {
 # Case 3b: a failed run over a ready machine leaves no ready record and prunes nothing
 c7="$fx/c7"; failed_run_over_ready "$fx/block.sh" "$c7"; exit_code=$?
 [ "$exit_code" -ne 0 ] || fail_case "the failed run over a ready machine exited 0"
-[ ! -e "$c7/state/bootstrap/$key.v4.done" ] || fail_case "a failed run kept the ready record"
+[ ! -e "$c7/state/bootstrap/$key.v5.done" ] || fail_case "a failed run kept the ready record"
 { [ -f "$c7/state/bootstrap/$key.v2.done" ] && [ -f "$c7/state/bootstrap/$key.done" ]; } \
   || fail_case "a failed run removed a superseded record"
 printf 'V3.29 probe: failed rerun exit=%s\n' "$exit_code"
@@ -11855,7 +11959,7 @@ out="$(run_block "$fx/block.sh" "$c5")"; exit_code=$?
 for d in $codex_agents $opencode_commands; do
   printf '%s\n' "$out" | grep '^FAIL' | grep -qF "$c5/home/$d " || fail_case "no FAIL line names $d"
 done
-[ ! -e "$c5/state/bootstrap/$key.v4.done" ] || fail_case "a refused run wrote a record"
+[ ! -e "$c5/state/bootstrap/$key.v5.done" ] || fail_case "a refused run wrote a record"
 printf 'V3.29 probe: refusal exit=%s\n' "$exit_code"
 
 # $1 = block file; $2 = case directory: a directory at a link_one and at an agents destination
@@ -11883,8 +11987,9 @@ unpublished_run() {
   for d in $opencode_agents $claude_agents; do
     mkdir -p "$(dirname "$2/home/$d")"; ln -s "$top/agents" "$2/home/$d"
   done
-  sed -e 's/^    publish_projection opencode .*/    fail "forced publication failure"/' \
-      -e 's/^    publish_projection claude .*/    fail "forced publication failure"/' "$1" > "$2/block.sh"
+  sed -e 's/^\( *\)publish_projection opencode .*/\1fail "forced publication failure"/' \
+      -e 's/^\( *\)publish_projection claude .*/\1fail "forced publication failure"/' "$1" > "$2/block.sh"
+  grep -q 'forced publication failure' "$2/block.sh" || echo "FAIL V3.29: the forced publication failure was not applied to the block"
   run_block "$2/block.sh" "$2"
 }
 
@@ -11932,7 +12037,7 @@ else
         fi
         out="$(cd "$top" && HOME="$cm/home" AI_ENGINEERING_STATE_HOME="$cm/state" ZDOTDIR="$cm/home" zsh -f -i < "$fx/manual.sh" 2>&1)" ;;
     esac
-    [ -f "$cm/state/bootstrap/$key.v4.done" ] || fail_case "the manual command under $shell_name wrote no .v4 record"
+    [ -f "$cm/state/bootstrap/$key.v5.done" ] || fail_case "the manual command under $shell_name wrote no .v5 record"
     check_links "$cm"
     printf 'V3.29 probe: manual %s pass=%s links=%s\n' "$shell_name" "$(printf '%s\n' "$out" | grep -c '^PASS')" "$matched"
   done
@@ -11997,7 +12102,7 @@ for kind in slash elsewhere file; do
   else
     [ "$(readlink "$sc/home/$claude_skills")" = "$want" ] || fail_case "the $kind link at the Skill destination was changed"
   fi
-  [ ! -e "$sc/state/bootstrap/$(key_of "$sr").v4.done" ] || fail_case "the refused $kind run wrote a record"
+  [ ! -e "$sc/state/bootstrap/$(key_of "$sr").v5.done" ] || fail_case "the refused $kind run wrote a record"
   printf '%s\n' "$out" | grep '^FAIL' | grep -qF "$sc/home/$claude_skills " || fail_case "no FAIL line names the $kind Skill destination"
 done
 
@@ -12052,7 +12157,7 @@ for sf in "$s7r"/skills/*/SKILL.md; do rm -f "$sf"; done
 out="$(run_block "$fx/block.sh" "$s7" sh "$s7r")"; exit_code=$?
 [ "$exit_code" -ne 0 ] || fail_case "a run with no Skill exited 0"
 { [ ! -e "$s7/home/$claude_skills" ] && [ ! -L "$s7/home/$claude_skills" ]; } || fail_case "a run with no Skill created the Skill destination"
-[ ! -e "$s7/state/bootstrap/$(key_of "$s7r").v4.done" ] || fail_case "a run with no Skill wrote a record"
+[ ! -e "$s7/state/bootstrap/$(key_of "$s7r").v5.done" ] || fail_case "a run with no Skill wrote a record"
 printf '%s\n' "$out" | grep -q '^FAIL  no Skill' || fail_case "a run with no Skill did not name the cause"
 
 # Case 9h: a write of the Claude app into the Skill directory leaves the repository unchanged
@@ -12092,8 +12197,45 @@ out="$(run_block "$fx/block.sh" "$s9" sh "$s9r")"; exit_code=$?
 [ "$exit_code" -ne 0 ] || fail_case "a user folder named like a Skill did not fail the run"
 { [ ! -L "$s9/home/$claude_skills/$first" ] && [ "$(cat "$s9/home/$claude_skills/$first/keep" 2>/dev/null)" = mine ]; } \
   || fail_case "the user folder named like a Skill was changed"
-[ ! -e "$s9/state/bootstrap/$(key_of "$s9r").v4.done" ] || fail_case "a run with a user folder named like a Skill wrote a record"
+[ ! -e "$s9/state/bootstrap/$(key_of "$s9r").v5.done" ] || fail_case "a run with a user folder named like a Skill wrote a record"
 printf '%s\n' "$out" | grep '^FAIL' | grep -qF "$s9/home/$claude_skills/$first " || fail_case "no FAIL line names the user folder named like a Skill"
+
+# Case 9k: a canonical agent that the class gate rejects publishes no catalog and writes no record
+s10r="$(new_copy s10)"; s10="$fx/s10"
+sed 's/^  - grep$/  - grep\
+  - edit/' "$s10r/agents/verifier.md" > "$fx/verifier.edit" && mv "$fx/verifier.edit" "$s10r/agents/verifier.md"
+grep -qx '  - edit' "$s10r/agents/verifier.md" || fail_case "the class-gate mutation of case 9k was not applied"
+out="$(run_block "$fx/block.sh" "$s10" sh "$s10r")"; exit_code=$?
+[ "$exit_code" -ne 0 ] || fail_case "a run with a rejected agent exited 0"
+printf '%s\n' "$out" | grep '^FAIL' | grep -q 'class gate rejected verifier' || fail_case "no FAIL line names the agent the class gate rejected"
+printf '%s\n' "$out" | grep '^FAIL' | grep -q 'no catalog was published' || fail_case "no FAIL line says that no catalog was published"
+! printf '%s\n' "$out" | grep -q 'catalog published with' || fail_case "a run with a rejected agent published a partial catalog"
+[ ! -e "$s10/state/bootstrap/$(key_of "$s10r").v5.done" ] || fail_case "a run with a rejected agent wrote a record"
+
+# Case 10: the projections of case 1 load Skills on demand in the three clients
+ondemand_defects "$c1/state/projections" "$top" > "$fx/ondemand"
+grep -v '^CHECKED ' "$fx/ondemand" | while IFS= read -r defect; do echo "FAIL V3.29: on-demand projection: $defect"; done
+[ -z "$(grep -v '^CHECKED ' "$fx/ondemand")" ] || failures=1
+od_checked=$(sed -n 's/^CHECKED //p' "$fx/ondemand")
+[ "${od_checked:-0}" -gt 0 ] || fail_case "no agent with an allowlist was checked, so the on-demand case proves nothing"
+printf 'V3.29 probe: on-demand agents with an allowlist=%s defects=%s\n' "${od_checked:-0}" "$(grep -vc '^CHECKED ' "$fx/ondemand")"
+
+# Case 11: the Skill read rule probe never writes the Claude settings file, prints its
+# PASS when the literal rule is inside the allow array, and the NOTE otherwise
+for kcase in multiline single deny-only allow-then-deny prefix; do
+  case "$kcase" in multiline|single) want=pass ;; *) want=note ;; esac
+  out="$(settings_run "$kcase" "$(settings_body "$kcase")")"; exit_code=$?
+  [ "$exit_code" -eq 0 ] || fail_case "the $kcase settings run exited $exit_code"
+  cmp -s "$fx/k-$kcase.orig" "$fx/k-$kcase/home/$claude_dir/settings.json" || fail_case "the $kcase settings file was changed"
+  if [ "$want" = pass ]; then
+    printf '%s\n' "$out" | grep -qF "$rule_pass" || fail_case "the rule in the $kcase settings file was not found"
+    ! printf '%s\n' "$out" | grep -q '^NOTE  claude-skill-read' || fail_case "the $kcase settings file printed the NOTE"
+  else
+    printf '%s\n' "$out" | grep -qxF "$rule_note" || fail_case "the $kcase settings file did not print the NOTE"
+    ! printf '%s\n' "$out" | grep -qF "$rule_pass" || fail_case "the $kcase settings file printed the PASS"
+  fi
+  printf 'V3.29 probe: settings %s=%s\n' "$kcase" "$(printf '%s\n' "$out" | grep -c 'claude-skill-read')"
+done
 
 [ "$(repository_state "$top")" = "$repository_before" ] || fail_case "the repository changed while the block ran"
 
@@ -12135,7 +12277,7 @@ if mutate remove-directory 's/fail "\$dest exists and is not a link; it was not 
 fi
 if mutate keep-record 's/if \[ -f "\$record" \] && rm -f "\$record"; then/if false; then/'; then
   failed_run_over_ready "$mutant" "$fx/m-record"
-  if [ -e "$fx/m-record/state/bootstrap/$key.v4.done" ]; then caught; else missed keep-record; fi
+  if [ -e "$fx/m-record/state/bootstrap/$key.v5.done" ]; then caught; else missed keep-record; fi
 fi
 if mutate prune-on-failure 's/^    if \[ "\$failures" -eq 0 \]; then$/    if true; then/'; then
   failed_run_over_ready "$mutant" "$fx/m-failure"
@@ -12211,6 +12353,75 @@ fi
 if mutate no-fingerprint 's/ "\$fingerprint" > "\$record"/ > "$record"/'; then
   run_block "$mutant" "$fx/m-fingerprint" >/dev/null
   if [ "$(first_run_line "$fx/m-fingerprint")" = missing ]; then caught; else missed no-fingerprint; fi
+fi
+# Controls of the on-demand projection: the block re-emits the skills key, or drops the
+# Claude, Codex, or OpenCode sentence; each is detected by a failed run or by Case 10.
+for oc_name in claude-skills-key claude-sentence codex-sentence opencode-sentence; do
+  case "$oc_name" in
+    claude-skills-key) oc_sed="s/^'\\*) printf '%s\\\\n' '  - Write' ;; esac$/&; printf '%s\\\\n' 'skills:' '  - x'/" ;;
+    claude-sentence) oc_sed="s/^        claude) printf ' Skills load on demand:/        claude) return 0; printf ' Skills load on demand:/" ;;
+    codex-sentence) oc_sed='s/^        _on=\$(ondemand_note codex)$/        _on=/' ;;
+    opencode-sentence) oc_sed='s/ "\$(ondemand_note opencode)"$/ ""/' ;;
+  esac
+  if mutate "$oc_name" "$oc_sed"; then
+    run_block "$mutant" "$fx/m-$oc_name" >/dev/null; exit_code=$?
+    if [ "$exit_code" -ne 0 ] || ondemand_defects "$fx/m-$oc_name/state/projections" "$top" | grep -qv '^CHECKED '; then
+      caught
+    else
+      missed "$oc_name"
+    fi
+  fi
+done
+# Controls of the class projection: a non-reader on Codex, a shell for a state-writer on
+# OpenCode, a web allow the definition does not list, and a Claude writer without Edit are
+# each detected by a failed run (the catalog gate, the OpenCode gate, or the self-test).
+for cp_name in codex-class-skip opencode-shell web-all claude-no-edit; do
+  case "$cp_name" in
+    codex-class-skip) cp_sed='s/^      case "\${PC_CLASS:-reader}" in reader) ;; \*) return 4 ;; esac$/      :/' ;;
+    opencode-shell) cp_sed="s/^          printf '%s\\\\n' '  - action: edit'\$/          printf '%s\\\\n' '  - action: shell'; printf '%s\\\\n' '    resource: \"*\"'; printf '%s\\\\n' '    effect: allow'; &/" ;;
+    web-all) cp_sed='s/^          printf .%s\\n. "\$PC_TOOLS" | grep -qx "\$a" || continue$/          :/' ;;
+    claude-no-edit) cp_sed="s/^\\(.*\\)'\\*) printf '%s\\\\n' '  - Edit' ;; esac\$/\\1'*) : ;; esac/" ;;
+  esac
+  if mutate "$cp_name" "$cp_sed"; then
+    run_block "$mutant" "$fx/m-$cp_name" >/dev/null; exit_code=$?
+    if [ "$exit_code" -ne 0 ]; then caught; else missed "$cp_name"; fi
+  fi
+done
+# The same defects in a copy of the projections of case 1 are reported by Case 10 alone.
+for oc_name in key claude codex opencode rule; do
+  # Each agents destination of the state is a link to a versioned catalog, so the copy
+  # takes the files into real directories and a mutation never writes through the link.
+  controls=$((controls + 1)); oc_p="$fx/p-$oc_name"
+  for oc_c in claude opencode codex; do
+    mkdir -p "$oc_p/$oc_c/agents" && cp "$c1/state/projections/$oc_c/agents/"* "$oc_p/$oc_c/agents/"
+  done
+  case "$oc_name" in
+    key) awk '{print} /^name: /&&!d{print "skills:"; print "  - x"; d=1}' "$c1/state/projections/claude/agents/explore.md" > "$oc_p/claude/agents/explore.md" ;;
+    claude) sed 's/ Skills load on demand:.*$//' "$c1/state/projections/claude/agents/explore.md" > "$oc_p/claude/agents/explore.md" ;;
+    codex) grep -v '^Skills load on demand:' "$c1/state/projections/codex/agents/explore.toml" > "$oc_p/codex/agents/explore.toml" ;;
+    opencode) sed 's/ Skills load on demand:.*$//' "$c1/state/projections/opencode/agents/explore.md" > "$oc_p/opencode/agents/explore.md" ;;
+    rule) sed 's#Read(/#Read(#' "$c1/state/projections/claude/agents/explore.md" > "$oc_p/claude/agents/explore.md" ;;
+  esac
+  if cmp -s "$c1/state/projections/claude/agents/explore.md" "$oc_p/claude/agents/explore.md" \
+    && cmp -s "$c1/state/projections/codex/agents/explore.toml" "$oc_p/codex/agents/explore.toml" \
+    && cmp -s "$c1/state/projections/opencode/agents/explore.md" "$oc_p/opencode/agents/explore.md"; then
+    fail_case "control projection-$oc_name could not change the projections"
+  elif ondemand_defects "$oc_p" "$top" | grep -qv '^CHECKED '; then caught; else missed "projection-$oc_name"; fi
+done
+# Controls of the settings probe: a write to the settings file, a suppressed NOTE, a probe
+# that always matches, and a probe that reads past the allow array must be detected.
+if mutate writes-settings 's|^    cs="\$HOME/\.claude/settings\.json"$|&; printf x >> "$cs"|'; then
+  settings_run m-writes "$(settings_body single)" "$mutant" >/dev/null
+  if cmp -s "$fx/k-m-writes.orig" "$fx/k-m-writes/home/$claude_dir/settings.json"; then missed writes-settings; else caught; fi
+fi
+if mutate suppress-note 's/note "claude-skill-read:/pass "claude-skill-read:/'; then
+  if settings_run m-suppress "$(settings_body deny-only)" "$mutant" | grep -qxF "$rule_note"; then missed suppress-note; else caught; fi
+fi
+if mutate probe-always-match 's/exit index(u, r) ? 0 : 1/exit 0/'; then
+  if settings_run m-always "$(settings_body allow-then-deny)" "$mutant" | grep -qxF "$rule_note"; then missed probe-always-match; else caught; fi
+fi
+if mutate probe-past-allow 's/if (j) u = substr(u, 1, j)/j = j/'; then
+  if settings_run m-past "$(settings_body allow-then-deny)" "$mutant" | grep -qxF "$rule_note"; then missed probe-past-allow; else caught; fi
 fi
 printf 'V3.29 probe: controls detected=%s of %s\n' "$detected" "$controls"
 
@@ -13307,5 +13518,415 @@ MUTANTS
 [ "$mutants" -eq 38 ] || fail_case "the mutant table holds $mutants mutants, not 38"
 printf 'V3.32 probe: shells=%s mutants detected=%s of %s\n' "$shells" "$detected" "$mutants"
 [ "$failures" -eq 0 ] && echo "V3.32 PASS" || echo "V3.32 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.33 a read-only agent claims no gate it cannot run. A canonical agent with
+  `readOnly: true` has no shell, so it returns the gate commands with their pass
+  criteria and evaluates the gate output its caller supplies; it never returns gate
+  results of its own. The check reads those agents,
+  `references/team-execution-protocol.md`, and `manifests/skill-seniority@1.md`,
+  removes Markdown emphasis (`*`, `_`), joins each paragraph into one line, and splits
+  it into sentences at `. ` and into table cells at `|`. A sentence that holds, case
+  ignored, `return gate results`, `gate results with`, `executes the applicable gates`,
+  `writes behavior-first regression coverage`, `gate execution`, or `gates green` is
+  reported, unless the same sentence says `you do not own` (the scope statement of
+  `agents/reviewer-pr.md`). Each control is one wording that these files held before
+  F1 (`b78ee69`), or a form of it the normalization must still catch, and it must be
+  reported; the exempt sentence and a compliant wording must not (R-215).
+
+```sh
+if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
+root="$(cd "${1:-.}" && pwd)"
+failures=0
+for cmd in awk grep sed mktemp; do
+  command -v "$cmd" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.33: $cmd is not available, no file was read"; exit 2; }
+done
+fx=$(mktemp -d "${TMPDIR:-/tmp}/v333.XXXXXX") || { echo "NOT VERIFIED V3.33: mktemp failed"; exit 2; }
+trap 'rm -rf "$fx"' EXIT
+fail_case() { echo "FAIL V3.33: $*"; failures=1; }
+
+# $1 = file: prints "<file>: <sentence>" for each sentence that claims a gate.
+gate_claims() {
+  awk 'BEGIN { RS = "" } { gsub(/\n/, " "); gsub(/[*_]/, ""); print }' "$1" | awk -v f="$1" '
+    {
+      n = split($0, part, /\. |\|/)
+      for (i = 1; i <= n; i++) {
+        l = tolower(part[i])
+        if (index(l, "you do not own")) continue
+        if (l ~ /return gate results|gate results with|executes the applicable gates|writes behavior-first regression coverage|gate execution|gates green/)
+          print f ": " part[i]
+      }
+    }'
+}
+
+grep -l '^  readOnly: true$' "$root"/agents/*.md > "$fx/targets" 2>/dev/null
+[ -s "$fx/targets" ] || { echo "NOT VERIFIED V3.33: no canonical agent declares readOnly: true"; exit 2; }
+printf '%s\n' "$root/references/team-execution-protocol.md" "$root/manifests/skill-seniority@1.md" >> "$fx/targets"
+while IFS= read -r target; do
+  if [ -f "$target" ]; then gate_claims "$target"; else echo "$target: the file is missing"; fi
+done < "$fx/targets" > "$fx/claims"
+while IFS= read -r claim; do fail_case "$claim"; done < "$fx/claims"
+printf 'V3.33 probe: files=%s claims=%s\n' "$(wc -l < "$fx/targets" | tr -d ' ')" "$(wc -l < "$fx/claims" | tr -d ' ')"
+
+# Controls: one fixture per line of the table; "claim" must be reported, "clean" must not.
+detected=0
+controls=0
+while IFS='|' read -r want name text; do
+  [ -n "$name" ] || continue
+  controls=$((controls + 1))
+  printf '%b\n' "$text" > "$fx/c-$name.md"
+  if [ -n "$(gate_claims "$fx/c-$name.md")" ]; then got=claim; else got=clean; fi
+  if [ "$got" = "$want" ]; then detected=$((detected + 1)); else fail_case "control $name gave $got, expected $want"; fi
+done <<'CONTROLS'
+claim|backend|5. `validate` · `staff-reviewer` — load `testing-strategy` and\n   `engineering-review`; return gate results with command output and findings\n   by severity against SRP, OCP, LSP, ISP and DIP. An applicable `NOT VERIFIED`\n   blocks.
+claim|data|5. `validate` · `staff-reviewer` — load `database-engineering` for the\n   migration and index checks; return gate results, both deployment-order\n   outcomes and findings by severity. An applicable `NOT VERIFIED` blocks.
+claim|devops|5. `validate` · `staff-reviewer` — load `security-review` for the pipeline\n   controls; return gate results, the approval/digest comparison and findings\n   by severity. An applicable `NOT VERIFIED` blocks.
+claim|frontend|5. `validate` · `staff-reviewer` — load `accessibility`, `core-web-vitals`,\n   `seo` and `performance` as applicable. Return gate results with measured\n   before-and-after evidence and findings by severity; an applicable\n   `NOT VERIFIED` blocks.
+claim|mobile|5. `validate` · `staff-reviewer` — load `testing-strategy` and `accessibility`;\n   return gate results with rendered RTL assertions where applicable and\n   findings by severity. An applicable `NOT VERIFIED` blocks.
+claim|protocol-role|\0174 `staff-reviewer` \0174 Evidence-based findings and gate execution \0174 Editing the code it reviews \0174
+claim|protocol-validate|\0174 5 Validate \0174 `validate` \0174 `staff-reviewer` \0174 Change set exists \0174 Gate results with evidence and findings by severity \0174
+claim|protocol-deliver|\0174 6 Deliver \0174 `deliver` \0174 `tech-lead` \0174 Gates green \0174 Copy-ready delivery content and returned checklist \0174
+claim|manifest-tdd|\0174 test-driven-development \0174 staff-reviewer \0174 validate \0174 Writes behavior-first regression coverage. \0174
+claim|manifest-testing|\0174 testing-strategy \0174 staff-reviewer \0174 validate \0174 Selects and executes the applicable gates. \0174
+claim|emphasis|Return **gate** _results_ with the command output.
+claim|wrapped|Return gate\nresults with the command output.
+claim|mixed|You do not own the audit. Return gate results with the command output.
+clean|exempt|You do **not** own architecture selection, the mechanical\ncompliance sweep, gate execution as an independent verifier, or PR writing.
+clean|compliant|Return the gate commands to run with their pass criteria, and evaluate the gate output the caller supplies.
+CONTROLS
+printf 'V3.33 probe: controls detected=%s of %s\n' "$detected" "$controls"
+[ "$controls" -eq 15 ] || fail_case "the control table holds $controls controls, not 15"
+[ "$failures" -eq 0 ] && echo "V3.33 PASS" || echo "V3.33 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.34 the agent classes of `schemas/subagent-contract.md`. The block extracts
+  `parse_canonical` and `gate_class` from the bootstrap block of
+  `workflows/bootstrap.md` and runs them in a subshell. Every canonical agent of
+  `agents/` (an agent with the `ai-engineering.subagent.v1` schema) must pass the
+  gate. One table holds a fixture per class that must pass and one per rule that
+  must be rejected: a tool outside the class (a reader with `shell` or `edit`, a
+  writer with `shell`, a web tool, `skill`, or `delegate`, a runner with `edit`,
+  `write`, or a web tool, a state-writer with `edit` or `shell`), a missing
+  required tool, `readOnly` that does not match the class, a `scope` that does
+  not match the class, an `editSurface` that is missing for a writer or present
+  on another class, and an unknown class. A rejection is the status 1 of the
+  gate, never a failed parse. Each of eight mutations of the extracted gate
+  (accept an unknown class, skip the tool check, skip the required tool, skip
+  `readOnly`, skip `scope`, skip the edit surface, accept an edit surface on any
+  class, let a writer list `shell`) must change at least one fixture result. The
+  contract must name the classes `reader`, `writer`, `runner`, and `state-writer`,
+  the invariant `editSurface: caller-declared`, and the reasons `partial`,
+  `blocked`, and `needs-surface` with the rule that a reason comes only with
+  `DETENIDO` (R-216).
+
+```sh
+if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
+root="$(cd "${1:-.}" && pwd)"
+failures=0
+for cmd in awk grep sed mktemp cmp sh; do
+  command -v "$cmd" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.34: $cmd is not available, no file was read"; exit 2; }
+done
+fx=$(mktemp -d "${TMPDIR:-/tmp}/v334.XXXXXX") || { echo "NOT VERIFIED V3.34: mktemp failed"; exit 2; }
+trap 'rm -rf "$fx"' EXIT
+fail_case() { echo "FAIL V3.34: $*"; failures=1; }
+
+awk '/^## The block$/{s=1;next} s&&/^```sh$/{f=1;next} f&&/^```$/{exit} f' \
+  "$root/workflows/bootstrap.md" > "$fx/block.sh"
+[ -s "$fx/block.sh" ] || { echo "NOT VERIFIED V3.34: the bootstrap block could not be extracted"; exit 2; }
+extract_fn() { awk -v n="$1" '$0 ~ "^    " n "\\(\\) \\{$" {f=1} f{print} f && /^    }$/ {exit}' "$2"; }
+extract_fn parse_canonical "$fx/block.sh" > "$fx/parse.fn"
+extract_fn gate_class "$fx/block.sh" > "$fx/gate.fn"
+{ [ -s "$fx/parse.fn" ] && [ -s "$fx/gate.fn" ]; } \
+  || { echo "NOT VERIFIED V3.34: parse_canonical or gate_class could not be extracted"; exit 2; }
+mkdir -p "$fx/work" || { echo "NOT VERIFIED V3.34: mkdir failed"; exit 2; }
+
+# run_gate <gate-function-file> <definition>: prints pass, reject, or error.
+run_gate() {
+  ( work="$fx/work"
+    . "$fx/parse.fn"; . "$1"
+    parse_canonical "$2" || { echo error; exit 0; }
+    if gate_class; then echo pass; else
+      [ -n "$PC_GATE_WHY" ] && echo reject || echo error
+    fi )
+}
+# mkdef <file> <class> <tools> <readOnly> <scope> <editSurface>: "-" means absent.
+mkdef() {
+  { printf '%s\n' '---' 'schema: ai-engineering.subagent.v1' 'id: fx-class' 'name: Fixture' 'description: fixture' 'mode: underneath'
+    [ "$2" = "-" ] || printf '%s\n' "class: $2"
+    printf '%s\n' 'tools:'
+    for t in $3; do printf '%s\n' "  - $t"; done
+    printf '%s\n' 'invariants:' "  readOnly: $4"
+    [ "$5" = "-" ] || printf '%s\n' "  scope: $5"
+    [ "$6" = "-" ] || printf '%s\n' "  editSurface: $6"
+    printf '%s\n' '---' '' '# Fixture' 'intro.'; } > "$1"
+}
+
+# Every canonical agent of the catalog passes the gate.
+agents_n=0
+for a in "$root"/agents/*.md; do
+  grep -q '^schema: ai-engineering.subagent.v1$' "$a" || continue
+  agents_n=$((agents_n + 1))
+  [ "$(run_gate "$fx/gate.fn" "$a")" = pass ] || fail_case "$(basename "$a") is rejected by the class gate"
+done
+[ "$agents_n" -gt 0 ] || fail_case "no canonical agent was found in agents/"
+printf 'V3.34 probe: canonical agents=%s\n' "$agents_n"
+
+# Fixtures: want | name | class | tools | readOnly | scope | editSurface.
+cat > "$fx/cases" <<'CASES'
+pass|reader-default|-|read grep glob webfetch websearch skill|true|target-project|-
+pass|reader-explicit|reader|read grep|true|evidence-only|-
+pass|writer|writer|read grep glob edit write|false|target-project|caller-declared
+pass|runner|runner|read grep glob shell|false|target-project|-
+pass|state-writer|state-writer|read write|false|evidence-only|-
+reject|reader-shell|-|read grep shell|true|target-project|-
+reject|reader-edit|-|read edit|true|target-project|-
+reject|reader-delegate|-|read delegate|true|target-project|-
+reject|reader-not-readonly|-|read grep|false|target-project|-
+reject|writer-shell|writer|read grep glob edit write shell|false|target-project|caller-declared
+reject|writer-web|writer|read grep glob edit write webfetch|false|target-project|caller-declared
+reject|writer-skill|writer|read grep glob edit write skill|false|target-project|caller-declared
+reject|writer-delegate|writer|read grep glob edit write delegate|false|target-project|caller-declared
+reject|writer-no-surface|writer|read grep glob edit write|false|target-project|-
+reject|writer-readonly|writer|read grep glob edit write|true|target-project|caller-declared
+reject|writer-scope|writer|read grep glob edit write|false|evidence-only|caller-declared
+reject|writer-missing-write|writer|read grep glob edit|false|target-project|caller-declared
+reject|runner-edit|runner|read grep glob shell edit|false|target-project|-
+reject|runner-write|runner|read grep glob shell write|false|target-project|-
+reject|runner-web|runner|read grep glob shell webfetch|false|target-project|-
+reject|runner-skill|runner|read grep glob shell skill|false|target-project|-
+reject|runner-scope|runner|read grep glob shell|false|evidence-only|-
+reject|runner-surface|runner|read grep glob shell|false|target-project|caller-declared
+reject|runner-missing-shell|runner|read grep glob|false|target-project|-
+reject|state-writer-edit|state-writer|read write edit|false|evidence-only|-
+reject|state-writer-shell|state-writer|read write shell|false|evidence-only|-
+reject|state-writer-scope|state-writer|read write|false|target-project|-
+reject|state-writer-surface|state-writer|read write|false|evidence-only|caller-declared
+reject|reader-surface|-|read grep|true|target-project|caller-declared
+reject|unknown-class|admin|read|true|target-project|-
+CASES
+cases_n=0
+# run_cases <gate-function-file>: prints the number of fixtures with a wrong result.
+run_cases() {
+  wrong=0
+  while IFS='|' read -r want name cls tools ro sc es; do
+    [ -n "$name" ] || continue
+    mkdef "$fx/def.md" "$cls" "$tools" "$ro" "$sc" "$es"
+    got=$(run_gate "$1" "$fx/def.md")
+    [ "$got" = "$want" ] || { [ -n "$2" ] || fail_case "fixture $name gave $got, expected $want"; wrong=$((wrong + 1)); }
+  done < "$fx/cases"
+  echo "$wrong"
+}
+cases_n=$(grep -c . "$fx/cases")
+base_wrong=$(run_cases "$fx/gate.fn" "")
+printf 'V3.34 probe: fixtures=%s wrong=%s\n' "$cases_n" "$base_wrong"
+[ "$cases_n" -eq 30 ] || fail_case "the fixture table holds $cases_n fixtures, not 30"
+
+# Mutations of the extracted gate: each must change at least one fixture result.
+detected=0; controls=0
+mutate_gate() { # <name> <sed expression>
+  sed "$2" "$fx/gate.fn" > "$fx/gate-$1.fn"
+  if cmp -s "$fx/gate.fn" "$fx/gate-$1.fn"; then fail_case "mutation $1 changed nothing"; return 1; fi
+  controls=$((controls + 1))
+  w=$(run_cases "$fx/gate-$1.fn" quiet)
+  if [ "$w" -gt 0 ]; then detected=$((detected + 1)); else fail_case "mutation $1 was not detected"; fi
+}
+mutate_gate unknown-class 's/\*) PC_GATE_WHY="unknown class \$_cls"; return 1 ;;/*) _allow=" read "; _need=""; _ro="true"; _sc="" ;;/'
+mutate_gate no-tool-check '/for _t in \$PC_TOOLS; do/,/^      done$/d'
+mutate_gate no-required-tool 's/printf .%s\\n. "\$PC_TOOLS" | grep -qx "\$_t" ||/true ||/'
+mutate_gate no-readonly 's/\[ "\$PC_READONLY" = "\$_ro" \] ||/true ||/'
+mutate_gate no-scope 's/if \[ -n "\$_sc" \] \&\& \[ "\$PC_SCOPE" != "\$_sc" \]; then/if false; then/'
+mutate_gate no-surface 's/\[ "\$PC_EDITSURFACE" = "caller-declared" \] ||/true ||/'
+mutate_gate surface-anywhere 's/elif \[ -n "\$PC_EDITSURFACE" \]; then/elif false; then/'
+mutate_gate writer-shell 's/writer) _allow=" read grep glob edit write "/writer) _allow=" read grep glob edit write shell "/'
+printf 'V3.34 probe: mutations detected=%s of %s\n' "$detected" "$controls"
+[ "$controls" -eq 8 ] || fail_case "the mutation table ran $controls mutations, not 8"
+
+# The contract names the classes, the edit surface, and the reasons.
+c="$root/schemas/subagent-contract.md"
+for w in '`reader`' '`writer`' '`runner`' '`state-writer`' 'editSurface' 'caller-declared' '`partial`' '`blocked`' '`needs-surface`'; do
+  grep -Fq "$w" "$c" || fail_case "schemas/subagent-contract.md does not name $w"
+done
+grep -Fq 'only together with `DETENIDO`' "$c" || fail_case "the contract does not say that a reason comes only with DETENIDO"
+[ "$failures" -eq 0 ] && echo "V3.34 PASS" || echo "V3.34 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.35 the routing data and the client sets. The block reads the registry, the
+  seniority manifest, the trigger manifest, `agents/`, the contract, and the team
+  protocol, and reports one line per defect: a skill on disk that the registry or
+  the seniority manifest lacks (or the reverse), a `skillCount` that differs from
+  the skills on disk, a registry target or trigger delegate that is not an agent,
+  a skill or trigger `load` entry outside the `context.skills` ceiling of the
+  agent that carries it, a `triggerCount` that differs from the table, the `tdd`
+  trigger not placed before `testing`, a `testing` trigger that loads
+  `test-driven-development`, client sets that differ from 11 (Claude: every
+  agent), 9 (OpenCode: every agent except a `writer` or `runner`) and the 5
+  readers `architect explore planner reviewer reviewer-pr` (Codex), a new agent
+  whose `name` differs from its `id`, a reason that is missing from the contract
+  or the protocol table, an agent that lists an unknown reason, and
+  `needs-surface` outside class `writer`. It also reports a dispatch rule
+  (delegation, parallel, edit surface, test-first) missing from the protocol,
+  `agents/orchestrator.md` or `agents/coder.md`; a test-first scenario whose RED
+  run passes at once and that the protocol does not end `DETENIDO` with
+  `reason: blocked`; and a catalog table in `references/subagent-projection.md`
+  that does not list every agent or does not mark exactly `orchestrator`,
+  `coder`, `explore` and `external-auditor` as main. Nineteen controls, each a
+  copy of the routing data with one of these defects, must be reported (R-217).
+
+```sh
+if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi
+root="$(cd "${1:-.}" && pwd)"
+failures=0
+for cmd in awk grep sed mktemp sort comm cp mv; do
+  command -v "$cmd" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.35: $cmd is not available, no file was read"; exit 2; }
+done
+fx=$(mktemp -d "${TMPDIR:-/tmp}/v335.XXXXXX") || { echo "NOT VERIFIED V3.35: mktemp failed"; exit 2; }
+trap 'rm -rf "$fx"' EXIT
+fail_case() { echo "FAIL V3.35: $*"; failures=1; }
+
+# $1 = agent file; prints the skills of its context.skills ceiling, one per line.
+ceiling() { awk '/^---$/{n++; next} n!=1{next} /^  skills:/{s=1; next} s && /^    - /{print $2; next} s{exit}' "$1"; }
+# $1 = agent file, $2 = top-level key; prints its value.
+topkey() { awk -v k="$2" '/^---$/{n++; next} n==1 && $1==k":"{sub(/^[^ ]+ /, ""); print; exit}' "$1"; }
+# $1 = markdown file with a table; prints its rows as the cells separated by a tab, without header rows.
+rows() { awk -F'|' '/^\| /{ if ($2 ~ /^ (id|skill) /) next; out=""; for (i = 2; i < NF; i++) { c=$i; gsub(/^ +| +$/, "", c); out = out (i > 2 ? "\t" : "") c } print out }' "$1"; }
+v1() { grep -q '^schema: ai-engineering.subagent.v1$' "$1"; }
+
+# $1 = repository root; prints one line per defect of the routing data and of the client sets.
+check() {
+  r="$1"
+  reg="$r/manifests/skill-registry@1.md"; sen="$r/manifests/skill-seniority@1.md"; trg="$r/manifests/skill-triggers@1.md"
+  ( cd "$r/skills" && for d in */; do printf '%s\n' "${d%/}"; done ) | sort > "$fx/skills.txt"
+  rows "$reg" | awk -F'\t' '{print $1}' | sort > "$fx/reg.txt"
+  rows "$sen" | awk -F'\t' '{print $1}' | sort > "$fx/sen.txt"
+  comm -3 "$fx/skills.txt" "$fx/reg.txt" | sed 's/^[[:space:]]*/registry and skills differ: /'
+  comm -3 "$fx/skills.txt" "$fx/sen.txt" | sed 's/^[[:space:]]*/seniority and skills differ: /'
+  n=$(wc -l < "$fx/skills.txt" | tr -d ' ')
+  for f in "$reg" "$sen"; do
+    c=$(awk '/^---$/{k++; next} k==1 && /^skillCount:/{print $2}' "$f")
+    [ "$c" = "$n" ] || echo "skillCount of ${f##*/} is $c, skills on disk $n"
+  done
+  # a registry target names an agent that exists, and a v1 agent lists the skill in its ceiling
+  rows "$reg" | while IFS="$(printf '\t')" read -r sid target rest; do
+    case "$target" in
+      subagent:*) a=${target#subagent:}
+        if [ ! -f "$r/agents/$a.md" ]; then echo "registry: $sid targets the missing agent $a"
+        elif v1 "$r/agents/$a.md" && ! ceiling "$r/agents/$a.md" | grep -qx "$sid"; then echo "registry: $sid is not in the ceiling of $a"; fi ;;
+    esac
+  done
+  # a trigger delegates to an agent that exists, its load set is inside the delegate ceiling, its count and order hold
+  tn=$(rows "$trg" | wc -l | tr -d ' ')
+  tc=$(awk '/^---$/{k++; next} k==1 && /^triggerCount:/{print $2}' "$trg")
+  [ "$tc" = "$tn" ] || echo "triggerCount is $tc, the table holds $tn triggers"
+  rows "$trg" | while IFS="$(printf '\t')" read -r tid match prof load deleg lens mode flags; do
+    [ "$deleg" = root ] && continue
+    if [ ! -f "$r/agents/$deleg.md" ]; then echo "trigger $tid delegates to the missing agent $deleg"; continue; fi
+    v1 "$r/agents/$deleg.md" || continue
+    ceiling "$r/agents/$deleg.md" > "$fx/ceil.txt"
+    printf '%s\n' "$load" | tr ',' '\n' | sed 's/^ *//; s/ *$//' | while read -r l; do
+      [ -n "$l" ] && [ "$l" != "—" ] || continue
+      grep -qx "$l" "$fx/ceil.txt" || echo "trigger $tid loads $l outside the ceiling of $deleg"
+    done
+  done
+  ti=$(rows "$trg" | awk -F'\t' '$1=="tdd"{print NR}'); te=$(rows "$trg" | awk -F'\t' '$1=="testing"{print NR}')
+  { [ -n "$ti" ] && [ -n "$te" ] && [ "$ti" -lt "$te" ]; } || echo "the tdd trigger does not come before the testing trigger"
+  rows "$trg" | awk -F'\t' '$1=="testing" && $4 ~ /test-driven-development/{print "the testing trigger loads test-driven-development"}'
+  # the client sets follow the classes
+  cl=""; oc=""; cx=""
+  for f in "$r"/agents/*.md; do
+    id=${f##*/}; id=${id%.md}; cl="$cl $id"
+    if v1 "$f"; then
+      c=$(topkey "$f" class); c=${c:-reader}
+      case "$c" in writer|runner) ;; *) oc="$oc $id" ;; esac
+      [ "$c" = reader ] && cx="$cx $id"
+    else oc="$oc $id"; fi
+  done
+  [ "$(printf '%s\n' $cl | wc -l | tr -d ' ')" = 11 ] || echo "Claude set is not 11:$cl"
+  [ "$(printf '%s\n' $oc | wc -l | tr -d ' ')" = 9 ] || echo "OpenCode set is not 9:$oc"
+  [ "$(printf '%s\n' $cx | sort | tr '\n' ' ')" = "architect explore planner reviewer reviewer-pr " ] || echo "Codex set is not the 5 readers:$cx"
+  # a new agent is named by its id, and the reasons agree across the contract, the protocol, and the agents
+  for a in planner architect implementer verifier reviewer; do
+    [ "$(topkey "$r/agents/$a.md" name)" = "$a" ] || echo "agent $a has a name that differs from its id"
+  done
+  for reason in partial blocked needs-surface; do
+    grep -q "\`$reason\`" "$r/schemas/subagent-contract.md" || echo "the contract does not name the reason $reason"
+    grep -q "^| \`$reason\` |" "$r/references/team-execution-protocol.md" || echo "the protocol does not define the reason $reason"
+  done
+  for f in "$r"/agents/*.md; do
+    awk '/^---$/{n++; next} n==1 && /^  reasons:/{s=1; next} n==1 && s && /^    - /{print $2; next} n==1 && s{exit}' "$f" | while read -r x; do
+      case "$x" in partial|blocked|needs-surface) ;; *) echo "${f##*/} lists the unknown reason $x" ;; esac
+    done
+  done
+  grep -l 'needs-surface' "$r"/agents/*.md | while read -r f; do
+    [ "$(topkey "$f" class)" = writer ] || awk '/^---$/{n++; next} n==1 && /^    - needs-surface$/{print FILENAME " lists needs-surface without class writer"}' "$f"
+  done
+  # the dispatch rules are stated in the protocol and in both dispatching surfaces
+  p="$r/references/team-execution-protocol.md"
+  for h in 'Delegation rule' 'Parallel rule' 'Edit-surface rule' 'Test-first protocol'; do
+    grep -qx "## $h" "$p" || echo "the protocol has no section $h"
+  done
+  for a in orchestrator coder; do
+    for k in 'unless a named reason holds' 'pairwise disjoint' 'edit surface' 'test-first'; do
+      grep -q "$k" "$r/agents/$a.md" || echo "agents/$a.md does not state the rule: $k"
+    done
+  done
+  # test-first scenario: the RED run of a unit passes at once (exit 0); the protocol must end it DETENIDO with reason blocked
+  red=$(awk '/^## Test-first protocol$/{s=1; next} s && /^## /{exit} s' "$p" | tr '\n' ' ' | sed 's/  */ /g')
+  case "$red" in
+    *"Tests that pass mean the behavior exists or the test is wrong: \`DETENIDO\` with \`reason: blocked\`"*) outcome="DETENIDO blocked" ;;
+    *) outcome="undefined" ;;
+  esac
+  [ "$outcome" = "DETENIDO blocked" ] || echo "test-first scenario: a RED run that passes at once ends $outcome, not DETENIDO with reason blocked"
+  # the catalog table lists every agent and marks the four main agents
+  cat="$r/references/subagent-projection.md"
+  awk '/^## Catalog$/{s=1; next} s && /^## /{exit} s && /^[|] `/' "$cat" | awk -F'|' '{id=$2; role=$3; gsub(/[ `]/, "", id); gsub(/ /, "", role); print id, role}' > "$fx/catalog.txt"
+  main=$(awk '$2=="main"{print $1}' "$fx/catalog.txt" | sort | tr '\n' ' ')
+  [ "$main" = "coder explore external-auditor orchestrator " ] || echo "the main agents of the catalog table are: $main"
+  ( cd "$r/agents" && for f in *.md; do printf '%s\n' "${f%.md}"; done ) | sort > "$fx/ids.txt"
+  awk '{print $1}' "$fx/catalog.txt" | sort | comm -3 - "$fx/ids.txt" | sed 's/^[[:space:]]*/the catalog table and agents differ: /'
+}
+
+check "$root" > "$fx/defects"
+while IFS= read -r d; do fail_case "$d"; done < "$fx/defects"
+printf 'V3.35 probe: defects=%s\n' "$(wc -l < "$fx/defects" | tr -d ' ')"
+
+# Controls: a copy of the routing data with one defect each; every one must be reported.
+mkdir -p "$fx/copy/skills" "$fx/copy/schemas" "$fx/copy/references"
+for d in "$root"/skills/*/; do mkdir -p "$fx/copy/skills/$(basename "$d")"; done
+cp -R "$root/manifests" "$root/agents" "$fx/copy/"
+cp "$root/schemas/subagent-contract.md" "$fx/copy/schemas/"
+cp "$root/references/team-execution-protocol.md" "$root/references/subagent-projection.md" "$fx/copy/references/"
+detected=0; controls=0
+control() { # $1 = name, $2 = file inside the copy, $3 = sed script
+  controls=$((controls + 1))
+  rm -rf "$fx/mut"; cp -R "$fx/copy" "$fx/mut"
+  sed "$3" "$fx/mut/$2" > "$fx/mut/edit.tmp" && mv "$fx/mut/edit.tmp" "$fx/mut/$2"
+  if cmp -s "$fx/mut/$2" "$fx/copy/$2"; then fail_case "control $1 could not change $2"; return; fi
+  if [ -n "$(check "$fx/mut")" ]; then detected=$((detected + 1)); else fail_case "control $1 was not reported"; fi
+}
+control registry-missing-agent manifests/skill-registry@1.md 's/| api-contract-design | subagent:architect |/| api-contract-design | subagent:nobody |/'
+control ceiling agents/architect.md '/^    - api-contract-design$/d'
+control trigger-order manifests/skill-triggers@1.md 's/^| tdd |/| zz-tdd |/'
+control trigger-load manifests/skill-triggers@1.md 's/| testing-strategy | verifier |/| testing-strategy, test-driven-development | verifier |/'
+control trigger-count manifests/skill-triggers@1.md 's/^triggerCount: 16$/triggerCount: 15/'
+control trigger-delegate manifests/skill-triggers@1.md 's/| reviewer | security |/| reviewer-x | security |/'
+control seniority-row manifests/skill-seniority@1.md '/^| seo |/d'
+control skill-count manifests/skill-registry@1.md 's/^skillCount: 34$/skillCount: 33/'
+control class-set agents/implementer.md 's/^class: writer$/class: reader/'
+control agent-name agents/implementer.md 's/^name: implementer$/name: Implementer/'
+control protocol-reason references/team-execution-protocol.md 's/needs-surface/x-surface/g'
+control contract-reason schemas/subagent-contract.md 's/needs-surface/x-surface/g'
+control unknown-reason agents/verifier.md 's/^    - blocked$/    - broken/'
+control delegation-rule agents/orchestrator.md 's/unless a named reason holds/unless a reason holds/'
+control parallel-rule agents/coder.md 's/pairwise disjoint/disjoint/'
+control surface-rule references/team-execution-protocol.md 's/^## Edit-surface rule$/## Surface/'
+control test-first-rule agents/coder.md 's/test-first/tf/g'
+control red-rule references/team-execution-protocol.md 's/Tests that pass mean/Tests that pass may mean/'
+control main-agents references/subagent-projection.md 's/^| `explore` | main |/| `explore` | subagent |/'
+printf 'V3.35 probe: controls detected=%s of %s\n' "$detected" "$controls"
+[ "$controls" -eq 19 ] || fail_case "the control list holds $controls controls, not 19"
+[ "$failures" -eq 0 ] && echo "V3.35 PASS" || echo "V3.35 FAIL"
 [ "$failures" -eq 0 ]
 ```

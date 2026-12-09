@@ -9,7 +9,7 @@ Before any other action in a session that starts in this repository, run this
 one line from the repository root and read its output:
 
 ```sh
-LC_ALL=C sh -c 'r=$(git rev-parse --show-toplevel 2>/dev/null) || { echo missing; exit 0; }; k=$(printf "%s" "$r" | cksum | awk "{print \$1}"); f=$(for s in "$r"/skills/*/SKILL.md; do [ -f "$s" ] && printf "%s\n" "${s#"$r"/}"; done | cksum); if [ "$(sed -n 2p "${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/bootstrap/$k.v4.done" 2>/dev/null)" = "$f" ]; then echo ready; else echo missing; fi' || echo missing
+LC_ALL=C sh -c 'r=$(git rev-parse --show-toplevel 2>/dev/null) || { echo missing; exit 0; }; k=$(printf "%s" "$r" | cksum | awk "{print \$1}"); f=$(for s in "$r"/skills/*/SKILL.md; do [ -f "$s" ] && printf "%s\n" "${s#"$r"/}"; done | cksum); if [ "$(sed -n 2p "${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/bootstrap/$k.v5.done" 2>/dev/null)" = "$f" ]; then echo ready; else echo missing; fi' || echo missing
 ```
 
 - `ready`: continue with the user's request.

@@ -32,31 +32,41 @@ force, and the Orchestrator joins every result before the phase is reported.
 | 1 Detect, 2 Understand | `root` | underneath | task context, design requirements, evidence |
 | 1 Detect, 4 Repository | `root` | underneath | stack, architecture, conventions, evidence |
 | 8 Complexity | `root` | underneath | classification rationale |
-| 8 Architecture | the matching domain subagent | underneath | structure decision, pattern selection with forces |
-| 8 Contracts | `backend` | underneath | the contract, before a boundary changes |
+| 8 Architecture | `architect`, one instance per concern and lens | parallel | structure decision, pattern selection with forces |
+| 8 Contracts | `architect` (lens `api-contract-design`) | parallel | the contract, before a boundary changes |
 | 9 Pre-code design review | `external-auditor` | parallel | fresh-context review verdict and dispositions |
-| 10 Implement | `coder` (primary surface) | underneath | the change set and gate evidence |
-| 11 Validate | `root` | parallel | structural compliance of the change set |
+| 10 Plan units | `planner` (Medium or higher rigor, or more than one unit) | underneath | units with edit surfaces, criteria, gates, `parallel` and `test-first` marks |
+| 10 Implement | `coder` (primary surface); `implementer` per unit where the client has it | parallel | the change set |
+| 11 Validate | `verifier` runs the authorized gate commands where the client has it, otherwise the dispatching surface runs them inline; `root` runs the structural compliance | underneath | gate evidence (command, exit code, output tail) and structural compliance of the change set |
+| 11 Review | `reviewer`, one instance per lens | parallel | in-flight findings by lens, with evidence |
 | 12 Review | `reviewer-pr` | underneath | PR-focused findings by file and line, with evidence |
 | 14 PR preparation | `writer-pr` | underneath | copy-ready content written to the neutral state root |
 | Learning Cycle | `external-auditor` | fresh | independent audit findings |
 
-"the matching domain subagent" means the one of `frontend`, `backend`, `data`,
-`devops`, `mobile` or `security` whose responsibility covers the task. The
-orchestrator selects it; a read-only subagent never dispatches another. `coder`
-is a primary implementation surface, not a subagent and not a second
-composition root, and may dispatch them. The orchestrator alone binds the client
-tools and selects the concrete adapters. Project and skill reading is dispatched
-as `explore` on OpenCode and as `Explore` in Claude. A domain loads
-`architecture-advisor` from its own allowlist, so `mobile` uses the same folder
-architecture skill as `frontend`.
+A subagent owns a function and the domain is a lens: the dispatch names the
+skills it loads (`references/team-execution-protocol.md`). Only a dispatching
+surface fans out: the orchestrator, or `coder` as a primary session; a subagent
+never dispatches another. `coder` is a primary implementation surface, not a
+subagent and not a second composition root. The orchestrator alone binds the
+client tools, selects the concrete adapters and writes the activity file.
+Project and skill reading is dispatched as `explore` on OpenCode and as
+`Explore` in Claude. N `implementer` run in parallel only on pairwise disjoint
+declared edit surfaces that are a subset of the approved scope manifest;
+same-file units run in sequence, a width above 4 is put to the user first, and
+the dispatching surface takes the repository snapshot around each wave.
+
+Each client gets the team it can run. Claude Code carries the whole team,
+including `implementer` and `verifier`. OpenCode carries the readers
+(`explore`, `planner`, `architect`, `reviewer`, `reviewer-pr`) and `writer-pr`;
+Codex carries the readers only. Where `implementer` or `verifier` is absent, the
+dispatching surface writes and runs the gates inline, as before, and the
+workflow does not change.
 
 The optional web audits (`accessibility`, `core-web-vitals`, `performance`,
-`seo`) are skills in the `frontend` and `mobile` allowlists. They run only when
-the approved requirement names those dimensions. Implementation is the `coder`
-primary surface: the user selects `coder` (Sonnet) to write the target project
-with `implementation-recipes`, and `coder` dispatches the domain subagents for
-findings. The orchestrator prepares and validates the plan and remains the
+`seo`) are lenses of the `reviewer`. They run only when the approved
+requirement names those dimensions. Implementation is the `coder` primary
+surface: the user selects `coder` (Sonnet) to write the target project with
+`implementation-recipes`, and `coder` dispatches the team subagents. The orchestrator prepares and validates the plan and remains the
 composition root.
 
 Per-mode contexts, retrieval profiles, the IR-lite contract, the tool map, and

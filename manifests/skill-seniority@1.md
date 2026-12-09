@@ -2,7 +2,7 @@
 id: skill-seniority@1
 schemaVersion: 1
 registryId: skill-registry@1
-protocolId: domain-execution-protocol
+protocolId: team-execution-protocol
 seniorities: architect, tech-lead, senior-engineer, staff-reviewer
 skillCount: 34
 enumeratedOn: "2026-11-23"
@@ -10,31 +10,34 @@ enumeratedOn: "2026-11-23"
 
 # Skill seniority: skill-seniority@1
 
-Data consumed by the six domain subagents. It maps each skill to the seniority
-a subagent adopts while executing that skill. Seniority belongs to the step,
-not to the subagent: the same subagent is an `architect` at one step and a
-`tech-lead` at the next.
+Data consumed by the function subagents (`planner`, `architect`, `implementer`,
+`verifier`, `reviewer`) and `explore`. It maps each skill to the seniority a
+subagent adopts while executing that skill. Seniority belongs to the step, not
+to the subagent: the same subagent is an `architect` at one step and a
+`tech-lead` at the next. A subagent has a default seniority that applies only
+when no skill is loaded; otherwise rule 1 decides.
 
 The orchestrator keeps routing in `manifests/skill-registry@1.md`. A registry
-`target` is the default route, not an ownership lock. Any domain may load any
+`target` is the default route, not an ownership lock. Any function subagent may load any
 skill named in its own `context.skills` allowlist, including a skill whose
-default route names another domain. That is what lets `mobile` load
-`architecture-advisor` and `references/folder-architectures.md` for a React
-Native folder tree.
+default route names another agent. The domain is a lens: the dispatch names the
+skills, so the same `architect` loads `architecture-advisor` and
+`references/folder-architectures.md` for a React Native folder tree or an HTTP
+service tree.
 
 This file is data, not executable behavior. No client projection reads it; the
 canonical subagent bodies instruct the agent to resolve it at retrieval time.
 
 ## Rules
 
-1. One row per skill. A skill has one seniority across every domain.
+1. One row per skill. A skill has one seniority across every agent.
 2. Resolve the row before loading the skill. Adopt that seniority for that step
    only, then release it when the step ends.
 3. Record every step in the returned checklist as
    `[ x ] F<phase> · <seniority> · <skill> → <artifact>`.
 4. A skill loaded in a phase other than its `phase` column keeps its seniority.
    The agent records the deviation and its reason in the same step line.
-5. Phase ids are those in `references/domain-execution-protocol.md`.
+5. Phase ids are those in `references/team-execution-protocol.md`.
 6. Adding or removing a skill updates this table, `skillCount`, and
    `manifests/skill-registry@1.md` in the same change set.
 
@@ -72,8 +75,8 @@ canonical subagent bodies instruct the agent to resolve it at retrieval time.
 | seo | staff-reviewer | validate | Produces search-visibility evidence. |
 | stack-detection | tech-lead | understand | Detects stack and versions before decisions. |
 | task-context | tech-lead | understand | Normalizes requirements and acceptance criteria. |
-| test-driven-development | staff-reviewer | validate | Writes behavior-first regression coverage. |
-| testing-strategy | staff-reviewer | validate | Selects and executes the applicable gates. |
+| test-driven-development | senior-engineer | build | Drives the tests of a unit before its code, under the test-first protocol. |
+| testing-strategy | staff-reviewer | validate | Selects the applicable gates and evaluates their supplied output. |
 | ui-ux-design | senior-engineer | build | Applies UX rules by platform. |
 | vulnerability-catalog | staff-reviewer | validate | Supplies category evidence for security findings. |
 

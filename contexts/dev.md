@@ -26,12 +26,15 @@ small, explicit context — the root session sends this, not the whole catalog.
 
 ## Boundaries
 
-- Read-only subagents do not edit repository files or write to the home
-  directory; they return findings.
+- Readers do not edit repository files or write to the home directory; they
+  return findings. The `implementer` edits only its declared edit surface and
+  the `verifier` runs only the commands it is authorized; neither commits.
 - The composition root is `agents/orchestrator.md`; it alone binds the client
   tools and selects the concrete adapters. `coder` is the primary implementation
-  surface and may dispatch the read-only domain subagents; it is a primary
-  agent outside the v1 subagent contract and is not a second composition root.
+  surface and a dispatching surface for the team subagents (`explore`,
+  `planner`, `architect`, `implementer`, `verifier`, `reviewer`); it is a
+  primary agent outside the v1 subagent contract and is not a second
+  composition root, and it writes no status file.
   A subagent does not dispatch another subagent unless its contract lists
   `delegate`.
 - Budgets are report-only. Exceeding a budget reports and refines retrieval;

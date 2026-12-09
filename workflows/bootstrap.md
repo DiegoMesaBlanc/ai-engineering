@@ -179,7 +179,7 @@ restart the client once after the first run.
     # repository "missing" and the first-run gate retries on the next session.
     key=$(printf '%s' "$root" | cksum | awk '{print $1}')
     base_key="$key"
-    key="$base_key.v4"
+    key="$base_key.v5"
     record="$state/bootstrap/$key.done"
     if [ -f "$record" ] && rm -f "$record"; then
       note "invalidated ready record for this run (key $key)"
@@ -254,6 +254,9 @@ restart the client once after the first run.
           else if ($0 ~ /^model:[ \t]*/)       { sub(/^model:[ \t]*/, ""); print "F\tmodel\t" $0 }
           else if ($0 ~ /^  profile:[ \t]*/)   { sub(/^  profile:[ \t]*/, ""); print "F\tprofile\t" $0 }
           else if ($0 ~ /^  readOnly:[ \t]*/)  { sub(/^  readOnly:[ \t]*/, ""); print "F\treadOnly\t" $0 }
+          else if ($0 ~ /^class:[ \t]*/)       { sub(/^class:[ \t]*/, ""); print "F\tclass\t" $0 }
+          else if ($0 ~ /^  scope:[ \t]*/)     { sub(/^  scope:[ \t]*/, ""); print "F\tscope\t" $0 }
+          else if ($0 ~ /^  editSurface:[ \t]*/) { sub(/^  editSurface:[ \t]*/, ""); print "F\teditSurface\t" $0 }
           else if ($0 ~ /^  skills:[ \t]*/)    { sk=1 }
           else if ($0 ~ /^tools:[ \t]*/)       { tl=1 }
           next
@@ -271,6 +274,9 @@ restart the client once after the first run.
       PC_MODEL=$(awk -F '\t' '$1=="F" && $2=="model"{print $3;exit}' "$_rec")
       PC_PROFILE=$(awk -F '\t' '$1=="F" && $2=="profile"{print $3;exit}' "$_rec")
       PC_READONLY=$(awk -F '\t' '$1=="F" && $2=="readOnly"{print $3;exit}' "$_rec")
+      PC_CLASS=$(awk -F '\t' '$1=="F" && $2=="class"{print $3;exit}' "$_rec")
+      PC_SCOPE=$(awk -F '\t' '$1=="F" && $2=="scope"{print $3;exit}' "$_rec")
+      PC_EDITSURFACE=$(awk -F '\t' '$1=="F" && $2=="editSurface"{print $3;exit}' "$_rec")
       PC_TOOLS=$(awk -F '\t' '$1=="T"{print $2}' "$_rec")
       PC_SKILLS=$(awk -F '\t' '$1=="S"{print $2}' "$_rec")
       return 0
@@ -284,12 +290,54 @@ restart the client once after the first run.
       '$HOME/'*) abs_state="$HOME/${abs_state#\$HOME/}" ;;
     esac
 
+    # Skills are never preloaded into a projection. ondemand_note prints the
+    # on-demand Skill sentence for one client, or nothing when the canonical
+    # allowlist is empty: Claude and Codex read <root>/skills/<id>/SKILL.md with
+    # their read tool, OpenCode loads it with its per-id skill grant. skill_rule
+    # is the read-only Claude permission rule that the user adds (never written
+    # by this block); with <root> absolute it expands to Read(//...).
+    skill_rule() { printf 'Read(/%s/**)' "$root"; }
+    ondemand_note() {
+      _ids=$(printf '%s\n' "$PC_SKILLS" | awk 'NF{printf "%s`%s`", sep, $0; sep=", "}')
+      [ -n "$_ids" ] || return 0
+      case "$1" in
+        claude) printf ' Skills load on demand: when a step names one, read `%s/skills/<id>/SKILL.md` with Read; a repository path inside a Skill resolves from `%s`. If that read, or the read of another repository path a step names, is denied, stop with DETENIDO and name the missing rule `%s`. Allowed: %s.' "$root" "$root" "$(skill_rule)" "$_ids" ;;
+        codex) printf 'Skills load on demand: when a step names one, read `%s/skills/<id>/SKILL.md`; a repository path inside a Skill resolves from `%s`. If that read fails, stop with DETENIDO and name the path. Allowed: %s.' "$root" "$root" "$_ids" ;;
+        opencode) printf ' Skills load on demand: when a step names one, load it with the skill tool by its id. Allowed: %s.' "$_ids" ;;
+      esac
+    }
+    # ondemand_check verifies that text carries the on-demand sentence of one
+    # client when the allowlist is not empty (every id, and the path, rule, and
+    # DETENIDO where the client reads files), and no such sentence otherwise.
+    ondemand_check() {
+      _c="$1"; _t="$2"
+      if printf '%s\n' "$PC_SKILLS" | grep -q .; then
+        for _s in $PC_SKILLS; do printf '%s\n' "$_t" | grep -Fq "\`$_s\`" || return 1; done
+        case "$_c" in
+          claude)
+            printf '%s\n' "$_t" | grep -Fq "$root/skills/<id>/SKILL.md" || return 1
+            printf '%s\n' "$_t" | grep -Fq "$(skill_rule)" || return 1
+            printf '%s\n' "$_t" | grep -Fq 'DETENIDO' || return 1 ;;
+          codex)
+            printf '%s\n' "$_t" | grep -Fq "$root/skills/<id>/SKILL.md" || return 1
+            printf '%s\n' "$_t" | grep -Fq 'DETENIDO' || return 1 ;;
+          opencode)
+            printf '%s\n' "$_t" | grep -Fq 'with the skill tool by its id' || return 1 ;;
+        esac
+      else
+        ! printf '%s\n' "$_t" | grep -q 'Skills load on demand' || return 1
+      fi
+      return 0
+    }
+
     # emit_projection (Codex) keeps the existing post-parse transformation
     # pipeline byte-for-byte; only frontmatter extraction moved to parse_canonical.
     # Statuses are the same: 0 emitted, 2 guard, 3 legacy.
     emit_projection() {
       src="$1"; dest_dir="$2"
       parse_canonical "$src" || return $?
+      # Status 4: Codex carries reader agents only (schemas/subagent-contract.md).
+      case "${PC_CLASS:-reader}" in reader) ;; *) return 4 ;; esac
       id="$PC_ID"; name="$PC_NAME"; description="$PC_DESCRIPTION"
       mode="$PC_MODE"; profile="$PC_PROFILE"
       tools=$(printf '%s\n' "$PC_TOOLS" | awk 'NF{printf "%s%s",sep,$0;sep=", "}')
@@ -312,6 +360,8 @@ restart the client once after the first run.
         if [ "$mode" = parallel ]; then tail='may continue in parallel'; else tail='waits for your result'; fi
         printf 'Delegation mode: %s — the orchestrator %s. If this instruction conflicts with\n' "$mode" "$tail"
         printf 'agents/%s.md, that canonical file wins.\n\n' "$id"
+        _on=$(ondemand_note codex)
+        if [ -n "$_on" ]; then printf '%s\n\n' "$_on"; fi
         # Inject the two invariant lines immediately before "## Steps".
         printf '%s\n' "$body" | awk '
           /^## Steps$/ && !done {
@@ -369,6 +419,8 @@ restart the client once after the first run.
     emit_opencode() {
       src="$1"; dest_dir="$2"
       parse_canonical "$src" || return $?
+      # Status 4: OpenCode carries no writer and no runner in this version.
+      case "${PC_CLASS:-reader}" in writer|runner) return 4 ;; esac
       out="$dest_dir/$PC_ID.md"
       tmp="$dest_dir/.${PC_ID}.tmp.$$"
       {
@@ -385,27 +437,28 @@ restart the client once after the first run.
           printf '%s\n' '    effect: allow'
         fi
         printf '%s\n' "$PC_SKILLS" | awk 'NF{print "  - action: skill"; print "    resource: " $0; print "    effect: allow"}'
+        # A projection never carries a grant the canonical definition lacks: each
+        # allow below is derived from the canonical tools.
         for a in read grep glob webfetch websearch; do
+          printf '%s\n' "$PC_TOOLS" | grep -qx "$a" || continue
           printf '  - action: %s\n    resource: "*"\n    effect: allow\n' "$a"
         done
         if [ "$PC_READONLY" != true ]; then
-          printf '%s\n' '  - action: shell'
-          printf '%s\n' '    resource: "*"'
-          printf '%s\n' '    effect: allow'
           printf '%s\n' '  - action: edit'
           printf '    resource: %s/*\n' "$abs_state"
           printf '%s\n' '    effect: allow'
         fi
         printf '%s\n' '---'
-        printf '> Canonical delegation mode: %s. The canonical file in agents/ wins on conflict.\n' "$PC_MODE"
+        printf '> Canonical delegation mode: %s. The canonical file in agents/ wins on conflict.%s\n' "$PC_MODE" "$(ondemand_note opencode)"
         printf '%s\n' "$PC_BODY"
       } > "$tmp"
       mv "$tmp" "$out"
       return 0
     }
 
-    # emit_claude: native name/description/tools/skills frontmatter. Readers
-    # never receive Bash or Write even when the canonical file lists shell.
+    # emit_claude: native name/description/tools frontmatter and no skills key,
+    # so no Skill is preloaded; the note line carries the on-demand sentence.
+    # Readers never receive Bash or Write even when the canonical file lists shell.
     emit_claude() {
       src="$1"; dest_dir="$2"
       parse_canonical "$src" || return $?
@@ -456,17 +509,16 @@ shell
           case "
 $PC_TOOLS
 " in *'
+edit
+'*) printf '%s\n' '  - Edit' ;; esac
+          case "
+$PC_TOOLS
+" in *'
 write
 '*) printf '%s\n' '  - Write' ;; esac
         fi
-        if printf '%s\n' "$PC_SKILLS" | grep -q .; then
-          printf '%s\n' 'skills:'
-          printf '%s\n' "$PC_SKILLS" | awk 'NF{print "  - " $0}'
-        else
-          printf '%s\n' 'skills: []'
-        fi
         printf '%s\n' '---'
-        printf '> Canonical delegation mode: %s. The canonical file in agents/ wins on conflict.\n' "$PC_MODE"
+        printf '> Canonical delegation mode: %s. The canonical file in agents/ wins on conflict.%s\n' "$PC_MODE" "$(ondemand_note claude)"
         printf '%s\n' "$PC_BODY"
       } > "$tmp"
       mv "$tmp" "$out"
@@ -484,6 +536,7 @@ write
       ! grep -q '^## Result' "$f" || return 1
       [ "$(grep -c 'No enforced dispatch timeout' "$f")" -eq 1 ] || return 1
       [ "$(grep -c '^Delegation mode:' "$f")" -eq 1 ] || return 1
+      ondemand_check codex "$(cat "$f")" || return 1
       return 0
     }
 
@@ -510,6 +563,43 @@ write
       printf '%s\n' "$PC_TOOLS" | awk 'NF && $0 !~ /^(read|grep|glob|shell|webfetch|websearch|skill|edit|write|todowrite|delegate)$/{bad=1} END{exit bad?1:0}'
     }
 
+    # gate_class closes the tool vocabulary of the class a definition declares
+    # (reader when `class` is absent). The class table lives in
+    # schemas/subagent-contract.md: a reader is read-only and lists only
+    # read, grep, glob, webfetch, websearch, skill; a writer lists exactly
+    # read, grep, glob, edit, write with scope target-project and
+    # `editSurface: caller-declared`; a runner lists exactly read, grep, glob,
+    # shell with scope target-project; a state-writer lists exactly read and
+    # write with scope evidence-only. An unknown class, a tool outside the class,
+    # a missing required tool, a readOnly or scope that does not match the class,
+    # or an editSurface on any class but writer returns 1 and names the cause in
+    # PC_GATE_WHY. The gate keys on the class and never on an agent id.
+    gate_class() {
+      PC_GATE_WHY=""
+      _cls="${PC_CLASS:-reader}"
+      case "$_cls" in
+        reader) _allow=" read grep glob webfetch websearch skill "; _need=""; _ro="true"; _sc="" ;;
+        writer) _allow=" read grep glob edit write "; _need="edit write"; _ro="false"; _sc="target-project" ;;
+        runner) _allow=" read grep glob shell "; _need="shell"; _ro="false"; _sc="target-project" ;;
+        state-writer) _allow=" read write "; _need="write"; _ro="false"; _sc="evidence-only" ;;
+        *) PC_GATE_WHY="unknown class $_cls"; return 1 ;;
+      esac
+      for _t in $PC_TOOLS; do
+        case "$_allow" in *" $_t "*) ;; *) PC_GATE_WHY="tool $_t is outside class $_cls"; return 1 ;; esac
+      done
+      for _t in $_need; do
+        printf '%s\n' "$PC_TOOLS" | grep -qx "$_t" || { PC_GATE_WHY="class $_cls requires tool $_t"; return 1; }
+      done
+      [ "$PC_READONLY" = "$_ro" ] || { PC_GATE_WHY="class $_cls requires readOnly $_ro"; return 1; }
+      if [ -n "$_sc" ] && [ "$PC_SCOPE" != "$_sc" ]; then PC_GATE_WHY="class $_cls requires scope $_sc"; return 1; fi
+      if [ "$_cls" = "writer" ]; then
+        [ "$PC_EDITSURFACE" = "caller-declared" ] || { PC_GATE_WHY="class writer requires editSurface caller-declared"; return 1; }
+      elif [ -n "$PC_EDITSURFACE" ]; then
+        PC_GATE_WHY="editSurface is allowed only for class writer"; return 1
+      fi
+      return 0
+    }
+
     # gate_opencode verifies the deny-first order, per-id skill grants with no
     # wildcard, reader/writer separation, absolute /* boundaries, and verbatim
     # body (including TERMINADO and the intro). "## Result" is asserted only
@@ -528,13 +618,20 @@ write
       nsk=$(printf '%s\n' "$PC_SKILLS" | awk 'NF{n++} END{print n+0}')
       [ "$(printf '%s\n' "$fr" | grep -c '^  - action: skill$')" -eq "$nsk" ] || return 1
       ! printf '%s\n' "$fr" | grep -A1 '^  - action: skill$' | grep -q 'resource: "\*"' || return 1
+      ondemand_check opencode "$(grep -m1 '^> Canonical delegation mode:' "$f")" || return 1
+      # Each read, grep, glob, webfetch, and websearch allow is present exactly
+      # when the canonical definition lists the tool.
+      for a in read grep glob webfetch websearch; do
+        _have=$(printf '%s\n' "$fr" | grep -c "^  - action: $a\$")
+        if printf '%s\n' "$PC_TOOLS" | grep -qx "$a"; then [ "$_have" -eq 1 ] || return 1; else [ "$_have" -eq 0 ] || return 1; fi
+      done
       if [ "$PC_READONLY" = true ]; then
         ! printf '%s\n' "$fr" | grep -q 'external_directory' || return 1
         ! printf '%s\n' "$fr" | grep -q '^  - action: shell$' || return 1
         ! printf '%s\n' "$fr" | grep -q '^  - action: edit$' || return 1
       else
         printf '%s\n' "$fr" | grep -q '^  - action: external_directory$' || return 1
-        printf '%s\n' "$fr" | grep -q '^  - action: shell$' || return 1
+        ! printf '%s\n' "$fr" | grep -q '^  - action: shell$' || return 1
         er=$(printf '%s\n' "$fr" | grep -A1 '^  - action: edit$' | grep 'resource:' | sed 's/^ *resource: //')
         case "$er" in "$abs_state"/*) ;; *) return 1;; esac
         case "$er" in */\*) ;; *) return 1;; esac
@@ -551,7 +648,8 @@ write
     }
 
     # gate_claude verifies name/description, the tool map, reader omission of
-    # Bash/Write, the skills list, and the same verbatim-body assertions.
+    # Bash/Write, the absence of a skills key (no preload), the on-demand note,
+    # and the same verbatim-body assertions.
     gate_claude() {
       f="$1"
       fr=$(fm_region "$f")
@@ -560,9 +658,26 @@ write
       if [ "$PC_READONLY" = true ]; then
         ! printf '%s\n' "$fr" | grep -q '^  - Bash$' || return 1
         ! printf '%s\n' "$fr" | grep -q '^  - Write$' || return 1
+        ! printf '%s\n' "$fr" | grep -q '^  - Edit$' || return 1
       fi
-      nsk=$(printf '%s\n' "$PC_SKILLS" | awk 'NF{n++} END{print n+0}')
-      [ "$(printf '%s\n' "$fr" | awk '/^skills:/{s=1;next} /^  - /&&s{n++} /^---$/&&s{exit} END{print n+0}')" -eq "$nsk" ] || return 1
+      # The tool list follows the class: a writer has Edit and Write and no Bash,
+      # a runner has Bash and no Edit and no Write, a state-writer has Write only.
+      case "${PC_CLASS:-reader}" in
+        writer)
+          printf '%s\n' "$fr" | grep -q '^  - Edit$' || return 1
+          printf '%s\n' "$fr" | grep -q '^  - Write$' || return 1
+          ! printf '%s\n' "$fr" | grep -q '^  - Bash$' || return 1 ;;
+        runner)
+          printf '%s\n' "$fr" | grep -q '^  - Bash$' || return 1
+          ! printf '%s\n' "$fr" | grep -q '^  - Edit$' || return 1
+          ! printf '%s\n' "$fr" | grep -q '^  - Write$' || return 1 ;;
+        state-writer)
+          printf '%s\n' "$fr" | grep -q '^  - Write$' || return 1
+          ! printf '%s\n' "$fr" | grep -q '^  - Edit$' || return 1
+          ! printf '%s\n' "$fr" | grep -q '^  - Bash$' || return 1 ;;
+      esac
+      ! printf '%s\n' "$fr" | grep -q '^skills:' || return 1
+      ondemand_check claude "$(grep -m1 '^> Canonical delegation mode:' "$f")" || return 1
       b=$(body_md "$f")
       printf '%s\n' "$b" | grep -q 'TERMINADO' || return 1
       printf '%s\n' "$b" | grep -Fq "$(intro_line)" || return 1
@@ -571,41 +686,62 @@ write
       fi
       return 0
     }
-    projected=0
+    # Each client has its own expected set. Claude carries every canonical agent;
+    # OpenCode every canonical agent except a writer and a runner; Codex readers
+    # only. A legacy agent goes to OpenCode and Claude.
+    cl_n=0
+    oc_n=0
+    cx_n=0
     legacy_projected=0
-    expected_md=""
+    expected_md_cl=""
+    expected_md_oc=""
     expected_toml=""
+    # A canonical agent that any parse, gate, or emitter rejects blocks the
+    # publication of every catalog: a client never caches a catalog without it.
+    rejected=0
+    reject() { fail "$1"; rejected=$((rejected + 1)); }
     for src in "$root"/agents/*.md; do
       parse_canonical "$src"; rc=$?
       if [ "$rc" -eq 3 ]; then
         lid=$(basename "$src" .md)
-        emit_legacy "$src" "$stage/oc" opencode || fail "legacy pass-through failed for $lid (OpenCode)"
-        emit_legacy "$src" "$stage/cl" claude || fail "legacy pass-through failed for $lid (Claude)"
-        expected_md="$expected_md $lid"
+        emit_legacy "$src" "$stage/oc" opencode || reject "legacy pass-through failed for $lid (OpenCode)"
+        emit_legacy "$src" "$stage/cl" claude || reject "legacy pass-through failed for $lid (Claude)"
+        expected_md_cl="$expected_md_cl $lid"
+        expected_md_oc="$expected_md_oc $lid"
         legacy_projected=$((legacy_projected + 1))
         continue
       fi
       if [ "$rc" -ne 0 ]; then
-        fail "parse guard rejected $(basename "$src") (status $rc)"
+        reject "parse guard rejected $(basename "$src") (status $rc)"
         continue
       fi
       id="$PC_ID"
-      gate_vocabulary || { fail "unknown capability in $id"; continue; }
-      emit_projection "$src" "$stage/codex" || { fail "Codex emitter rejected $id"; continue; }
-      emit_opencode "$src" "$stage/oc" || { fail "OpenCode emitter rejected $id"; continue; }
-      emit_claude "$src" "$stage/cl" || { fail "Claude emitter rejected $id"; continue; }
-      structural_gate "$stage/codex/$id.toml" "$id" || fail "structural gate failed for $id.toml"
-      gate_opencode "$stage/oc/$id.md" || fail "OpenCode gate failed for $id.md"
-      gate_claude "$stage/cl/$id.md" || fail "Claude gate failed for $id.md"
-      expected_md="$expected_md $id"
-      expected_toml="$expected_toml $id"
-      projected=$((projected + 1))
+      gate_vocabulary || { reject "unknown capability in $id"; continue; }
+      gate_class || { reject "class gate rejected $id: $PC_GATE_WHY"; continue; }
+      cls="${PC_CLASS:-reader}"
+      emit_claude "$src" "$stage/cl" || { reject "Claude emitter rejected $id"; continue; }
+      gate_claude "$stage/cl/$id.md" || reject "Claude gate failed for $id.md"
+      expected_md_cl="$expected_md_cl $id"
+      cl_n=$((cl_n + 1))
+      case "$cls" in writer|runner) ;; *)
+        emit_opencode "$src" "$stage/oc" || { reject "OpenCode emitter rejected $id"; continue; }
+        gate_opencode "$stage/oc/$id.md" || reject "OpenCode gate failed for $id.md"
+        expected_md_oc="$expected_md_oc $id"
+        oc_n=$((oc_n + 1)) ;;
+      esac
+      case "$cls" in reader)
+        emit_projection "$src" "$stage/codex" || { reject "Codex emitter rejected $id"; continue; }
+        structural_gate "$stage/codex/$id.toml" "$id" || reject "structural gate failed for $id.toml"
+        expected_toml="$expected_toml $id"
+        cx_n=$((cx_n + 1)) ;;
+      esac
     done
-    pass "generated $projected projections and $legacy_projected legacy pass-throughs"
+    pass "generated $cl_n Claude, $oc_n OpenCode, and $cx_n Codex projections and $legacy_projected legacy pass-throughs"
 
     # gate_catalog checks the EXACT id set and file count of a catalog. It runs
-    # on the staged catalog BEFORE publishing, so a missing agent can never be
-    # published as a partial catalog and cached by a client on startup.
+    # on the staged catalog BEFORE publishing. The expected sets hold only the
+    # agents that passed, so the `rejected` count above is what keeps a rejected
+    # agent from being published as a partial catalog cached by a client.
     gate_catalog() {
       d="$1"; suffix="$2"; expected="$3"; count="$4"
       [ "$(ls -A "$d" 2>/dev/null | wc -l | tr -d ' ')" = "$count" ] || return 1
@@ -646,13 +782,14 @@ write
 
       # Writer fixture: readOnly false, two skill ids, read+write, with Result.
       printf '%s\n' '---' 'schema: ai-engineering.subagent.v1' 'id: ft-writer' \
-        'name: Fixture Writer' 'description: fixture writer description' 'mode: underneath' \
+        'name: Fixture Writer' 'description: fixture writer description' 'mode: underneath' 'class: state-writer' \
         'context:' '  profile: full@1' '  skills:' '    - alpha' '    - beta' \
-        'tools:' '  - read' '  - write' 'invariants:' '  readOnly: false' '---' '' \
+        'tools:' '  - read' '  - write' 'invariants:' '  readOnly: false' '  scope: evidence-only' '---' '' \
         '# Fixture Writer' 'intro sentence here.' '' '## Boundaries' '## Result' 'terminal text' 'TERMINADO' \
         > "$t/ft-writer.md"
       parse_canonical "$t/ft-writer.md" || chk writer-parse
       gate_vocabulary || chk writer-vocabulary
+      gate_class || chk writer-class
       emit_legacy "$t/ft-writer.md" "$t/oc" opencode; [ $? -eq 3 ] || chk legacy-reject-canonical
       emit_opencode "$t/ft-writer.md" "$t/oc" || chk writer-oc-emit
       emit_claude "$t/ft-writer.md" "$t/cl" || chk writer-cl-emit
@@ -671,7 +808,37 @@ write
       cfr=$(fm_region "$t/cl/ft-writer.md")
       printf '%s\n' "$cfr" | grep -q '^name: ft-writer$' || chk writer-cl-name
       printf '%s\n' "$cfr" | grep -q '^  - Write$' || chk writer-cl-write
-      printf '%s\n' "$cfr" | grep -q '^  - alpha$' || chk writer-cl-skills
+      ! printf '%s\n' "$cfr" | grep -q '^skills:' || chk writer-cl-no-skills-key
+      cnl=$(grep -m1 '^> Canonical delegation mode:' "$t/cl/ft-writer.md")
+      for want in '`alpha`' '`beta`' "$root/skills/<id>/SKILL.md" "$(skill_rule)" 'DETENIDO'; do
+        printf '%s\n' "$cnl" | grep -Fq "$want" || chk "writer-cl-ondemand $want"
+      done
+      grep -m1 '^> Canonical delegation mode:' "$t/oc/ft-writer.md" | grep -Fq 'with the skill tool by its id. Allowed: `alpha`, `beta`.' || chk writer-oc-ondemand
+      # A state-writer is not a reader, so Codex does not carry it (status 4), and
+      # its OpenCode projection has no shell and no web allow.
+      emit_projection "$t/ft-writer.md" "$t/codex"; [ $? -eq 4 ] || chk writer-codex-skip
+      [ ! -e "$t/codex/ft-writer.toml" ] || chk writer-codex-no-file
+      ! printf '%s\n' "$(fm_region "$t/oc/ft-writer.md")" | grep -q '^  - action: shell$' || chk writer-oc-no-shell
+      ! printf '%s\n' "$(fm_region "$t/oc/ft-writer.md")" | grep -q '^  - action: webfetch$' || chk writer-oc-no-web
+      # A reader with skills is the Codex fixture for the on-demand sentence.
+      printf '%s\n' '---' 'schema: ai-engineering.subagent.v1' 'id: ft-cx' \
+        'name: Fixture Codex' 'description: fixture codex description' 'mode: underneath' \
+        'context:' '  profile: full@1' '  skills:' '    - alpha' '    - beta' \
+        'tools:' '  - read' '  - grep' 'invariants:' '  readOnly: true' '---' '' \
+        '# Fixture Codex' 'codex intro sentence.' '' '## Result' 'terminal text' 'TERMINADO' > "$t/ft-cx.md"
+      parse_canonical "$t/ft-cx.md" || chk cx-parse
+      emit_projection "$t/ft-cx.md" "$t/codex" || chk reader-codex-emit
+      ondemand_check codex "$(cat "$t/codex/ft-cx.toml")" || chk reader-codex-ondemand
+      # Mutation controls: a re-emitted skills key, a removed on-demand note
+      # (Claude and OpenCode), and a Codex projection without it are rejected.
+      awk '{print} /^  - Write$/{print "skills:"; print "  - alpha"}' "$t/cl/ft-writer.md" > "$t/mut-key.md"
+      ! gate_claude "$t/mut-key.md" || chk mutation-claude-skills-key
+      sed 's/ Skills load on demand:.*$//' "$t/cl/ft-writer.md" > "$t/mut-note.md"
+      ! gate_claude "$t/mut-note.md" || chk mutation-claude-note
+      sed 's/ Skills load on demand:.*$//' "$t/oc/ft-writer.md" > "$t/mut-ocnote.md"
+      ! gate_opencode "$t/mut-ocnote.md" || chk mutation-opencode-note
+      grep -v '^Skills load on demand:' "$t/codex/ft-cx.toml" > "$t/mut-codex.toml"
+      ! ondemand_check codex "$(cat "$t/mut-codex.toml")" || chk mutation-codex-note
       body_md "$t/oc/ft-writer.md" > "$t/oc.body"
       body_md "$t/cl/ft-writer.md" > "$t/cl.body"
       diff -q "$t/oc.body" "$t/cl.body" >/dev/null || chk writer-body-parity
@@ -679,7 +846,7 @@ write
       printf '%s\n' "$b" | grep -q 'TERMINADO' || chk writer-terminal
 
       # Reader fixture: readOnly true with shell listed and skills: [] -> no
-      # Bash/Write, no external_directory, no edit, empty skills list.
+      # Bash/Write, no external_directory, no edit, no skills key, no on-demand note.
       printf '%s\n' '---' 'schema: ai-engineering.subagent.v1' 'id: ft-reader' \
         'name: Fixture Reader' 'description: fixture reader description' 'mode: parallel' \
         'context:' '  profile: full@1' '  skills: []' \
@@ -698,7 +865,8 @@ write
       cfr=$(fm_region "$t/cl/ft-reader.md")
       ! printf '%s\n' "$cfr" | grep -q '^  - Bash$' || chk reader-cl-bash
       ! printf '%s\n' "$cfr" | grep -q '^  - Write$' || chk reader-cl-write
-      printf '%s\n' "$cfr" | grep -q '^skills: \[\]$' || chk reader-cl-empty-skills
+      ! printf '%s\n' "$cfr" | grep -q '^skills:' || chk reader-cl-no-skills-key
+      ! grep -q 'Skills load on demand' "$t/cl/ft-reader.md" || chk reader-cl-no-ondemand
       printf '%s\n' "$cfr" | grep -q '^  - Grep$' || chk reader-cl-grep
 
       # Single-token canonical name: Explore keeps its name in the Claude
@@ -724,6 +892,93 @@ write
         'invariants:' '  readOnly: true' '---' '' '# Bad Cap' 'intro.' > "$t/ft-badcap.md"
       parse_canonical "$t/ft-badcap.md" || chk badcap-parse
       ! gate_vocabulary || chk badcap-vocabulary
+
+      # Class gate: one definition per class that must pass, and one per rule that
+      # must be rejected. cls_case builds a definition from the class, tools,
+      # readOnly, scope, and editSurface it is given.
+      cls_case() {
+        _cc="$1"; _ct="$2"; _cro="$3"; _csc="$4"; _ces="$5"
+        { printf '%s\n' '---' 'schema: ai-engineering.subagent.v1' 'id: ft-class' 'name: Fixture Class' \
+            'description: class fixture' 'mode: underneath'
+          [ -z "$_cc" ] || printf '%s\n' "class: $_cc"
+          printf '%s\n' 'tools:'
+          for _ctt in $_ct; do printf '%s\n' "  - $_ctt"; done
+          printf '%s\n' 'invariants:' "  readOnly: $_cro"
+          [ -z "$_csc" ] || printf '%s\n' "  scope: $_csc"
+          [ -z "$_ces" ] || printf '%s\n' "  editSurface: $_ces"
+          printf '%s\n' '---' '' '# Fixture Class' 'intro.'; } > "$t/ft-class.md"
+        parse_canonical "$t/ft-class.md" || return 9
+        gate_class
+      }
+      # A rejection is the gate's own status 1, never a failed parse.
+      cls_rej() { cls_case "$@"; [ $? -eq 1 ]; }
+      cls_case "" "read grep glob webfetch websearch skill" true target-project "" || chk class-reader-pass
+      cls_case reader "read grep" true evidence-only "" || chk class-reader-explicit-pass
+      cls_case writer "read grep glob edit write" false target-project caller-declared || chk class-writer-pass
+      cls_case runner "read grep glob shell" false target-project "" || chk class-runner-pass
+      cls_case state-writer "read write" false evidence-only "" || chk class-state-writer-pass
+      cls_rej "" "read grep shell" true target-project "" || chk class-reader-shell
+      cls_rej "" "read edit" true target-project "" || chk class-reader-edit
+      cls_rej "" "read grep" false target-project "" || chk class-reader-not-readonly
+      cls_rej writer "read grep glob edit write shell" false target-project caller-declared || chk class-writer-shell
+      cls_rej writer "read grep glob edit write webfetch" false target-project caller-declared || chk class-writer-web
+      cls_rej writer "read grep glob edit write skill" false target-project caller-declared || chk class-writer-skill
+      cls_rej writer "read grep glob edit write delegate" false target-project caller-declared || chk class-writer-delegate
+      cls_rej writer "read grep glob edit write" false target-project "" || chk class-writer-no-surface
+      cls_rej writer "read grep glob edit write" true target-project caller-declared || chk class-writer-readonly
+      cls_rej writer "read grep glob edit write" false evidence-only caller-declared || chk class-writer-scope
+      cls_rej runner "read grep glob shell edit" false target-project "" || chk class-runner-edit
+      cls_rej runner "read grep glob shell write" false target-project "" || chk class-runner-write
+      cls_rej runner "read grep glob shell webfetch" false target-project "" || chk class-runner-web
+      cls_rej runner "read grep glob shell" false evidence-only "" || chk class-runner-scope
+      cls_rej runner "read grep glob shell" false target-project caller-declared || chk class-runner-surface
+      cls_rej state-writer "read write edit" false evidence-only "" || chk class-state-writer-edit
+      cls_rej state-writer "read write shell" false evidence-only "" || chk class-state-writer-shell
+      cls_rej state-writer "read write" false target-project "" || chk class-state-writer-scope
+      cls_rej admin "read" true target-project "" || chk class-unknown
+      cls_rej writer "read grep glob" false target-project caller-declared || chk class-writer-missing-tool
+
+      # A writer and a runner reach Claude with the tools of their class and are
+      # not projected to OpenCode or Codex (status 4, no file).
+      printf '%s\n' '---' 'schema: ai-engineering.subagent.v1' 'id: ft-impl' \
+        'name: Fixture Impl' 'description: fixture impl description' 'mode: parallel' 'class: writer' \
+        'context:' '  profile: full@1' '  skills: []' \
+        'tools:' '  - read' '  - grep' '  - glob' '  - edit' '  - write' \
+        'invariants:' '  readOnly: false' '  scope: target-project' '  editSurface: caller-declared' '---' '' \
+        '# Fixture Impl' 'impl intro sentence.' '' '## Steps' 'step' 'TERMINADO' > "$t/ft-impl.md"
+      parse_canonical "$t/ft-impl.md" || chk impl-parse
+      gate_class || chk impl-class
+      emit_claude "$t/ft-impl.md" "$t/cl" || chk impl-cl-emit
+      gate_claude "$t/cl/ft-impl.md" || chk impl-cl-gate
+      ifr=$(fm_region "$t/cl/ft-impl.md")
+      printf '%s\n' "$ifr" | grep -q '^  - Edit$' || chk impl-cl-edit
+      printf '%s\n' "$ifr" | grep -q '^  - Write$' || chk impl-cl-write
+      ! printf '%s\n' "$ifr" | grep -q '^  - Bash$' || chk impl-cl-no-bash
+      ! printf '%s\n' "$ifr" | grep -q 'disallowedTools' || chk impl-cl-no-deny
+      emit_opencode "$t/ft-impl.md" "$t/oc"; [ $? -eq 4 ] || chk impl-oc-skip
+      [ ! -e "$t/oc/ft-impl.md" ] || chk impl-oc-no-file
+      emit_projection "$t/ft-impl.md" "$t/codex"; [ $? -eq 4 ] || chk impl-codex-skip
+      printf '%s\n' '---' 'schema: ai-engineering.subagent.v1' 'id: ft-runner' \
+        'name: Fixture Runner' 'description: fixture runner description' 'mode: underneath' 'class: runner' \
+        'context:' '  profile: full@1' '  skills: []' \
+        'tools:' '  - read' '  - grep' '  - glob' '  - shell' \
+        'invariants:' '  readOnly: false' '  scope: target-project' '---' '' \
+        '# Fixture Runner' 'runner intro sentence.' '' '## Steps' 'step' 'TERMINADO' > "$t/ft-runner.md"
+      parse_canonical "$t/ft-runner.md" || chk runner-parse
+      gate_class || chk runner-class
+      emit_claude "$t/ft-runner.md" "$t/cl" || chk runner-cl-emit
+      gate_claude "$t/cl/ft-runner.md" || chk runner-cl-gate
+      rfr=$(fm_region "$t/cl/ft-runner.md")
+      printf '%s\n' "$rfr" | grep -q '^  - Bash$' || chk runner-cl-bash
+      ! printf '%s\n' "$rfr" | grep -q '^  - Edit$' || chk runner-cl-no-edit
+      ! printf '%s\n' "$rfr" | grep -q '^  - Write$' || chk runner-cl-no-write
+      emit_opencode "$t/ft-runner.md" "$t/oc"; [ $? -eq 4 ] || chk runner-oc-skip
+      emit_projection "$t/ft-runner.md" "$t/codex"; [ $? -eq 4 ] || chk runner-codex-skip
+      # The Claude gate rejects a writer without Edit and a runner with Write.
+      grep -v '^  - Edit$' "$t/cl/ft-impl.md" > "$t/mut-noedit.md"
+      parse_canonical "$t/ft-impl.md"; ! gate_claude "$t/mut-noedit.md" || chk mutation-impl-no-edit
+      awk '{print} /^  - Bash$/{print "  - Write"}' "$t/cl/ft-runner.md" > "$t/mut-runwrite.md"
+      parse_canonical "$t/ft-runner.md"; ! gate_claude "$t/mut-runwrite.md" || chk mutation-runner-write
 
       # Idempotency: a second emission is byte-identical for all three writers.
       h1=$(cksum < "$t/oc/ft-reader.md" | awk '{print $1}')
@@ -815,9 +1070,13 @@ write
         rm -rf "$old" || fail "could not prune the old $client catalog $old"
       done
     }
-    publish_projection codex "$stage/codex" "$generated" toml "$expected_toml" "$projected"
-    publish_projection opencode "$stage/oc" "$generated_oc" md "$expected_md" "$((projected + legacy_projected))"
-    publish_projection claude "$stage/cl" "$generated_cl" md "$expected_md" "$((projected + legacy_projected))"
+    if [ "$rejected" -gt 0 ]; then
+      fail "$rejected canonical agent(s) rejected; no catalog was published, and every client keeps its previous catalog"
+    else
+      publish_projection codex "$stage/codex" "$generated" toml "$expected_toml" "$cx_n"
+      publish_projection opencode "$stage/oc" "$generated_oc" md "$expected_md_oc" "$((oc_n + legacy_projected))"
+      publish_projection claude "$stage/cl" "$generated_cl" md "$expected_md_cl" "$((cl_n + legacy_projected))"
+    fi
 
     link_one() {
       target="$1"
@@ -920,6 +1179,24 @@ write
       pass "$sk_n Skill links checked in $sk_dest"
     }
 
+    # Claude Code reads a Skill, or another file of this repository, from a
+    # target project only with a read rule in the user settings, which the user
+    # adds (see "Skill read rule"). This block only reads that file, matches the
+    # literal rule inside the allow array, and reports its absence; it never
+    # writes the user settings.
+    cs="$HOME/.claude/settings.json"
+    if [ -f "$cs" ] && awk -v r="\"$(skill_rule)\"" '
+        { t = t $0 "\n" }
+        END {
+          i = index(t, "\"allow\""); if (!i) exit 1
+          u = substr(t, i); j = index(u, "]"); if (j) u = substr(u, 1, j)
+          exit index(u, r) ? 0 : 1
+        }' "$cs"; then
+      pass "claude-skill-read rule present in $cs"
+    else
+      note "claude-skill-read: add \"$(skill_rule)\" to permissions.allow in the Claude Code user settings (human decision)"
+    fi
+
     # The Skill fingerprint is the second line of the ready record. The first-run
     # line computes it with the same text, so a Skill folder that is added or
     # removed, or that gains or loses its SKILL.md, makes the record "missing".
@@ -1011,7 +1288,7 @@ an option of the user's shell does not change it. An alias or function named
 `sh` makes the line print `missing`, or nothing when `echo` is also replaced:
 
 ```sh
-LC_ALL=C sh -c 'r=$(git rev-parse --show-toplevel 2>/dev/null) || { echo missing; exit 0; }; k=$(printf "%s" "$r" | cksum | awk "{print \$1}"); f=$(for s in "$r"/skills/*/SKILL.md; do [ -f "$s" ] && printf "%s\n" "${s#"$r"/}"; done | cksum); if [ "$(sed -n 2p "${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/bootstrap/$k.v4.done" 2>/dev/null)" = "$f" ]; then echo ready; else echo missing; fi' || echo missing
+LC_ALL=C sh -c 'r=$(git rev-parse --show-toplevel 2>/dev/null) || { echo missing; exit 0; }; k=$(printf "%s" "$r" | cksum | awk "{print \$1}"); f=$(for s in "$r"/skills/*/SKILL.md; do [ -f "$s" ] && printf "%s\n" "${s#"$r"/}"; done | cksum); if [ "$(sed -n 2p "${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/bootstrap/$k.v5.done" 2>/dev/null)" = "$f" ]; then echo ready; else echo missing; fi' || echo missing
 ```
 
 ## Steps
@@ -1030,8 +1307,9 @@ LC_ALL=C sh -c 'r=$(git rev-parse --show-toplevel 2>/dev/null) || { echo missing
    emitter writes `<id>.toml`, the OpenCode emitter writes native Markdown with
    `mode: subagent` and deny-first permissions, and the Claude emitter writes
    native frontmatter. On OpenCode only `Plan`, `Build`, `orchestrator`, `coder`
-   and `external-auditor` are agents; the other nine custom definitions are
-   subagents (six domains, `explore`, `writer-pr` and `reviewer-pr`) visible
+   and `external-auditor` are agents; the other six custom definitions are
+   subagents (`explore`, `planner`, `architect`, `reviewer`, `writer-pr` and
+   `reviewer-pr`; `implementer` and `verifier` are Claude only) visible
    through the client's native subagent surface, and a publish-time allowlist
    enforces that split. Claude ignores `mode`, discovers every definition as a
    subagent, has `Plan` but no `Build`, and `claude --agent <id>` can run any
@@ -1105,6 +1383,40 @@ LC_ALL=C sh -c 'r=$(git rev-parse --show-toplevel 2>/dev/null) || { echo missing
   carriage return at the end of each line. Before cloning on Windows, run once
   `git config --global core.autocrlf input`. The block does not run this command,
   because it changes global git configuration.
+
+## Skill read rule (Claude Code)
+
+Projections never preload a Skill. Each projected agent with an allowlist
+carries one on-demand sentence: Claude Code and Codex read
+`<root>/skills/<id>/SKILL.md` with their read tool when a step names the Skill,
+and OpenCode loads it with its per-id `skill` grant. Codex reads the file from
+its read-only sandbox; OpenCode resolves the id through the Skill links of
+`$HOME/.claude/skills`.
+
+Claude Code reads a file outside the working directory only when a permission
+rule allows it. From a target project, a Skill or another file of this
+repository is outside it, so the user adds one read-only rule to
+`permissions.allow` in the Claude Code user settings file
+(`$HOME/.claude/settings.json`), with `<root>` resolved at setup:
+
+```text
+Read(/<root>/**)
+```
+
+`<root>` is absolute, so the rule starts with `//`, the absolute-path form of
+Claude Code permission rules. Adding it is a human decision, like the
+`statusLine` entry: the block only reads the settings file, matches that literal
+inside the `allow` array, and prints a `NOTE claude-skill-read` line while it is
+absent. Without the rule, a read in a headless session in the default permission
+mode is denied and the agent stops with `DETENIDO`, naming the rule; an
+interactive session in the default mode asks for permission; the `auto` mode
+reads. Inside this repository the files are in the working directory and no
+rule is needed.
+
+Limits: the match is literal, so an equivalent or broader rule, or a rule in
+another settings file or under another `CLAUDE_CONFIG_DIR`, still prints the
+`NOTE`. The settings file is read with `awk`, not a JSON parser. The rule grants
+reading only; no write is granted.
 
 ## Status bar (per client, best effort)
 

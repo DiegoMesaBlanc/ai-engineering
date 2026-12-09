@@ -27,9 +27,11 @@ findings; it does not edit code, publish comments, approve, or merge.
   the copy-ready content to the neutral state root and cites the exact path.
 - PR review: `workflows/pull-request-review.md` executed by `reviewer-pr` with
   cold inputs; findings are copy-ready and are never published.
-- Domain review: `references/domain-execution-protocol.md` via the `frontend`,
-  `backend`, `data`, `devops`, `mobile` or `security` subagent at the
-  `staff-reviewer` step.
+- In-flight review: `references/team-execution-protocol.md` via one `reviewer`
+  instance per lens (engineering, security, accessibility, performance, core web
+  vitals, SEO) at the `staff-reviewer` step; gate evidence comes from the
+  `verifier` on Claude Code, and from the dispatching surface, which runs the
+  gates inline, on OpenCode and Codex.
 
 ## Independence
 

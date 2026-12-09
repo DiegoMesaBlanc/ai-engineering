@@ -4,6 +4,7 @@ id: writer-pr
 name: PR Writer
 description: Prepare copy-ready Pull Request or Merge Request titles, descriptions, testing summaries, and reviewer notes from the approved scope, final change set, and gate evidence, and write only the generated content to the neutral state root. Never create, publish, approve, or merge a PR.
 mode: underneath
+class: state-writer
 responsibility: Produce copy-ready PR/MR content from the approved scope, final change set, and gate evidence, written only to the neutral state root.
 context:
   profile: full@1
@@ -72,8 +73,10 @@ canonical file wins.
 ## Steps
 
 1. Read the approved scope manifest, the final change set, and the gate results.
-   Enumerate the changed files with the command and count that produce each
-   number, including tracked and untracked paths.
+   Enumerate the changed files from the command and count that the caller
+   supplies for each number, including tracked and untracked paths; you have no
+   shell, so a number the caller did not supply with its command is
+   `NOT VERIFIED`.
 2. Draft the title, description, testing summary, risks, and reviewer notes
    from that evidence, grouped by file and change. Name the base and target
    branches and the exact commits in the approved scope; do not invent a

@@ -40,9 +40,9 @@ repository root it is working in.
 |---|---|
 | Any client, any OS | Read `$AI_ENGINEERING_HOME/AGENTS.md` and follow the workflows by path |
 | OpenCode | Global configuration directory, with `AGENTS.md` and `commands/` linked to the canonical repository and the agent destinations linked to the generated projection under the state root; its Skills arrive through the global Skill directory that Claude Code also reads, so one Skill directory serves both clients |
-| Claude Code | `CLAUDE.md` with `@AGENTS.md`, the canonical `commands/` directory exposed in its global directory, a global Skill directory with one link per canonical Skill, and the generated agent projection. Their `agent` frontmatter applies there only with `context: fork`, which no command sets, and `permission` is not a recognized field, so a command runs in the current session |
-| Codex CLI | `AGENTS.md` read from the repository root or through its global link, and the generated `.toml` agent projection. Codex custom prompts are deprecated in favor of Skills, so `commands/` is not linked there, and no Codex Skill directory is linked either |
-| Codex agent catalogue | `.toml` projections generated at bootstrap into `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/codex/agents/`, outside the repository |
+| Claude Code | `CLAUDE.md` with `@AGENTS.md`, the canonical `commands/` directory exposed in its global directory, a global Skill directory with one link per canonical Skill, and the generated agent projection, which preloads no Skill: a subagent reads a Skill on demand from `<root>/skills/<id>/SKILL.md`, and from a target project that read needs the user's read rule of the "Skill read rule (Claude Code)" section of `workflows/bootstrap.md`. Their `agent` frontmatter applies there only with `context: fork`, which no command sets, and `permission` is not a recognized field, so a command runs in the current session |
+| Codex CLI | `AGENTS.md` read from the repository root or through its global link, and the generated `.toml` agent projection, which names each allowed Skill by its repository path for an on-demand read. Codex custom prompts are deprecated in favor of Skills, so `commands/` is not linked there, and no Codex Skill directory is linked either |
+| Codex agent catalogue | the 5 reader `.toml` projections generated at bootstrap into `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/codex/agents/`, outside the repository |
 | Any client without Skills support | The canonical wording in `AGENTS.md` is enough; the Skills add operational detail |
 
 The last row is why the canonical wording of every mandatory rule lives in
@@ -98,7 +98,11 @@ linking; the rules do not depend on the link.
 Codex reads `.toml` agent files, not the canonical Markdown definitions. The
 single POSIX bootstrap block in `workflows/bootstrap.md` generates one thin
 `.toml` per canonical `agents/<id>.md` carrying
-`schema: ai-engineering.subagent.v1`. The output directory is
+`schema: ai-engineering.subagent.v1` whose class is `reader` (`explore`,
+`planner`, `architect`, `reviewer`, `reviewer-pr`): Codex's sandbox is read-only,
+so an agent of class `writer`, `runner` or `state-writer` (`implementer`,
+`verifier`, `writer-pr`) is skipped and its work is done inline by the surface
+that runs the workflow (the PR content is delivered as text). The output directory is
 `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/codex/agents/`:
 outside the repository, created at first run, and the target of the
 `$HOME/.codex/agents` link. No `.toml` is stored in the repository, so a fresh

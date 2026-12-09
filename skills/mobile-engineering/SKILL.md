@@ -8,9 +8,10 @@ description: Apply mobile-specific lifecycle, platform, storage, navigation, and
 ## Purpose
 
 Carry the mobile-specific engineering constraints that a generic web or
-backend skill does not express. This skill is a shared capability: a `mobile`
-subagent loads it at `senior-engineer` seniority during the `build` phase, and
-any other domain may load it when its change touches a mobile surface.
+backend skill does not express. This skill is a shared capability: an
+`implementer` loads it at `senior-engineer` seniority during the `build` phase
+as the mobile lens, and any other agent whose allowlist names it may load it
+when its change touches a mobile surface.
 
 ## When to load
 

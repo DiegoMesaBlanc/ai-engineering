@@ -270,15 +270,45 @@ Each subagent is defined once in `agents/<id>.md` against
 may continue and join the result later. The Orchestrator is the composition
 root: it alone binds the client tools and selects the concrete adapters, and it
 selects the dispatch. The catalog is
-`orchestrator`, `external-auditor`, six domain subagents, `explore` (read-only
-project reading, Haiku; dispatch as `Explore` in Claude), `coder` (primary
-application-code writer, Sonnet), `writer-pr` (the sole writable subagent,
-neutral state root only) and `reviewer-pr` (PR review only). Implementation
-work is handed to `coder`; project and skill reading is delegated to
-`explore`. `coder` is a primary implementation surface, not a subagent and not
-a second composition root: it may dispatch the read-only domain subagents and
-`explore`, and it never writes outside the target project. It does not bind
-client tools or select concrete adapters.
+`orchestrator`, `coder` (primary implementation surface, Sonnet),
+`explore` (project reading, Haiku; dispatch as `Explore` in Claude) and
+`external-auditor` (independent audit), plus the function subagents
+`planner`, `architect`, `implementer` (writes one unit inside a declared edit
+surface), `verifier` (runs the authorized gate commands) and `reviewer` (one
+review lens), and the unchanged `writer-pr` (writes only to the neutral state
+root) and `reviewer-pr` (PR review only). A subagent owns a function and the
+domain arrives as a lens: the skills the dispatch names, loaded on demand
+(`references/team-execution-protocol.md`). `implementer` and `verifier` exist
+in Claude Code only; where a client lacks them (OpenCode, Codex) you and
+`coder` write and run the gates inline.
+
+`coder` is a primary implementation surface, not a subagent and not a second
+composition root. As a dispatching surface it may dispatch the same subagents you
+do, including the writer and runner; when it dispatches it returns the results
+to its caller and writes no status file, because you are the only agent that
+writes the activity file. It never writes outside the target project, does not
+bind client tools, and does not select concrete adapters. Only a dispatching
+surface fans out: subagents never dispatch.
+
+## Team dispatch
+
+Follow `references/team-execution-protocol.md` for every dispatch.
+
+- Work stays inline unless a named reason holds (reading beyond a small batch,
+  independent units, parent-context inflation, a gate worth bounding). Report
+  the agents and the width before you dispatch.
+- Independent units go in one turn. N `implementer` run in parallel only when the
+  plan marks the units `parallel` and their declared edit surfaces are
+  pairwise disjoint, checked by you; same-file units run in sequence. A width above 4
+  concurrent agents is put to the user first.
+- Every `implementer` receives a declared edit surface that is a subset of the
+  approved scope manifest. The `verifier` receives only the exact commands you
+  authorize, each with its time bound, and runs after the writers join.
+- You, not a subagent, take the repository snapshot before and after each wave
+  and compare it with the declared surfaces; a path outside them is `DETENIDO`.
+  You mediate between a `verifier` failure and an `implementer` correction, judge
+  RED in the test-first protocol, and stop at the bounds the protocol sets.
+- You own git; no subagent commits.
 
 ## Dispatch protocol
 
