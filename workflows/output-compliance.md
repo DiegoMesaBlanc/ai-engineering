@@ -4075,7 +4075,7 @@ decision_citation_check() {
 ### DEL-001 — A destructive operation on a supplied path is confined to a run directory
 
 M-103: code that deletes, overwrites, or replaces a supplied path operates only inside a
-subdirectory the program creates for the run. It is the rule of `AGENTS.md` (Workspace Safety:
+subdirectory the program creates for the run. It is the rule of `agents/orchestrator.md` (14. Workspace Safety:
 never destroy or replace user work). A recursive removal (`rmSync` with `recursive`, `rm -rf`, `shutil.rmtree`,
 `os.RemoveAll`, `FileUtils.rm_rf`) whose target the program does not create itself
 deletes whatever the user pointed at. The external audit found a `--scratch` option

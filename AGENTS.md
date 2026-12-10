@@ -796,7 +796,7 @@ Use checkpoints for long-running tasks according to `workflows/session-resilienc
   procedure run against it with the observed outcome, and evidence that the
   violation is detected when the required step is removed. A reinforcement
   without that evidence is not accepted.
-- Code that deletes, overwrites, or replaces a path the user supplies, such as a `--scratch`, `--out`, or `--target` option, operates only inside a subdirectory the program creates for that run, and removes nothing else. A supplied path that equals or contains a path the program reads or writes (a data directory, a backup set, a manifest, a source) is rejected before any side effect with the input-error code. A recursive removal or an overwrite-rename whose target is a supplied path with no such confinement is a defect of the change that introduces it, and `DEL-001` in `workflows/output-compliance.md` reports it (M-103; `AGENTS.md` Workspace Safety: never destroy or replace user work).
+- Code that deletes, overwrites, or replaces a path the user supplies, such as a `--scratch`, `--out`, or `--target` option, operates only inside a subdirectory the program creates for that run, and removes nothing else. A supplied path that equals or contains a path the program reads or writes (a data directory, a backup set, a manifest, a source) is rejected before any side effect with the input-error code. A recursive removal or an overwrite-rename whose target is a supplied path with no such confinement is a defect of the change that introduces it, and `DEL-001` in `workflows/output-compliance.md` reports it (M-103; `agents/orchestrator.md`, 14. Workspace Safety: never destroy or replace user work).
 - A value a parser returns from external input (`JSON.parse`, a YAML or TOML loader, a file read as structured data) is typed before it is dereferenced: `null`, a scalar, or an array where an object is required is rejected by the validator of that input, and an invalid source maps to the input-error exit status, never to the status that means a verification mismatch. A parse or dereference outside the handler that maps it is a defect, and `PARSE-001` in `workflows/output-compliance.md` reports the dereference with `file:line` (M-104).
 - A helper function, constant, or parser that the same body repeats in two or more units of the change set is a duplicate. A change that introduces a duplicate of a helper that already exists in another unit promotes the helper to the shared unit that owns it and imports it from there; a copy is never added to a second unit. A duplicate that already existed in the base revision is a finding that does not block the task. The same applies to a block of six significant lines repeated in two shell scripts or two workflow YAML files: a changed file carries no copy of a block another file already holds, and the block moves to the shared unit that owns it. `DUP-001` in `workflows/output-compliance.md` reports every duplicate with `file:line`, in source and in shell and workflow YAML (M-105).
 - A document that cites a requirement, rule, or item identifier of a catalog is traceable in both directions: every identifier a document cites is listed in the catalog under that document's requirement, and every catalog entry that names a document lists that document back. A one-way or missing link is a finding of the change that creates it. `TRACE-001` in `workflows/output-compliance.md` reports each mismatch with `file:line` (M-106).
@@ -1179,6 +1179,18 @@ procedures assume a POSIX shell and degrade to `NOT VERIFIED` with the
 reason when a tool is missing; they never hardcode an operating-system path
 or a client-specific directory. The contract is defined in
 `references/portability.md`.
+
+**A path in this file to a file of this system**, such as one under
+`workflows/`, `references/`, `skills/`, or `integrations/`, or a root file such
+as `CLAUDE.md`, resolves from the ai-engineering root;
+a path to a target project's file, such as `FEATURE_MAP.md` or that project's
+`docs/decisions/`, resolves from the target project. From another project, the
+root is `$AI_ENGINEERING_HOME`, verified before use as
+`references/portability.md` requires, else the directory of the `AGENTS.md`
+that the client's global link points to (`workflows/bootstrap.md`, "Relative
+references"). In Claude Code, the read rule of `workflows/bootstrap.md` ("Skill
+read rule (Claude Code)") grants those reads from another project; the user adds
+it, and that section states what happens without it.
 
 ## Official Documentation Grounding
 
