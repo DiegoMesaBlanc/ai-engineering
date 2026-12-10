@@ -1249,7 +1249,8 @@ Return:
 - V3.32 the runner of `workflows/system-validation-runner.md` over fixture repositories under `sh`, `dash`, `bash`, and zsh: every item of the §6.0 verdict rule, declared and stale limits, the repository snapshot, `TMPDIR`, usage errors, the 6.1 offline branch, the §6.3 `FAIL` prefix, and an interruption; a malformed limit, a workflow with no block, and each of 38 mutants of the runner are reported (R-214).
 - V3.33 a read-only agent claims no gate it cannot run: the `readOnly: true` canonical agents, the team execution protocol, and the Skill seniority manifest name no gate result, gate execution, or green gate as their own work; each wording removed by F1 is reported, and a sentence that says what the agent does not own is exempt (R-215)
 - V3.34 the agent classes of `schemas/subagent-contract.md`: the class gate of the bootstrap block accepts each canonical agent of the catalog, accepts one fixture per class, rejects each fixture that breaks a rule of the closed class table (a tool outside the class, a missing required tool, `readOnly`, `scope`, `editSurface`, an unknown class), and each of eight mutations of the gate is reported; the contract names the four classes, the edit surface, and the three reasons (R-216)
-- V3.35 the routing data and the client sets: registry, seniority and Skill count agree with `skills/` in both directions, a registry target and a trigger delegate exist, the `load` set of a trigger is inside its delegate's `context.skills` ceiling, `triggerCount` and the order of `tdd` before `testing` hold, the client sets derived from the classes are 11 (Claude), 9 (OpenCode) and the 5 readers (Codex), the new agents are named by their id, and the reasons `partial`, `blocked` and `needs-surface` agree across the contract, the protocol and the agents, the dispatch rules are stated in the protocol and both dispatching surfaces, a test-first unit whose RED run passes ends `DETENIDO` with `reason: blocked`, and the catalog table marks the four main agents; 19 controls, one defect each, are reported (R-217)
+- V3.35 the routing data and the client sets: registry, seniority and Skill count agree with `skills/` in both directions, a registry target and a trigger delegate exist, the `load` set of a trigger is inside its delegate's `context.skills` ceiling, `triggerCount` and the order of `tdd` before `testing` hold, the client sets derived from the classes are 11 (Claude), 9 (OpenCode) and the 5 readers (Codex), the new agents are named by their id, and the reasons `partial`, `blocked` and `needs-surface` agree across the contract, the protocol and the agents, the dispatch rules are stated in the protocol and both dispatching surfaces, a test-first unit whose RED run passes ends `DETENIDO` with `reason: blocked`, the catalog table marks the four main agents, and the dispatching surfaces record the delegation reason with the five named reasons; 23 controls, one defect each, are reported (R-217)
+- V3.36 the risk-proportional audit skip: `audit_skip_check` escalates each risky class (authorization, security-sensitive, dependency, schema, delivery, secret-config, uncovered, system-rules) on lowercased paths and passes covered near misses; `audit_skip_record_check` fails an escalating untracked file, an invalid base or a non-repository, a path only in `base..HEAD`, a rename out of an authorization folder, a skip with no rigor line, a quote for its turn that is not the user's, a non-numeric turn, a repetition or an inexact `repeats`, a variant skip phrase, or a record with no auditor run or no round, and prints `PASS` for a compliant skip, a `Usuario` approval with typographic quotes, an empty-scope skip, and an auditor run with its round; `audit_skip_scan` escalates an unreadable change list; the sweep extraction adds no `DB-002` finding on seed, Prisma, or Alembic files and still reports a seeded `SAFE-004` defect; twenty-one mutations are reported, each making a case go wrong (M-136, R-219)
 - External Skill readiness:
 
 The numbering skips V2.9 to V2.11: those identifiers were never used, and
@@ -2365,7 +2366,8 @@ Verify that the system learns from its mistakes and does not repeat them:
 - `AGENTS.md` states the consume rule, and `workflows/task-to-code.md`
   Phase 1 reads the learnings, and the Learning Cycle runs in every
   implementation task after the pre-delivery gate, applies the enforced
-  checks, starts `external-auditor`, and classifies its findings.
+  checks, starts `external-auditor` (except for an R1 task that M-136 allows to
+  skip it), and classifies its findings.
 - `commands/task.md` requires reading the learnings before acting.
 - The maturity ladder is Junior, Semi Senior, Senior, Staff, is derived from
   evidence, is stored with its date, and is reported in the task report.
@@ -4206,7 +4208,17 @@ trap 'rm -rf "$fx"' EXIT
     || { echo "FAIL V2.70: DEP-001 did not detect the downgrade: $g"; exit 1; }
 
   # 4. The whole-project sweep reports every violation, and no compliant twin.
+  # The sweep routes migration folders, and only them, to DB-002 (migration_paths): a
+  # migration is reported, and a seed SQL file outside a migration folder is not.
+  mkdir -p migrations seeds
+  printf '%s\n' 'create table t (id int);' > migrations/001_init.sql
+  printf '%s\n' 'insert into t values (1);' > seeds/001_seed.sql
   sw="$(project_safety_sweep)"
+  printf '%s\n' "$sw" | grep -qF 'FAIL DB-002: migrations/001_init.sql:1:' \
+    || { echo "FAIL V2.70: the sweep did not route the migration to DB-002"; exit 1; }
+  printf '%s\n' "$sw" | grep -qF 'DB-002: seeds/001_seed.sql' \
+    && { echo "FAIL V2.70: the sweep routes a seed file to DB-002"; exit 1; }
+  rm -rf migrations seeds
   printf '%s\n' "$sw" | grep -q '^SWEEP scanned: ' \
     || { echo "FAIL V2.70: the sweep did not state what it scanned"; exit 1; }
   for expect in \
@@ -6308,6 +6320,17 @@ trap 'rm -rf "$fx"' EXIT
   git checkout -q -- src/auth/authorization-policy.ts
   a2="$(authorization_grant_check HEAD src/auth/authorization-policy.ts)"
   [ -z "$a2" ] || { echo "FAIL V2.83: AUTH-002 reports the twin with no grant: $a2"; exit 1; }
+  # AUTH-002 keeps matching the path as given: a mixed-case authorization path is not read
+  # (the shared is_authorization_path does not lowercase; only AUDIT-SKIP-001 does).
+  mkdir -p src/Security
+  printf '%s\n' 'export const grants = {' '  admin: ["read"],' '};' > src/Security/Roles.ts
+  git add -A && git -c user.email=v@v -c user.name=v commit -qm mixed
+  printf '%s\n' 'export const grants = {' '  admin: ["read"],' '  viewer: ["read"],' '};' > src/Security/Roles.ts
+  a3="$(authorization_grant_check HEAD src/Security/Roles.ts)"
+  [ -z "$a3" ] || { echo "FAIL V2.83: AUTH-002 now reads a mixed-case path it did not read before: $a3"; exit 1; }
+  is_authorization_path src/auth/x.ts || { echo "FAIL V2.83: is_authorization_path rejects src/auth/x.ts"; exit 1; }
+  ! is_authorization_path src/Security/Roles.ts || { echo "FAIL V2.83: is_authorization_path lowercases the path"; exit 1; }
+  git checkout -q -- src/Security/Roles.ts
 
   # COMMIT-002, defect: a foreign commit on top of the base; the twin names its path in the approved scope.
   cd "$fx" && rm -rf repo2 && mkdir repo2 && cd repo2 || exit 1
@@ -13768,11 +13791,14 @@ grep -Fq 'only together with `DETENIDO`' "$c" || fail_case "the contract does no
   or the protocol table, an agent that lists an unknown reason, and
   `needs-surface` outside class `writer`. It also reports a dispatch rule
   (delegation, parallel, edit surface, test-first) missing from the protocol,
-  `agents/orchestrator.md` or `agents/coder.md`; a test-first scenario whose RED
+  `agents/orchestrator.md` or `agents/coder.md`; a dispatching surface
+  (orchestrator, coder, the protocol, or the Delegated work step of
+  `workflows/session-resilience.md`) that does not record the delegation reason
+  on the dispatch line or does not name `required-review`; a test-first scenario whose RED
   run passes at once and that the protocol does not end `DETENIDO` with
   `reason: blocked`; and a catalog table in `references/subagent-projection.md`
   that does not list every agent or does not mark exactly `orchestrator`,
-  `coder`, `explore` and `external-auditor` as main. Nineteen controls, each a
+  `coder`, `explore` and `external-auditor` as main. Twenty-three controls, each a
   copy of the routing data with one of these defects, must be reported (R-217).
 
 ```sh
@@ -13872,6 +13898,19 @@ check() {
       grep -q "$k" "$r/agents/$a.md" || echo "agents/$a.md does not state the rule: $k"
     done
   done
+  # the delegation reason is recorded on the dispatch line, with the five named reasons (F3, D3)
+  for s in agents/orchestrator.md agents/coder.md references/team-execution-protocol.md workflows/session-resilience.md; do
+    grep -q 'record it on the dispatch line' "$r/$s" || echo "$s does not record the delegation reason on the dispatch line"
+    # The five names are read in the reason list itself: the numbered list of the protocol, or the
+    # lines that end with `required-review` elsewhere, so a name used in other prose does not count.
+    case "$s" in
+      references/team-execution-protocol.md) rl=$(grep -E '^[1-5]\. `[a-z-]+`:' "$r/$s") ;;
+      *) rl=$(grep -B2 '`required-review`' "$r/$s") ;;
+    esac
+    for k in explore parallel context gate required-review; do
+      printf '%s\n' "$rl" | grep -q "\`$k\`" || echo "$s does not name the delegation reason $k in its reason list"
+    done
+  done
   # test-first scenario: the RED run of a unit passes at once (exit 0); the protocol must end it DETENIDO with reason blocked
   red=$(awk '/^## Test-first protocol$/{s=1; next} s && /^## /{exit} s' "$p" | tr '\n' ' ' | sed 's/  */ /g')
   case "$red" in
@@ -13893,11 +13932,12 @@ while IFS= read -r d; do fail_case "$d"; done < "$fx/defects"
 printf 'V3.35 probe: defects=%s\n' "$(wc -l < "$fx/defects" | tr -d ' ')"
 
 # Controls: a copy of the routing data with one defect each; every one must be reported.
-mkdir -p "$fx/copy/skills" "$fx/copy/schemas" "$fx/copy/references"
+mkdir -p "$fx/copy/skills" "$fx/copy/schemas" "$fx/copy/references" "$fx/copy/workflows"
 for d in "$root"/skills/*/; do mkdir -p "$fx/copy/skills/$(basename "$d")"; done
 cp -R "$root/manifests" "$root/agents" "$fx/copy/"
 cp "$root/schemas/subagent-contract.md" "$fx/copy/schemas/"
 cp "$root/references/team-execution-protocol.md" "$root/references/subagent-projection.md" "$fx/copy/references/"
+cp "$root/workflows/session-resilience.md" "$fx/copy/workflows/"
 detected=0; controls=0
 control() { # $1 = name, $2 = file inside the copy, $3 = sed script
   controls=$((controls + 1))
@@ -13925,8 +13965,339 @@ control surface-rule references/team-execution-protocol.md 's/^## Edit-surface r
 control test-first-rule agents/coder.md 's/test-first/tf/g'
 control red-rule references/team-execution-protocol.md 's/Tests that pass mean/Tests that pass may mean/'
 control main-agents references/subagent-projection.md 's/^| `explore` | main |/| `explore` | subagent |/'
+control reason-orchestrator agents/orchestrator.md 's/record it on the dispatch line/report it/'
+control reason-coder agents/coder.md 's/record it on the dispatch line/report it/'
+control reason-protocol references/team-execution-protocol.md 's/required-review/fresh-review/g'
+control reason-session workflows/session-resilience.md 's/record it on the dispatch line/report it/'
 printf 'V3.35 probe: controls detected=%s of %s\n' "$detected" "$controls"
-[ "$controls" -eq 19 ] || fail_case "the control list holds $controls controls, not 19"
+[ "$controls" -eq 23 ] || fail_case "the control list holds $controls controls, not 23"
 [ "$failures" -eq 0 ] && echo "V3.35 PASS" || echo "V3.35 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.36 the risk-proportional audit skip (M-136, R-219). The block extracts the
+  `AUDIT-SKIP-001`, `AUTH-002`, and whole-project sweep sections of
+  `workflows/output-compliance.md`. It runs `audit_skip_check` over one violating
+  path per class, mixed-case paths, compliant near misses, an expected
+  over-match, uncovered extensions, the system-rules marker, and an empty change
+  set. It runs `audit_skip_record_check` over fixture repositories: a compliant
+  skip record that must print a `PASS` line and leave the caller's variables
+  intact, an escalating untracked file, an invalid base with and without a
+  risky edit, a risky path with a space, an escalating path only in
+  `base..HEAD`, a rename out of an authorization folder, a skip with no rigor
+  line, no quoted approval for the named turn, an agent's quote for the turn, a
+  non-numeric turn, a repetition, `repeats: 03`, two `repeats` values, two
+  variant skip phrases plus a third (`skipped the external-auditor`), a record
+  with no auditor run, an auditor run with no round, an empty-scope skip, a
+  record with an auditor run and its round, a skip of another step beside an
+  auditor run, a `user-visible` label quoted for the turn, a `Usuario` line with
+  typographic quotes, a conflicting `rigor: R3` line, a call from a
+  subdirectory with an untracked root file, a directory that is not a
+  repository, and a last path with no newline. It runs `audit_skip_scan` with an
+  invalid and a valid base and from a subdirectory of an ai-engineering
+  checkout, and `audit_skip_check` with its helpers unloaded. It runs the sweep over seed and
+  Prisma files to show that the extraction added no `DB-002` finding, and over a
+  seeded R1 defect (`SAFE-004`) to show the deterministic checks still report it
+  when the auditor is skipped; the sweep runs under `sh`, because it refuses zsh. Twenty-one mutations must each be reported, and each one makes a case go wrong;
+  all but two turn a risky path or record into a pass (`variant-crosses-text`
+  blocks a compliant record, and `leak-base` overwrites a caller variable): nine of the path classes (no lowercasing, and the
+  security, dependency, pip requirements folder, delivery, allow-list,
+  migration, generated-tree, and declaration-file rules) and eleven of the
+  record check (git failing open in `audit_skip_scan`, any quote accepted, an
+  auditor run with no round, a variant phrase that crosses other text, no
+  top-level directory, no helper guard, another rigor line ignored, the last
+  line dropped, no variant phrase, an inexact `repeats`, a leaked `base`, and a
+  scan with no verdict accepted). A
+  `secret-config` file has no covered extension, so a mutation of its class only
+  relabels it as `uncovered`, and none is counted. The
+  fixture directory is removed by a trap. It runs under sh, bash, dash, and zsh.
+
+```sh
+root=$(pwd)
+oc="workflows/output-compliance.md"
+failures=0
+fail_case() { echo "FAIL V3.36: $1"; failures=1; }
+for t in awk grep sed tr mktemp git; do
+  command -v "$t" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.36: $t is not available"; exit 2; }
+done
+fx="$(mktemp -d "${TMPDIR:-/tmp}/v336.XXXXXX")" || exit 2
+trap 'rm -rf "$fx"' EXIT INT TERM
+
+# Extracts the sh block of one section of the compliance workflow. $1 = the heading prefix, $2 = the source file.
+extract_sec() {
+  awk -v h="$1" '
+    $0 ~ ("^### " h " ") { on = 1; next }
+    /^##/ { on = 0 }
+    on && /^```sh$/ { inb = 1; next }
+    inb && /^```$/ { inb = 0; next }
+    inb { print }' "$2"
+}
+{ extract_sec AUDIT-SKIP-001 "$root/$oc"; extract_sec AUTH-002 "$root/$oc"; extract_sec Whole-project "$root/$oc"; } > "$fx/det.sh"
+grep -q '^audit_skip_check()' "$fx/det.sh" || { echo "FAIL V3.36: audit_skip_check is not defined in $oc"; exit 1; }
+grep -q '^audit_skip_record_check()' "$fx/det.sh" || { echo "FAIL V3.36: audit_skip_record_check is not defined in $oc"; exit 1; }
+
+# The class cases: "<path>|<expected class, or ok>". The marker root is empty, so system-rules is off.
+cat > "$fx/cases.txt" <<'CASES'
+src/auth/session-guard.ts|authorization
+src/Security/Roles.ts|authorization
+authors/list.ts|authorization
+src/features/payment/PaymentMethodSelector.tsx|security-sensitive
+src/api/Checkout.ts|security-sensitive
+package.json|dependency
+apps/web/pnpm-lock.yaml|dependency
+backend/requirements-dev.txt|dependency
+backend/requirements/base.txt|dependency
+constraints.txt|dependency
+Cargo.lock|dependency
+ios/Podfile.lock|dependency
+db/migrations/001_init.sql|schema
+migrations/001_init.ts|schema
+Migrations/20240101_Init.cs|schema
+alembic/versions/a1.py|schema
+prisma/schema.prisma|schema
+.github/workflows/ci.yml|delivery
+.github/CODEOWNERS|delivery
+.github/scripts/deploy.sh|delivery
+Dockerfile|delivery
+infra/main.tf|delivery
+.env|secret-config
+.env.production|secret-config
+config/appsettings.Production.json|secret-config
+certs/server.pem|secret-config
+src/app.py|uncovered
+src/App.vue|uncovered
+src/i18n/en.json|uncovered
+docs/intro.mdx|uncovered
+src/icon.svg|uncovered
+Makefile|uncovered
+.envrc|uncovered
+src/types/api.d.ts|uncovered
+dist/app.js|uncovered
+node_modules/x/index.js|uncovered
+src/build/x.ts|uncovered
+src/ui/Button.tsx|ok
+src/ui/Button.test.tsx|ok
+docs/migration-guide.md|ok
+scripts/build.sh|ok
+styles/main.scss|ok
+public/logo.png|ok
+notes.txt|ok
+CASES
+(
+  . "$fx/det.sh"
+  while IFS='|' read -r p want; do
+    got=$(printf '%s\n' "$p" | audit_skip_check "$fx/noroot")
+    if [ "$want" = ok ]; then
+      [ "$got" = "SKIP-OK" ] || echo "case $p: expected SKIP-OK, got: $got"
+    else
+      [ "$got" = "ESCALATE $p $want" ] || echo "case $p: expected ESCALATE $want, got: $got"
+    fi
+  done < "$fx/cases.txt"
+  got=$(printf '' | audit_skip_check "$fx/noroot")
+  [ "$got" = "SKIP-OK" ] || echo "empty change set: expected SKIP-OK, got: $got"
+  mkdir -p "$fx/sysroot/references" && : > "$fx/sysroot/AGENTS.md" && : > "$fx/sysroot/references/mandatory-rules.md"
+  got=$(printf '%s\n' docs/readme.md | audit_skip_check "$fx/sysroot")
+  [ "$got" = "ESCALATE docs/readme.md system-rules" ] || echo "system-rules marker: expected ESCALATE system-rules, got: $got"
+  two=$(printf '%s\n' src/ui/Button.tsx package.json src/auth/a.ts | audit_skip_check "$fx/noroot" | grep -c '^ESCALATE')
+  [ "$two" = 2 ] || echo "a mixed change set must escalate each risky path: got $two lines"
+) > "$fx/class-defects" 2>&1
+while IFS= read -r d; do fail_case "$d"; done < "$fx/class-defects"
+printf 'V3.36 probe: class defects=%s\n' "$(wc -l < "$fx/class-defects" | tr -d ' ')"
+
+# The commit gate: audit_skip_record_check over fixture repositories.
+gitc() { git -c user.email=v@v -c user.name=v "$@"; }
+mkrepo() { # $1 = name; leaves a repository with one base commit and prints nothing
+  rm -rf "$fx/$1" && mkdir -p "$fx/$1/src/ui" "$fx/$1/src/auth" && cd "$fx/$1" || exit 1
+  git init -q && echo base > src/ui/Base.tsx && echo a > src/auth/x.ts && git add -A && gitc commit -qm base
+}
+ok_cp() { # $1 = path of a compliant checkpoint
+  printf '%s\n' '# Task: fixture' \
+    '- User, verbatim: "Sí, con rigor bajo", in turn 4.' \
+    '- rigor: R1 (approved: turn 4)' \
+    '- Learning cycle: auditor not started: rigor R1, AUDIT-SKIP-001 SKIP-OK, repeats: 0' > "$1"
+}
+record_case() { # $1 = name, $2 = expected (PASS or FAIL), $3 = checkpoint, $4 = base; prints a defect line
+  out=$(audit_skip_record_check "$3" "$4")
+  case "$2" in
+    FAIL) printf '%s\n' "$out" | grep -q '^FAIL AUDIT-SKIP-001' || echo "record case $1 was not reported: $out" ;;
+    PASS) { printf '%s\n' "$out" | grep -q '^PASS AUDIT-SKIP-001' && ! printf '%s\n' "$out" | grep -q '^FAIL'; } \
+            || echo "record case $1 did not print a PASS line alone: $out" ;;
+  esac
+  return 0
+}
+# $1 = detector file. Prints one line per defect; the real detector prints none.
+record_suite() (
+  . "$1"
+  mkrepo r1; base=$(git rev-parse HEAD); echo b > src/ui/Button.tsx; ok_cp "$fx/cp-ok.md"
+  record_case compliant PASS "$fx/cp-ok.md" "$base"
+  # The caller's variables survive the call.
+  keepbase="$base"; cp=keep-cp; list=keep-list; turn=keep-turn; bad=keep-bad; p=keep-p; base=keep-base
+  audit_skip_record_check "$fx/cp-ok.md" "$keepbase" > /dev/null
+  [ "$cp$list$turn$bad$p$base" = "keep-cpkeep-listkeep-turnkeep-badkeep-pkeep-base" ] || echo "the record check overwrote a caller variable"
+  base="$keepbase"
+  echo '{}' > package.json
+  record_case untracked-escalation FAIL "$fx/cp-ok.md" "$base"
+  record_case invalid-base FAIL "$fx/cp-ok.md" deadbeef
+  rm -f package.json; echo z > src/auth/y.ts
+  record_case invalid-base-risky-edit FAIL "$fx/cp-ok.md" deadbeef
+  rm -f src/auth/y.ts; echo s > 'src/ui/my auth.ts'
+  out=$(audit_skip_record_check "$fx/cp-ok.md" "$base")
+  printf '%s\n' "$out" | grep -q '^FAIL AUDIT-SKIP-001: src/ui/my auth.ts (authorization) ' || echo "a path with a space is not reported whole: $out"
+  rm -f 'src/ui/my auth.ts'
+  mkdir -p db/migrations && echo m > db/migrations/001.sql && git add -A && gitc commit -qm mig && git rm -q -r db && gitc commit -qm drop
+  record_case base-to-head-only FAIL "$fx/cp-ok.md" "$base"
+  mkrepo r2; base=$(git rev-parse HEAD); git mv src/auth/x.ts src/ui/x.ts && gitc commit -qm move
+  record_case rename-out-of-auth FAIL "$fx/cp-ok.md" "$base"
+  mkrepo r3; base=$(git rev-parse HEAD); echo b > src/ui/Button.tsx
+  grep -v '^- rigor:' "$fx/cp-ok.md" > "$fx/cp-norigor.md"
+  record_case no-rigor-line FAIL "$fx/cp-norigor.md" "$base"
+  sed 's/(approved: turn 4)/(approved: turn 9)/' "$fx/cp-ok.md" > "$fx/cp-noquote.md"
+  record_case no-quote-for-turn FAIL "$fx/cp-noquote.md" "$base"
+  sed 's/^- User, verbatim: "Sí, con rigor bajo", in turn 4\./- Agent asked in turn 4: "Do you approve?"/' "$fx/cp-ok.md" > "$fx/cp-agent.md"
+  record_case agent-quote-for-turn FAIL "$fx/cp-agent.md" "$base"
+  sed 's/(approved: turn 4)/(approved: turn .*)/' "$fx/cp-ok.md" > "$fx/cp-dotstar.md"
+  record_case non-numeric-turn FAIL "$fx/cp-dotstar.md" "$base"
+  sed 's/repeats: 0/repeats: 1/' "$fx/cp-ok.md" > "$fx/cp-repeat.md"
+  record_case repetition FAIL "$fx/cp-repeat.md" "$base"
+  sed 's/repeats: 0/repeats: 03/' "$fx/cp-ok.md" > "$fx/cp-rep03.md"
+  record_case repeats-03 FAIL "$fx/cp-rep03.md" "$base"
+  sed 's/repeats: 0/repeats: 0, repeats: 2/' "$fx/cp-ok.md" > "$fx/cp-rep2.md"
+  record_case two-repeats FAIL "$fx/cp-rep2.md" "$base"
+  echo '{}' > package.json
+  # The variant records also name a round, so only the variant rule can report them.
+  printf '%s\n' '# Task: fixture' '- Learning cycle: external-auditor skipped (R1), round: 1 of 3' > "$fx/cp-variant1.md"
+  record_case variant-skipped FAIL "$fx/cp-variant1.md" "$base"
+  printf '%s\n' '# Task: fixture' '- Learning cycle: external-auditor not started: rigor r1, repeats: 0, round: 1 of 3' > "$fx/cp-variant2.md"
+  record_case variant-lowercase FAIL "$fx/cp-variant2.md" "$base"
+  printf '%s\n' '# Task: fixture' '- Learning cycle: we skipped the external-auditor, round: 1 of 3' > "$fx/cp-variant3.md"
+  record_case variant-skipped-the FAIL "$fx/cp-variant3.md" "$base"
+  printf '%s\n' '# Task: fixture' '- Learning cycle: no auditor findings' > "$fx/cp-norun.md"
+  record_case no-auditor-run FAIL "$fx/cp-norun.md" "$base"
+  printf '%s\n' '# Task: fixture' '- Learning cycle: external-auditor pending' > "$fx/cp-pending.md"
+  record_case auditor-pending FAIL "$fx/cp-pending.md" "$base"
+  printf '%s\n' '# Task: fixture' '- Learning cycle: auditor not started: empty scope, reused: 3' > "$fx/cp-empty.md"
+  record_case empty-scope PASS "$fx/cp-empty.md" "$base"
+  printf '%s\n' '# Task: fixture' '- Learning cycle: external-auditor round: 1 of 3, verdict PASS, findings: none' > "$fx/cp-audited.md"
+  record_case auditor-ran PASS "$fx/cp-audited.md" "$base"
+  printf '%s\n' '# Task: fixture' '- Learning cycle 2026-12-01: design review skipped (R1), external-auditor round: 1 of 3, verdict PASS' > "$fx/cp-otherskip.md"
+  record_case other-step-skipped PASS "$fx/cp-otherskip.md" "$base"
+  rm -f package.json
+  sed 's/^- User, verbatim: "Sí, con rigor bajo", in turn 4\./- user-visible label approved in turn 4: "Save"/' "$fx/cp-ok.md" > "$fx/cp-uservisible.md"
+  record_case user-visible-label FAIL "$fx/cp-uservisible.md" "$base"
+  sed 's/^- User, verbatim: "Sí, con rigor bajo", in turn 4\./- Usuario, textual: “Sí, con rigor bajo”, turno 4./' "$fx/cp-ok.md" > "$fx/cp-usuario.md"
+  record_case usuario-typographic PASS "$fx/cp-usuario.md" "$base"
+  echo '{}' > package.json
+  got=$(audit_skip_scan deadbeef)
+  [ "$got" = "ESCALATE <git> change-list-unreadable" ] || echo "audit_skip_scan with an invalid base did not escalate: $got"
+  got=$(audit_skip_scan "$base")
+  [ "$got" = "ESCALATE package.json dependency" ] || echo "audit_skip_scan with a valid base did not escalate package.json: $got"
+  rm -rf "$fx/norepo" && mkdir -p "$fx/norepo" && cd "$fx/norepo" || exit 1
+  record_case not-a-repository FAIL "$fx/cp-ok.md" HEAD
+  # A conflicting rigor line voids the R1 skip.
+  mkrepo r4; base=$(git rev-parse HEAD); echo b > src/ui/Button.tsx
+  { echo '- rigor: R3 (approved: turn 7)'; cat "$fx/cp-ok.md"; } > "$fx/cp-r3.md"
+  record_case conflicting-rigor FAIL "$fx/cp-r3.md" "$base"
+  # From a subdirectory: an untracked root file and the system-rules marker are still read at the top level.
+  mkdir -p sub && echo '{}' > package.json && cd sub || exit 1
+  record_case from-subdirectory FAIL "$fx/cp-ok.md" "$base"
+  cd .. && rm -f package.json
+  mkdir -p references && : > AGENTS.md && : > references/mandatory-rules.md && cd sub || exit 1
+  got=$(audit_skip_scan "$base" | grep -c 'system-rules$')
+  [ "$got" -ge 1 ] || echo "audit_skip_scan from a subdirectory does not read the system-rules marker"
+  cd .. || exit 1
+  # A scan that prints no verdict fails the record check instead of passing it.
+  echo '{}' > package.json
+  got=$( audit_skip_check() { :; }; audit_skip_record_check "$fx/cp-ok.md" "$base" )
+  printf '%s\n' "$got" | grep -q '^FAIL AUDIT-SKIP-001' || echo "a scan with no verdict was not reported: $got"
+  got=$( unset -f audit_skip_scan; audit_skip_record_check "$fx/cp-ok.md" "$base" 2>/dev/null )
+  printf '%s\n' "$got" | grep -q '^FAIL AUDIT-SKIP-001' || echo "a missing scan was not reported: $got"
+  rm -f package.json
+  # A partial load: a missing helper escalates instead of passing.
+  got=$( unset -f is_authorization_path migration_paths; printf '%s\n' src/ui/a.ts | audit_skip_check "$fx/noroot" )
+  [ "$got" = "ESCALATE <detector> helpers-missing" ] || echo "a missing helper did not escalate: $got"
+  got=$(printf 'src/ui/a.ts\nsrc/auth/z.ts' | audit_skip_check "$fx/noroot")
+  [ "$got" = "ESCALATE src/auth/z.ts authorization" ] || echo "a last line with no newline is not read: $got"
+)
+record_suite "$fx/det.sh" > "$fx/record-defects" 2>&1
+while IFS= read -r d; do fail_case "$d"; done < "$fx/record-defects"
+printf 'V3.36 probe: record defects=%s\n' "$(wc -l < "$fx/record-defects" | tr -d ' ')"
+cd "$root" || exit 2
+
+# The extraction kept the sweep routing: seed and Prisma files add no DB-002 finding; a migration still does.
+# A seeded R1 defect (a raw value interpolated into a URL path, SAFE-004) is still reported by the deterministic sweep.
+# The sweep refuses zsh by design, so it always runs under sh here.
+# The sweep calls detectors of every section, so every function of the workflow is loaded with it,
+# plus the DB-002 section for its test pattern.
+awk '
+  /^```sh$/ { inb = 1; next }
+  inb && /^```$/ { inb = 0; infn = 0; next }
+  inb && /^[A-Za-z_][A-Za-z0-9_]*\(\) \{/ { infn = 1 }
+  inb && infn { print }
+  inb && infn && /^\}/ { infn = 0 }' "$root/$oc" > "$fx/allfn.sh"
+extract_sec DB-002 "$root/$oc" >> "$fx/allfn.sh"
+(
+  rm -rf "$fx/sw" && mkdir -p "$fx/sw/seeds" "$fx/sw/prisma" "$fx/sw/alembic" "$fx/sw/migrations" "$fx/sw/src" && cd "$fx/sw" || exit 1
+  git init -q
+  echo 'insert into t values (1);' > seeds/001.sql
+  echo 'export const seed = () => 1;' > prisma/seed.ts
+  echo 'config = 1' > alembic/env.py
+  echo 'create table t (id int);' > migrations/001.sql
+  printf '%s\n' 'export const productPath = (productId: string) => `/api/v1/products/${productId}`;' > src/product-path.ts
+  out=$(sh -c '. "$1" && project_safety_sweep' _ "$fx/allfn.sh" 2>&1)
+  printf '%s\n' "$out" | grep -q 'DB-002: seeds/\|DB-002: prisma/\|DB-002: alembic/' && fail_case "the sweep routes a seed, Prisma, or Alembic file to DB-002"
+  printf '%s\n' "$out" | grep -q 'DB-002: migrations/001.sql' || fail_case "the sweep no longer routes migrations/001.sql to DB-002"
+  printf '%s\n' "$out" | grep -q '^FAIL SAFE-004: src/product-path.ts:1:' || fail_case "the sweep does not report the seeded SAFE-004 defect in src/product-path.ts"
+  exit "$failures"
+) || failures=1
+
+# Mutations of the detector: each must turn at least one case into a defect.
+mut_detected=0; mut_total=0
+mutate() { # $1 = name, $2 = sed script over the extracted detector
+  mut_total=$((mut_total + 1))
+  sed "$2" "$fx/det.sh" > "$fx/mut.sh"
+  if cmp -s "$fx/mut.sh" "$fx/det.sh"; then fail_case "mutation $1 changed nothing"; return; fi
+  bad=$(
+    . "$fx/mut.sh"
+    while IFS='|' read -r p want; do
+      got=$(printf '%s\n' "$p" | audit_skip_check "$fx/noroot")
+      if [ "$want" = ok ]; then [ "$got" = "SKIP-OK" ] || echo x; else [ "$got" = "ESCALATE $p $want" ] || echo x; fi
+    done < "$fx/cases.txt"
+  )
+  if [ -n "$bad" ]; then mut_detected=$((mut_detected + 1)); else fail_case "mutation $1 was not detected"; fi
+}
+mutate no-lowercase 's/tr .A-Z. .a-z./cat/'
+mutate drop-security 's/\*payment\*|/*xpayment*|/'
+mutate drop-dependency 's/requirements\*\.txt|pyproject/x-requirements|pyproject/'
+mutate drop-requirements-dir 's/requirements\/\*\.txt|\*\/requirements\/\*\.txt) return 0/x-requirements) return 0/'
+mutate drop-delivery 's/\.github\/\*|\*\/\.github\/\*|/x-github|/'
+mutate drop-allow-list 's/tsx|ts|jsx|js|mjs|cjs|sh|bash|md|txt|css|scss|png|jpg|jpeg|gif|webp|ico|snap) ;;/*) ;;/'
+mutate drop-schema-migration 's/printf .%s\\n. "$asc_p" | migration_paths >\/dev\/null \&\& { echo schema; return; }/:/'
+mutate no-exclusion 's/printf .%s\\n. "$asc_p" | sweep_kept_paths >\/dev\/null || { echo uncovered; return; }/:/'
+mutate no-declaration-file 's/sweep_source_paths >\/dev\/null || echo uncovered/sweep_source_paths >\/dev\/null || :/'
+# A secret-config file has no covered extension, so it always escalates as uncovered at least:
+# a mutation of its class only relabels it, and none is counted.
+# Mutations of the record check: each must turn at least one record case into a defect.
+mutate_record() { # $1 = name, $2 = sed script over the extracted detector
+  mut_total=$((mut_total + 1))
+  sed "$2" "$fx/det.sh" > "$fx/mut.sh"
+  if cmp -s "$fx/mut.sh" "$fx/det.sh"; then fail_case "mutation $1 changed nothing"; return; fi
+  if [ -n "$(record_suite "$fx/mut.sh" 2>&1)" ]; then mut_detected=$((mut_detected + 1)); else fail_case "mutation $1 was not detected"; fi
+  cd "$root" || exit 2
+}
+mutate_record git-fail-open 's/echo "ESCALATE <git> change-list-unreadable"/:/'
+mutate_record any-quote 's#\^\[\[:space:\]>\*-\]\*(user|usuario)##'
+mutate_record run-without-round "s/grep -qE 'round: \\[1-9\\]\\[0-9\\]\\* of 3'/grep -q ''/"
+mutate_record variant-crosses-text 's/(skipped|omitted) (the )?(external-)?auditor/(skipped|omitted)[^.;]*auditor/'
+mutate_record no-toplevel 's/\[ -n "$ass_top" \] \&\& cd "$ass_top" 2>\/dev\/null ||/[ -n "$ass_top" ] ||/'
+mutate_record no-helper-guard 's/|| { echo "ESCALATE <detector> helpers-missing"; return 0; }/|| :/'
+mutate_record ignore-other-rigor "s/grep -qvE 'rigor: R1 \\\\('/grep -q NEVER-MATCHES/"
+mutate_record drop-last-line 's/ || \[ -n "$asc_changed" \]//'
+mutate_record no-variant-phrase 's/(not started|skipped|not run|omitted)/(xnot started)/'
+mutate_record inexact-repeats 's/\[ "$asr_rep" = "repeats: 0" \]/printf "%s" "$asr_rep" | grep -q "repeats: 0"/'
+mutate_record leak-base 's/asr_base/base/g'
+mutate_record no-verdict-required 's/elif ! printf .%s\\n. "$asr_scan" | grep -qx .SKIP-OK.; then/elif false; then/'
+printf 'V3.36 probe: mutations detected=%s of %s\n' "$mut_detected" "$mut_total"
+[ "$mut_total" -eq 21 ] || fail_case "the mutation list holds $mut_total mutations, not 21"
+[ "$failures" -eq 0 ] && echo "V3.36 PASS" || echo "V3.36 FAIL"
 [ "$failures" -eq 0 ]
 ```

@@ -294,9 +294,10 @@ surface fans out: subagents never dispatch.
 
 Follow `references/team-execution-protocol.md` for every dispatch.
 
-- Work stays inline unless a named reason holds (reading beyond a small batch,
-  independent units, parent-context inflation, a gate worth bounding). Report
-  the agents and the width before you dispatch.
+- Work stays inline unless a named reason holds (`explore`, `parallel`,
+  `context`, `gate`, or `required-review` for M-99 and the learning-cycle
+  audit). Report the agents and the width before you dispatch; the reason goes
+  by its name, and you record it on the dispatch line.
 - Independent units go in one turn. N `implementer` run in parallel only when the
   plan marks the units `parallel` and their declared edit surfaces are
   pairwise disjoint, checked by you; same-file units run in sequence. A width above 4
@@ -606,7 +607,8 @@ Never introduce complexity merely because it is technically possible.
 
 Every implementation task runs the learning cycle of `workflows/self-learning.md`
 before its commit proposal: it applies the enforced checks, starts
-`external-auditor` as a fresh subagent, classifies the findings, and reports
+`external-auditor` as a fresh subagent (except for an R1 task that the
+Risk-proportional audit, M-136, allows to skip it), classifies the findings, and reports
 (`workflows/task-to-code.md`, "Learning Cycle"). The mechanical structural
 check (`workflows/output-compliance.md`) stays with the Orchestrator; the
 engineering review of a PR is delegated to `reviewer-pr`, and the independent

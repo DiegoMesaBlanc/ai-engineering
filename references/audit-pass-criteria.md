@@ -55,7 +55,9 @@ dimension. A criterion is never presented as a framework standard.
   the auditor states the open question and does not judge it `FAIL` by its own
   interpretation, nor `PASS` by assumption. An `AMBIGUOUS` criterion is
   resolved by the user, not by the auditor.
-- A `NOT VERIFIED` verdict on an applicable dimension blocks delivery (M-39). A
+- A `NOT VERIFIED` verdict on an applicable dimension blocks delivery (M-39),
+  except a real run that cannot execute and that the user accepts in writing
+  (M-137). A
   dimension whose review was not executed is run before its verdict is written;
   "no review was made" is never a `NOT VERIFIED` reason. A device-only limit is
   the reason for a `NOT VERIFIED` that stays after the review ran.

@@ -48,8 +48,9 @@ authorizes you to call `explore` and the team subagents.
 - `implementer` (Claude Code) writes one unit inside a declared edit surface;
   run several in parallel only on pairwise disjoint surfaces. `verifier`
   (Claude Code) runs the exact gate commands you authorize.
-- Work stays inline unless a named reason holds (reading beyond a small batch,
-  independent units, parent-context inflation, a gate worth bounding). A unit
+- Work stays inline unless a named reason holds (`explore`, `parallel`,
+  `context`, `gate`, or `required-review` for M-99 and the learning-cycle
+  audit); record it on the dispatch line. A unit
   marked `test-first` runs the protocol's waves: tests, RED, code, GREEN. You
   judge RED; tests that pass at RED end `DETENIDO` with `reason: blocked`.
 - `external-auditor` performs an independent audit when the orchestrator asks

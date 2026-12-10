@@ -108,6 +108,28 @@ After a P1 is revised, the review runs again on the revised proposal in a
 **new** fresh context, not the reviewer that raised it. Only a re-review that
 finds no open P1 lets the proposal reach the approval question.
 
+## Rounds
+
+The review runs at most three rounds per task (M-135, `AGENTS.md`).
+
+- A round is one review run that returns a verdict (`PASS`, `BLOCKED`, or
+  `NOT VERIFIED` because a check could not run) over one version of the
+  proposal. Round 1 is the initial review; parallel reviewers over one version
+  are one round.
+- A run that ends without a report, or whose independence was not
+  established, does not count. It is run again once; a second such failure
+  goes to the user.
+- A re-review follows only a revised P1. A revision that closes only P2 or P3
+  findings consumes no round, and each such fix is recorded
+  `not independently re-verified`.
+- The counter restarts only when the user changes the scope or the
+  requirement; the new version needs its own clearing review.
+- After the third round the cap never closes an open P1: the proposal stays
+  `BLOCKED`, and the open P1 findings go to the user, who revises the scope,
+  accepts a finding in writing (quoted per M-92), authorizes one more round,
+  or stops the task.
+- Each run is recorded in the task checkpoint with `round: N of 3`.
+
 ## Output
 
 The review is shown to the user with the proposal, in this form:

@@ -102,15 +102,19 @@ its own task surface.
 
 Work stays inline in the dispatching surface unless a named reason holds:
 
-1. reading beyond a small evidence batch: `explore`;
-2. independent units that can run at once: parallel dispatch;
-3. the parent context would be inflated without need;
-4. a gate long enough to bound separately: `verifier`.
+1. `explore`: reading beyond a small evidence batch;
+2. `parallel`: independent units that can run at once;
+3. `context`: the parent context would be inflated without need;
+4. `gate`: a gate long enough to bound separately (`verifier`);
+5. `required-review`: a review a rule requires in a fresh context, the pre-code
+   design review (M-99) and the learning-cycle audit.
 
 A unit smaller than a few minutes of work is not worth a dispatch. A small task
 (one understood change) is done inline by `coder`; `planner` is dispatched only
 for Medium or higher rigor or more than one unit. The dispatching surface
-reports the agents and the width before it dispatches.
+reports the agents and the width before it dispatches and names the reason: it
+must record it on the dispatch line of its checklist, by its name above. A dispatch with no recorded reason is a protocol defect, reported
+in the phase report.
 
 ## Parallel rule
 
@@ -203,6 +207,9 @@ needed because it has no shell. The loop between a `verifier` failure and an
   rounds; one `needs-surface`; one review-fix pass.
 - At most two review passes per lens per wave; two passes without closure end as
   `DETENIDO` with `reason: blocked` and the open findings go to the user.
+- The two-pass bound above is per lens inside a wave of the team. The
+  whole-artifact independent reviews, the pre-code design review (M-99) and the
+  learning-cycle audit, run at most three rounds each (M-135, `AGENTS.md`).
 - These bounds are prompt-level rules, `NOT VERIFIED` except as a live
   dispatched run exercises them; they are not code retry loops.
 

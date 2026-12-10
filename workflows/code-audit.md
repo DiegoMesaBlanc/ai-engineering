@@ -52,7 +52,8 @@ unit that the audited change consumes is a `FAIL` of the consumer's dimension, w
 consumed unit named by `file:line`, because the change consumes a pre-existing unit which
 violates a requirement the change states. The verdict is `BLOCKED` until the consumed unit
 is corrected in the change set. A dimension that is `NOT VERIFIED` while applicable blocks
-delivery; its review is run before the verdict is written, and skipping it is never a verdict.
+delivery, except a real run that cannot execute and that the user accepts in writing
+(M-137); its review is run before the verdict is written, and skipping it is never a verdict.
 
 ## Independent Mode — Our Own Deliverable
 

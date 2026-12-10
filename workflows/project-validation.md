@@ -310,6 +310,28 @@ missing. Confirm:
 Report a missing formatter or linter as `SETUP_REQUIRED` even when the build or
 the lint command exits successfully.
 
+**Real execution after a behavior change (M-137).** The rule is in `AGENTS.md`. When the
+change set alters what an entry point observably does, run the real entry point
+once over the changed flow after the tests pass:
+
+1. Record `git status --porcelain` and choose a local or development target.
+   A shared or production target, or a destructive or billable effect, is a
+   human gate: ask before running.
+2. Start the app and exercise the flow (a browser or a simulator), invoke the
+   CLI, or send the request to the local endpoint, with a time bound and its
+   data in a temporary directory.
+3. Record the command, the input, and the observed output or exit status. For a
+   bug fix, the same run reproduces the bug before the fix and shows it fixed
+   after.
+4. Stop every process the run started, remove its temporary directory, and
+   record `git status --porcelain` again; it matches the record taken before the
+   run, and a difference is a failure of the run, reported with the paths and
+   never reverted without the user's authorization.
+5. When the run cannot execute, report it `NOT VERIFIED` with the reason; the
+   task stays `BLOCKED` until the user accepts the limit in writing (M-92).
+6. When the project has a `FEATURE_MAP.md`, use the entry of the feature, and
+   update it only when the approved scope manifest names the file.
+
 Do not claim success without execution evidence.
 
 ## Phase 8 — Analyze Failures

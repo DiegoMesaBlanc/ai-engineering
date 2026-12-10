@@ -1469,6 +1469,24 @@ check that needs a base revision is reported as `NOT VERIFIED` for the sweep and
 runs on the change set instead.
 
 ```sh
+# Reads paths on stdin, one per line, and prints the migration paths. Shared with
+# AUDIT-SKIP-001, which adds its own wider schema classes on top of this filter.
+migration_paths() {
+  grep -E '(^|/)(migrations?|db/migrate)/'
+}
+
+# Reads paths on stdin and prints the ones the sweep reads at all (generated and vendored trees are
+# excluded). Shared with AUDIT-SKIP-001, which treats an excluded path as uncovered.
+sweep_kept_paths() {
+  grep -vE '(^|/)(node_modules|dist|build|\.next|coverage|\.git)/'
+}
+
+# Reads paths on stdin and prints the source files the sweep's source detectors read. Shared with
+# AUDIT-SKIP-001, which treats a script path outside this set as uncovered.
+sweep_source_paths() {
+  grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' | grep -vE '\.d\.ts$'
+}
+
 # Run from the project root. Falls back to find when the project is not a git repository.
 # $1 (optional): a file listing the paths to scan, one per line, relative to the root. When given,
 # the sweep runs the same detectors over that change set only. The commit gate and the change-set
@@ -1488,8 +1506,8 @@ project_safety_sweep() {
   else
     files=$( (git ls-files --cached --others --exclude-standard 2>/dev/null) || (find . -type f | sed 's#^\./##') )
   fi
-  files=$(printf '%s\n' "$files" | sed '/^$/d' | grep -vE '(^|/)(node_modules|dist|build|\.next|coverage|\.git)/')
-  src=$(printf '%s\n' "$files" | grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' | grep -vE '\.d\.ts$')
+  files=$(printf '%s\n' "$files" | sed '/^$/d' | sweep_kept_paths)
+  src=$(printf '%s\n' "$files" | sweep_source_paths)
   shells=$(printf '%s\n' "$files" | grep -E '\.(sh|bash|zsh)$')
   manifests=$(printf '%s\n' "$files" | grep -E '(^|/)(AndroidManifest\.xml|app\.json|app\.config\.(js|ts|json))$')
   nonbarrel=$(printf '%s\n' "$src" | grep -vE '(^|/)index\.(ts|tsx|js|jsx|mjs|cjs)$')
@@ -1498,7 +1516,7 @@ project_safety_sweep() {
   catalogs=$(printf '%s\n' "$files" | grep -E '\.md$' | grep -iE '(^|/)catalog[^/]*\.md$')
   contracts=$(printf '%s\n' "$files" | grep -E '\.md$' | grep -iE 'contract|contrato|api|error|docs/|readme|usage')
   workflows=$(printf '%s\n' "$files" | grep -E '\.(ya?ml)$')
-  migrations=$(printf '%s\n' "$files" | grep -E '(^|/)(migrations?|db/migrate)/')
+  migrations=$(printf '%s\n' "$files" | migration_paths)
   tests=$(printf '%s\n' "$files" | grep -E '(\.test\.|\.spec\.|(^|/)(tests?|__tests__)/)')
   echo "SWEEP scanned: $(printf '%s\n' "$src" | sed '/^$/d' | wc -l | tr -d ' ') source files, $(printf '%s\n' "$shells" | sed '/^$/d' | wc -l | tr -d ' ') shell scripts, $(printf '%s\n' "$manifests" | sed '/^$/d' | wc -l | tr -d ' ') build manifests"
   echo "SWEEP excluded: node_modules, dist, build, .next, coverage, .git, and declaration files (*.d.ts)"
@@ -2476,11 +2494,18 @@ matches a permission verb inside a list or an object literal, such as `["read"]`
 does not decide whether the grant is needed: that is the human gate.
 
 ```sh
+# $1 = a path. True when the path names an authorization concept. Shared with
+# AUDIT-SKIP-001, which passes the lowercased path; here the path is matched as given.
+is_authorization_path() {
+  case "$1" in *auth*|*permission*|*polic*|*role*|*scope*|*acl*|*rbac*) return 0 ;; esac
+  return 1
+}
+
 # $1 = base revision; $2... = changed files, relative to the repository root.
 authorization_grant_check() {
   base="$1"; shift
   for f in "$@"; do
-    case "$f" in *auth*|*permission*|*polic*|*role*|*scope*|*acl*|*rbac*) ;; *) continue ;; esac
+    is_authorization_path "$f" || continue
     git diff -U0 "$base" -- "$f" | awk -v file="$f" '
       /^@@/ { split($3, r, ","); n = substr(r[1], 2) + 0; next }
       /^\+\+\+/ { next }
@@ -2499,6 +2524,234 @@ The compliant twin keeps the grant set of the base revision and adds no permissi
 check then prints nothing. The `FAIL` is the human gate: the report shows the grant, the
 exposed data, and the requirement that does or does not name it, and the change waits for
 the user's decision.
+
+### AUDIT-SKIP-001 — An R1 task skips the independent audit only when no risky path changed
+
+Risk-proportional audit (M-136): a Trivial or Low task (rigor R1) does not start `external-auditor` in step 2 of the
+learning cycle (`workflows/task-to-code.md`) when its change set holds no risky path, the user
+did not ask for an audit, and the cycle found no repetition. The self-check and the deterministic
+checks cover such a change; every other change is audited. `audit_skip_check` reads the changed
+paths, one per line on standard input, lowercases each, and prints `ESCALATE <path> <class>` for
+each path of a risky class, or `SKIP-OK` when none matches. The classes, in order:
+
+- `system-rules`: the root holds `AGENTS.md` and `references/mandatory-rules.md`, the marker of an
+  ai-engineering checkout; every changed path escalates, so the system's own rules are always
+  audited;
+- `authorization`: `is_authorization_path` of `AUTH-002`, on the lowercased path;
+- `security-sensitive`: a path that names payment, billing, checkout, a charge, a session, a
+  token, a credential, a secret, cryptography, CORS, a password, a login or sign-in, OAuth, JWT, or
+  CSRF;
+- `dependency`: `is_dependency_path`, the dependency manifests and lockfiles of the supported
+  ecosystems (a different set from the unit-root markers of `workflows/session-resilience.md`,
+  which hold `angular.json` and no lockfile);
+- `schema`: `migration_paths` of the whole-project sweep, plus, only here, Alembic, a database
+  changelog, Liquibase, Flyway, SQL files, and Prisma; `DB-002` keeps receiving only what
+  `migration_paths` selects;
+- `delivery`: CI, pipeline, container, and infrastructure files;
+- `secret-config`: environment files (not `.envrc`), environment-specific application settings,
+  and key or certificate files;
+- `uncovered`: a file whose extension the deterministic checks do not read: anything outside the
+  sweep's source scan (`ts tsx js jsx mjs cjs`), its shell scan (`sh bash`), its document scan
+  (`md`), plain text (`txt`), styles (`css scss`), binary images (`png jpg jpeg gif webp ico`),
+  and test snapshots (`snap`). `mdx` and `svg` can carry code, so they are uncovered. A path the
+  sweep does not read at all is uncovered too, whatever its extension: a generated or vendored
+  tree (`sweep_kept_paths`: `node_modules/`, `dist/`, `build/`, `.next/`, `coverage/`) and a
+  script file outside its source set (`sweep_source_paths`: a `.d.ts` declaration).
+
+Limit: the classes are path-based. The substring rules over-match on purpose (`authors/` is
+`authorization`, `tokenizer` is `security-sensitive`), and a risky change in a neutrally named,
+covered file is caught only by the rigor classification. A High or Critical task always audits.
+
+`audit_skip_change_list` builds the change list: the diff of the working tree against the base
+with renames split (`--no-renames`, so a move out of a risky folder still names the old path),
+the untracked files, and the paths of every commit in `base..HEAD`. It returns 1 when the base
+does not resolve to a commit or a git read fails. `audit_skip_scan <base>` is the one entry
+point that both consumers call: it prints `ESCALATE <git> change-list-unreadable` when the list
+cannot be built, so an unreadable change set escalates instead of reading as empty. It runs at
+the repository's top level whatever the caller's directory, because untracked paths and the
+system-rules marker are read relative to the directory; a top level git cannot name escalates
+the same way. The learning cycle runs `audit_skip_scan <base>`.
+
+The functions depend on helpers defined in other sections: `is_authorization_path` (`AUTH-002`)
+and `migration_paths`, `sweep_kept_paths`, and `sweep_source_paths` (the whole-project sweep).
+Load the `sh` blocks of the `AUDIT-SKIP-001`, `AUTH-002`, and whole-project sweep sections
+together. `audit_skip_check` prints `ESCALATE <detector> helpers-missing` when a helper is not
+defined, so a partial load escalates instead of passing.
+
+`audit_skip_record_check` is the commit gate's check of every learning-cycle record (M-122). It
+reads the record of the checkpoint:
+
+- `auditor not started: rigor R1`: it checks a `rigor: R1 (approved: turn <T>)` line with a
+  numeric `<T>` and no `rigor:` line of another level; an approval line for turn `<T>` in the form that `workflows/session-resilience.md`
+  defines (it starts with `User` or `Usuario` after any bullet, then a comma, colon, or space,
+  and holds the verbatim message in straight or typographic double quotes and `turn <T>` or
+  `turno <T>`); exactly one `repeats: <N>` on the skip line, equal to `repeats: 0`, which
+  step 2 of the learning cycle writes there from the repetitions step 1 found; and that `audit_skip_scan` prints
+  `SKIP-OK` and no `ESCALATE`: a scan that prints neither is a `FAIL`. A change list that git cannot produce is a `FAIL`, never a pass.
+- `auditor not started: empty scope`: the M-125 skip, which this check does not judge.
+- any other wording that says the auditor itself was skipped, not started, not run, or
+  omitted (`auditor skipped`, `skipped the auditor`): a `FAIL`, because only the two phrases
+  above are records of a skip. A skip of another step on the same line is not read as one.
+- no skip: a `PASS` only when a line names `external-auditor` with its `round: <N> of 3`
+  (M-135), the form of the learning-cycle audit record in `workflows/session-resilience.md`.
+
+Each missing element prints `FAIL AUDIT-SKIP-001` and blocks the proposal. The ordering of the
+rigor line before the first write is not provable from the checkpoint; the binding to the quoted
+user line is the control (`docs/decisions/0011-risk-proportional-flow.md`). Limit: the check
+reads who a line attributes the message to, not who wrote the line.
+
+```sh
+# $1 = lowercased path. True when the path is a dependency manifest or lockfile: a pip requirements folder
+# matches on the path, every other manifest on the basename.
+is_dependency_path() {
+  case "$1" in
+    requirements/*.txt|*/requirements/*.txt) return 0 ;;
+  esac
+  case "${1##*/}" in
+    constraints*.txt|package.json|package-lock.json|npm-shrinkwrap.json|pnpm-lock.yaml|yarn.lock|bun.lockb|.npmrc|\
+    requirements*.txt|pyproject.toml|setup.py|setup.cfg|poetry.lock|pipfile|pipfile.lock|uv.lock|\
+    go.mod|go.sum|cargo.toml|cargo.lock|gemfile|gemfile.lock|composer.json|composer.lock|\
+    pom.xml|build.gradle|build.gradle.kts|settings.gradle|settings.gradle.kts|gradle.lockfile|*.csproj|\
+    packages.lock.json|directory.packages.props|podfile|podfile.lock|package.swift|package.resolved|\
+    pubspec.yaml|pubspec.lock) return 0 ;;
+  esac
+  return 1
+}
+
+# $1 = lowercased path, $2 = 1 when the root is an ai-engineering checkout. Prints the first risky class, or nothing.
+# Every variable carries the asc_ prefix, so the caller's variables are not overwritten.
+audit_skip_class() {
+  asc_p="$1"; asc_b="${1##*/}"
+  [ "$2" = 1 ] && { echo system-rules; return; }
+  is_authorization_path "$asc_p" && { echo authorization; return; }
+  case "$asc_p" in
+    *payment*|*billing*|*checkout*|*charge*|*session*|*token*|*credential*|*secret*|*crypto*|*cors*|\
+    *password*|*login*|*signin*|*oauth*|*jwt*|*csrf*) echo security-sensitive; return ;;
+  esac
+  is_dependency_path "$asc_p" && { echo dependency; return; }
+  printf '%s\n' "$asc_p" | migration_paths >/dev/null && { echo schema; return; }
+  case "$asc_p" in
+    alembic/*|*/alembic/*|*db/changelog*|*liquibase*|*flyway*|*.sql|*schema.prisma|prisma/*|*/prisma/*) echo schema; return ;;
+  esac
+  case "$asc_p" in
+    .github/*|*/.github/*|.gitlab/*|*/.gitlab/*|.circleci/*|*/.circleci/*|.buildkite/*|*/.buildkite/*|\
+    helm/*|*/helm/*|k8s/*|*/k8s/*|kubernetes/*|*/kubernetes/*|*.tf|*.tfvars) echo delivery; return ;;
+  esac
+  case "$asc_b" in
+    .gitlab-ci.yml|jenkinsfile|azure-pipelines.yml|bitbucket-pipelines.yml|cloudbuild.yaml|vercel.json|\
+    netlify.toml|serverless.yml|dockerfile*|docker-compose*) echo delivery; return ;;
+  esac
+  case "$asc_b" in
+    .envrc) ;;
+    .env|.env.*|appsettings*.json|application*.properties|application*.yml|application*.yaml|app.config.*|\
+    google-services.json|googleservice-info.plist|*.pem|*.key|*.p12|*.pfx|*.jks|*.keystore) echo secret-config; return ;;
+  esac
+  case "$asc_b" in *.*) asc_ext="${asc_b##*.}" ;; *) asc_ext="" ;; esac
+  case "$asc_ext" in
+    tsx|ts|jsx|js|mjs|cjs|sh|bash|md|txt|css|scss|png|jpg|jpeg|gif|webp|ico|snap) ;;
+    *) echo uncovered; return ;;
+  esac
+  printf '%s\n' "$asc_p" | sweep_kept_paths >/dev/null || { echo uncovered; return; }
+  case "$asc_ext" in
+    tsx|ts|jsx|js|mjs|cjs) printf '%s\n' "$asc_p" | sweep_source_paths >/dev/null || echo uncovered ;;
+  esac
+}
+
+# $1 = repository root. Reads changed paths on stdin, one per line; a last line with no newline is read too.
+# Prints ESCALATE lines, or SKIP-OK.
+audit_skip_check() {
+  for asc_h in is_authorization_path migration_paths sweep_kept_paths sweep_source_paths is_dependency_path audit_skip_class; do
+    command -v "$asc_h" >/dev/null 2>&1 || { echo "ESCALATE <detector> helpers-missing"; return 0; }
+  done
+  asc_marker=0
+  [ -f "$1/AGENTS.md" ] && [ -f "$1/references/mandatory-rules.md" ] && asc_marker=1
+  asc_hits=0
+  # The loop variable is not named path: zsh ties path to PATH.
+  while IFS= read -r asc_changed || [ -n "$asc_changed" ]; do
+    [ -n "$asc_changed" ] || continue
+    asc_class=$(audit_skip_class "$(printf '%s' "$asc_changed" | tr 'A-Z' 'a-z')" "$asc_marker")
+    [ -n "$asc_class" ] || continue
+    echo "ESCALATE $asc_changed $asc_class"; asc_hits=$((asc_hits + 1))
+  done
+  [ "$asc_hits" -eq 0 ] && echo "SKIP-OK"
+  return 0
+}
+
+# $1 = base revision. Run from the repository root. Prints the changed paths, one per line.
+# Returns 1 when the base does not resolve to a commit or a git read fails.
+audit_skip_change_list() {
+  git rev-parse --verify --quiet "$1^{commit}" >/dev/null 2>&1 || return 1
+  ascl_diff=$(git diff --name-only --no-renames "$1") || return 1
+  ascl_new=$(git ls-files --others --exclude-standard) || return 1
+  ascl_log=$(git log --format= --name-only --no-renames "$1..HEAD") || return 1
+  printf '%s\n%s\n%s\n' "$ascl_diff" "$ascl_new" "$ascl_log" | sed '/^$/d' | sort -u
+}
+
+# $1 = base revision. Prints the ESCALATE lines or SKIP-OK for the change list, read at the repository's
+# top level from any directory; a change list that git cannot produce prints ESCALATE <git> change-list-unreadable.
+audit_skip_scan() {
+  (
+    ass_top=$(git rev-parse --show-toplevel 2>/dev/null)
+    [ -n "$ass_top" ] && cd "$ass_top" 2>/dev/null || { echo "ESCALATE <git> change-list-unreadable"; exit 0; }
+    if ass_list=$(audit_skip_change_list "$1"); then
+      printf '%s\n' "$ass_list" | audit_skip_check .
+    else
+      echo "ESCALATE <git> change-list-unreadable"
+    fi
+  )
+}
+
+# $1 = task checkpoint, $2 = base revision. Run from the repository root. Prints FAIL lines, or one PASS line.
+# Every variable carries the asr_ prefix, so the caller's variables are not overwritten.
+audit_skip_record_check() {
+  asr_cp="$1"; asr_base="$2"; asr_bad=0; asr_turn=""
+  [ -f "$asr_cp" ] || { echo "FAIL AUDIT-SKIP-001: no checkpoint at $asr_cp, so the learning-cycle record cannot be read (M-122)"; return 0; }
+  if ! grep -q 'auditor not started: rigor R1' "$asr_cp"; then
+    if grep -q 'auditor not started: empty scope' "$asr_cp"; then
+      echo "PASS AUDIT-SKIP-001: the record is the empty-scope skip (M-125), not an R1 skip"
+    elif grep -qiE 'auditor (was |is )?(not started|skipped|not run|omitted)|(skipped|omitted) (the )?(external-)?auditor' "$asr_cp"; then
+      echo "FAIL AUDIT-SKIP-001: the record skips the auditor without 'auditor not started: rigor R1' or 'auditor not started: empty scope' (M-122, M-136)"
+    elif grep 'external-auditor' "$asr_cp" | grep -qE 'round: [1-9][0-9]* of 3'; then
+      echo "PASS AUDIT-SKIP-001: the learning-cycle record names an external-auditor run with its round"
+    else
+      echo "FAIL AUDIT-SKIP-001: the record names neither an external-auditor run with its 'round: <N> of 3' nor a skip (M-122, M-135)"
+    fi
+    return 0
+  fi
+  asr_rl=$(grep -E 'rigor: R1 \(approved: turn [0-9]+\)' "$asr_cp" | head -n 1)
+  if grep -E 'rigor: [A-Za-z0-9]' "$asr_cp" | grep -qvE 'rigor: R1 \('; then
+    echo "FAIL AUDIT-SKIP-001: the checkpoint records a rigor other than R1, so the R1 skip does not hold (M-136)"; asr_bad=1
+  fi
+  if [ -z "$asr_rl" ]; then
+    echo "FAIL AUDIT-SKIP-001: the skip has no 'rigor: R1 (approved: turn <T>)' line with a numeric turn (M-136)"; asr_bad=1
+  else
+    asr_turn=$(printf '%s\n' "$asr_rl" | sed 's/.*(approved: turn \([0-9]*\)).*/\1/')
+    grep -E "turno? $asr_turn([^0-9]|\$)" "$asr_cp" | grep -v 'rigor: R1' \
+      | grep -qiE '^[[:space:]>*-]*(user|usuario)([,:[:space:]][^"]*)?("|“)[^"]+("|”)' \
+      || { echo "FAIL AUDIT-SKIP-001: no line for turn $asr_turn attributes a quoted message to the user (M-92, M-136)"; asr_bad=1; }
+  fi
+  asr_rep=$(grep 'auditor not started: rigor R1' "$asr_cp" | grep -oE 'repeats: [0-9]+')
+  [ "$asr_rep" = "repeats: 0" ] \
+    || { echo "FAIL AUDIT-SKIP-001: the skip does not record exactly one 'repeats: 0'; a repetition requires the audit (M-125, M-136)"; asr_bad=1; }
+  asr_scan=$(audit_skip_scan "$asr_base" 2>/dev/null)
+  asr_esc=$(printf '%s\n' "$asr_scan" | grep '^ESCALATE ')
+  if [ -n "$asr_esc" ]; then
+    printf '%s\n' "$asr_esc" | while IFS= read -r asr_l; do
+      asr_c="${asr_l##* }"; asr_p="${asr_l#ESCALATE }"; asr_p="${asr_p% *}"
+      if [ "$asr_c" = change-list-unreadable ]; then
+        echo "FAIL AUDIT-SKIP-001: git cannot list the change set against base $asr_base, so the skip is not allowed (M-136)"
+      else
+        echo "FAIL AUDIT-SKIP-001: $asr_p ($asr_c) is a risky path, so the auditor must run (M-136)"
+      fi
+    done
+    asr_bad=1
+  elif ! printf '%s\n' "$asr_scan" | grep -qx 'SKIP-OK'; then
+    echo "FAIL AUDIT-SKIP-001: the scan of the change set printed no verdict, so the skip is not allowed (M-136)"; asr_bad=1
+  fi
+  [ "$asr_bad" -eq 0 ] && echo "PASS AUDIT-SKIP-001: rigor R1 approved in turn $asr_turn, no risky path, no repetition"
+  return 0
+}
+```
 
 ### SCOPE-001 — Every changed file is in the approved scope manifest
 
@@ -4694,6 +4947,7 @@ fixture_deviation_check() {
 | `DB-006` | source files in the change set and the sweep | a source file captures a schema probe in a field or module constant (M-102) |
 | `CACHE-001` | source files in the change set and the sweep | a source file reads a cache and decides a charge, authorization, or revocation (M-101) |
 | `AUTH-002` | changed authorization, permission, role, or scope files | such a file is created or modified (M-86) |
+| `AUDIT-SKIP-001` | changed paths of the task (tracked against the base, untracked, and `base..HEAD`) and the task checkpoint (`audit_skip_check`, `audit_skip_record_check`) | the learning cycle considers skipping the auditor for an R1 task, or the commit gate reads a record that skipped it (M-136) |
 | `COMMIT-002` | commits in `base..HEAD` against the approved scope manifest | a commit proposal is prepared or a commit text is delivered (M-87) |
 | `SCOPE-001` | change set, tracked and untracked, against the approved manifest | any change set exists; a missing manifest is a `FAIL` (M-90, M-91) |
 | `SCOPE-002` | change set diff against the approved manifest | a source, configuration, or test file is modified |

@@ -212,7 +212,10 @@ Do not create a learning for a one-off event with no reusable signal.
 ## Evaluate Findings (every task)
 
 The learning cycle of `workflows/task-to-code.md` ("Learning Cycle") classifies
-each finding of the independent audit with this table. The class decides the
+each finding of the independent audit with this table. When the
+Risk-proportional audit (M-136) does not start the auditor for an R1 task, there
+are no auditor findings to classify, and there is no repetition either, because
+the skip requires `repeats: 0`. The class decides the
 action; no class captures a one-off event.
 
 | Class | Test | Action |

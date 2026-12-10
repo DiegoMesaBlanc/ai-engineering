@@ -107,7 +107,17 @@ A checkpoint records at least:
 - Teardown and cleanup steps, each with its target path, its authorization status, and
   its state: `DONE`, `NOT DONE` with the reason, or `accepted in writing` with the user's
   quoted message (M-89, M-93).
-- Human approvals, each with the verbatim user message and its turn (M-92).
+- Human approvals, each with the verbatim user message and its turn (M-92), one per line:
+  `- User, verbatim: "<message>", in turn <T>.` The line starts with `User` (or `Usuario`),
+  the message is in double quotes, and `<T>` is the turn number; `AUDIT-SKIP-001` reads this form.
+- The rigor level, recorded at alignment with the scope manifest as
+  `rigor: <level> (approved: turn <T>)`, where `<T>` is the turn of the quoted
+  alignment approval; the Risk-proportional audit (M-136) reads it.
+- Review records of the design review and the learning-cycle audit, one per run, each with
+  `round: N of 3`, its verdict, and its findings with their dispositions (M-135: at most three rounds).
+  The learning-cycle audit record names `external-auditor` and its `round: N of 3` on one line,
+  and a skip is recorded as `auditor not started: rigor R1, …` or `auditor not started: empty
+  scope, …`; `AUDIT-SKIP-001` reads these forms.
 - Completed work.
 - Decisions and rationale.
 - Changed files.
@@ -787,7 +797,9 @@ agent mirrors the checklist of delegated work into its own panel:
 
 1. **Before the delegation**, the delegating agent writes the phase plan and
    the checklist of the delegated phase into its own panel, with the delegated
-   steps pending.
+   steps pending. The dispatch line names the agent and the delegation reason
+   (`explore`, `parallel`, `context`, `gate`, or `required-review`,
+   `references/team-execution-protocol.md`): record it on the dispatch line.
 2. **The delegated prompt** requires the subagent to keep its own checklist on
    its native surface when it has one, and to return that checklist with every
    result, in the format above, with the step states.

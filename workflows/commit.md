@@ -330,8 +330,13 @@ Rules:
 - **Learning-cycle record (M-122).** The task checkpoint must hold a
   learning-cycle record for this change set, written by the learning cycle of
   `workflows/task-to-code.md`: its date, the store entries applied, and the
-  `external-auditor` run with its findings by class, or, for an empty audit scope, the skip with the reused records and the gate evidence (M-125). A missing or incomplete
-  record blocks the proposal: report it and stop, as for `SCOPE-001`. No hook
+  `external-auditor` run with its findings by class, or, for an empty audit scope, the skip with the reused records and the gate evidence (M-125), or, for an R1 task with no risky path, the skip of the Risk-proportional audit (M-136). A missing or incomplete
+  record blocks the proposal: report it and stop, as for `SCOPE-001`. Every
+  record is checked here with `audit_skip_record_check <checkpoint> <base>`
+  (`AUDIT-SKIP-001`, `workflows/output-compliance.md`); every `FAIL AUDIT-SKIP-001`
+  line blocks the proposal, because a skip worded other than the two recorded
+  forms, an auditor run with no round, a risky path, a missing rigor line, an
+  unquoted approval, or a repetition means the auditor had to run. No hook
   triggers the cycle, so this gate is the check on it.
 
 ## Phase 14 — Create Approved Commits

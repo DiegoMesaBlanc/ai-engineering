@@ -41,7 +41,7 @@ force, and the Orchestrator joins every result before the phase is reported.
 | 11 Review | `reviewer`, one instance per lens | parallel | in-flight findings by lens, with evidence |
 | 12 Review | `reviewer-pr` | underneath | PR-focused findings by file and line, with evidence |
 | 14 PR preparation | `writer-pr` | underneath | copy-ready content written to the neutral state root |
-| Learning Cycle | `external-auditor` | fresh | independent audit findings |
+| Learning Cycle | `external-auditor` | fresh | independent audit findings; not started for an R1 task that the Risk-proportional audit (M-136) allows |
 
 A subagent owns a function and the domain is a lens: the dispatch names the
 skills it loads (`references/team-execution-protocol.md`). Only a dispatching
@@ -677,6 +677,15 @@ orchestrator; when an independent compliance verdict is required, dispatch
 10. Verify each acceptance criterion against a test that exercises the
     behavior through its real entry point, not through an internal helper
     (see `skills/testing-strategy/SKILL.md`, "Criterion Traceability").
+    Then, for a behavior change, run the real entry point once over the changed
+    flow, as **Real execution after a behavior change (M-137)** in `AGENTS.md`
+    defines: a local or development target, the command, input, and observed
+    output recorded, `git status --porcelain` equal before and after, a
+    temporary data directory, a time bound, and the process stopped. A bug fix
+    reproduces the bug through that entry point before the fix and runs it
+    again after. A run that cannot execute is `NOT VERIFIED` and the task is
+    `BLOCKED` until the user accepts the limit in writing; the procedure is in
+    `workflows/project-validation.md` (Phase 7).
 11. Run the project's validation commands with the runtime version the project
     pins (`.nvmrc`, `engines`, or the equivalent). If the active runtime differs,
     switch to the pinned version before running them.
@@ -770,13 +779,16 @@ without this table is not `PASS`, and the report is incomplete. Every
 criterion in section 7 (testing) names the test that exercises it through its
 real entry point. A criterion that cannot be evidenced is `NOT VERIFIED`, and
 the task is not reported as complete while any applicable criterion is
-`NOT VERIFIED`.
+`NOT VERIFIED`. The one named exception is the real run of a behavior change
+that cannot execute, which the user accepts in writing, quoted per M-92
+(Real execution after a behavior change (M-137), `AGENTS.md`).
 
 **Consumed code and NOT VERIFIED.** A criterion violated by a pre-existing unit the
-change consumes is fixed in the change set, because the change consumes a pre-existing unit which violates a requirement the change states (M-67). A `NOT VERIFIED` verdict on an applicable dimension blocks delivery, and a dimension whose review was not executed is run before its verdict is written (M-39).
+change consumes is fixed in the change set, because the change consumes a pre-existing unit which violates a requirement the change states (M-67). A `NOT VERIFIED` verdict on an applicable dimension blocks delivery, except a real run that cannot execute and that the user accepts in writing (M-137), and a dimension whose review was not executed is run before its verdict is written (M-39).
 
 **Independence of the gate.** The gate is the implementer's self-check. It is
-not an independent audit. In every implementation task, and always when the
+not an independent audit. In every implementation task, except an R1 task that
+the Risk-proportional audit (M-136) allows to skip it, and always when the
 change set is High or Critical or the user asks for an audit, the independent audit defined in
 `workflows/code-audit.md` (Independent Mode) runs in a fresh session or as the
 `external-auditor` subagent, and it is not run in the session that implemented
@@ -827,6 +839,17 @@ real gap found in the system's own artifacts.
    caller computes the criteria version and passes it to the decision. The
    delegation is mirrored as in `workflows/session-resilience.md` ("Delegated
    work").
+   **Risk-proportional audit (M-136).** The auditor is not started, and only
+   its start is skipped, when the checkpoint records `rigor: R1 (approved: turn
+   <T>)` bound to the quoted approval of that turn, `audit_skip_scan <base>`
+   (`AUDIT-SKIP-001`, `workflows/output-compliance.md`) prints `SKIP-OK` for the
+   change set, the user did not ask for an audit, and step 1 found no
+   repetition. Steps 1, 3, 4, and 5 still run. A real run that the user
+   accepted as not executable (M-137) is left out of the audit scope, with the
+   quote of that acceptance, the same way a reused record is. The record states
+   `auditor not started: rigor R1, AUDIT-SKIP-001 SKIP-OK, repeats: 0` with the
+   Phase 12 gate commands and their exit codes and the sweep result. A High or
+   Critical task, or any `ESCALATE` line, starts the auditor.
 3. **Classify.** Each returned finding is classified with the table in
    `workflows/self-learning.md` ("Evaluate Findings"). The caller then writes
    the audit-memory rows of the audited units from the auditor's `PASS` lines,
@@ -838,7 +861,9 @@ real gap found in the system's own artifacts.
 4. **Close.** Defects of the task are fixed in the task. System gaps and
    unenforced learnings go to the gap closure of `workflows/self-learning.md`
    Phase 4. Nothing is committed here.
-5. **Report.** The applied entries, the auditor run, the findings by class, and
+5. **Report.** The applied entries, the auditor run (one line that names
+   `external-auditor` and its `round: N of 3`, the form `audit_skip_record_check`
+   reads; `workflows/session-resilience.md`), the findings by class, and
    the gaps pending closure. Read the store index first, and open an entry only
    when it applies, to keep token use low. Record this report in the task
    checkpoint as the learning-cycle record: the commit gate reads it, and a
@@ -848,7 +873,9 @@ real gap found in the system's own artifacts.
    complete: each finding has a fixture that fails before its fix and passes after it, and the class of each finding is
    searched across the change set (the same pattern in every surface). The audit subagent is not sent a message while it
    runs; a follow-up is a new subagent with the full contract. A run that repeats a finding of an earlier run is reported
-   as a defect of the fix procedure, with the surface the first fix missed.
+   as a defect of the fix procedure, with the surface the first fix missed. The audit runs at most three rounds (M-135):
+   after the third, no open P0 or P1 is closed by the cap, the delivery stays `BLOCKED`, and the user authorizes one more
+   round, revises the scope, or stops; a P0 or P1 of the code audit is never accepted in writing.
 
 ## Phase 13 — Git Delivery
 
