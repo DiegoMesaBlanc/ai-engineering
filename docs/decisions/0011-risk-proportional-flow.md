@@ -142,6 +142,10 @@ Responsibilities of each unit:
 - `V3.28` depends on the environment: on the producer's machine it fails on the
   working tree and on a clean export of `01eef50` alike (`LINK-SET-001: no
   destination was read`). The change does not touch the surfaces it reads.
+  Correction (2026-12-10): `V3.28` fails this way when its block is extracted
+  without the lines that start with `## `, which are part of its fixtures. The
+  runner of `workflows/system-validation-runner.md` keeps those lines, and `V3.28`
+  passes with it at `9745f9a`.
 
 ## Deviations
 
