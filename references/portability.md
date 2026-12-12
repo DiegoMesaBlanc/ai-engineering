@@ -32,9 +32,15 @@ anything about the environment.
 
 ## Path resolution
 
-Every path in the system is resolved from the repository root. The
-canonical root is exposed to the agent as `AI_ENGINEERING_HOME` or as the
-repository root it is working in.
+A path to a file of this system resolves from the ai-engineering root; a path to
+a target project's file resolves from the target project. A relative link inside
+a Skill folder resolves from that folder. Inside the ai-engineering repository the
+root is the repository root being worked in. From another project, the root is
+`$AI_ENGINEERING_HOME`, verified before use as "Setup per environment" shows,
+else the directory of the `AGENTS.md` that the client's global link points to
+(`workflows/bootstrap.md`, "Relative references"). In Claude Code, the "Skill
+read rule (Claude Code)" section of that workflow grants those reads from another
+project; the user adds the rule, and that section states what happens without it.
 
 | Consumer | How it reaches the knowledge |
 |---|---|

@@ -10,7 +10,7 @@ reviewing, or validating a projection.
 This is provider-neutral. It does not assume a client exposes a given tool or
 surface; where a capability is absent, the projection reports it and the check
 is `NOT VERIFIED` with the capability named
-(`references/portability.md:137-139`).
+(`references/portability.md:143-145`).
 
 ## Model
 
