@@ -1251,6 +1251,7 @@ Return:
 - V3.34 the agent classes of `schemas/subagent-contract.md`: the class gate of the bootstrap block accepts each canonical agent of the catalog, accepts one fixture per class, rejects each fixture that breaks a rule of the closed class table (a tool outside the class, a missing required tool, `readOnly`, `scope`, `editSurface`, an unknown class), and each of eight mutations of the gate is reported; the contract names the four classes, the edit surface, and the three reasons (R-216)
 - V3.35 the routing data and the client sets: registry, seniority and Skill count agree with `skills/` in both directions, a registry target and a trigger delegate exist, the `load` set of a trigger is inside its delegate's `context.skills` ceiling, `triggerCount` and the order of `tdd` before `testing` hold, the client sets derived from the classes are 11 (Claude), 9 (OpenCode) and the 5 readers (Codex), the new agents are named by their id, and the reasons `partial`, `blocked` and `needs-surface` agree across the contract, the protocol and the agents, the dispatch rules are stated in the protocol and both dispatching surfaces, a test-first unit whose RED run passes ends `DETENIDO` with `reason: blocked`, the catalog table marks the four main agents, and the dispatching surfaces record the delegation reason with the five named reasons; 23 controls, one defect each, are reported (R-217)
 - V3.36 the risk-proportional audit skip: `audit_skip_check` escalates each risky class (authorization, security-sensitive, dependency, schema, delivery, secret-config, uncovered, system-rules) on lowercased paths and passes covered near misses; `audit_skip_record_check` fails an escalating untracked file, an invalid base or a non-repository, a path only in `base..HEAD`, a rename out of an authorization folder, a skip with no rigor line, a quote for its turn that is not the user's, a non-numeric turn, a repetition or an inexact `repeats`, a variant skip phrase, or a record with no auditor run or no round, and prints `PASS` for a compliant skip, a `Usuario` approval with typographic quotes, an empty-scope skip, and an auditor run with its round; `audit_skip_scan` escalates an unreadable change list; the sweep extraction adds no `DB-002` finding on seed, Prisma, or Alembic files and still reports a seeded `SAFE-004` defect; twenty-one mutations are reported, each making a case go wrong (M-136, R-219)
+- V3.37 the claim detectors skip the listed misreadings: the gate, evidence, execution, and approval cases that name a word inside a longer word, an identifier, or the file name `AGENTS.md` are not reported, the real claims of the cases are, thirty mutations are reported, each changing one line, and the path rule of `references/portability.md` names where each path resolves (R-221)
 - External Skill readiness:
 
 The numbering skips V2.9 to V2.11: those identifiers were never used, and
@@ -14299,5 +14300,163 @@ mutate_record no-verdict-required 's/elif ! printf .%s\\n. "$asr_scan" | grep -q
 printf 'V3.36 probe: mutations detected=%s of %s\n' "$mut_detected" "$mut_total"
 [ "$mut_total" -eq 21 ] || fail_case "the mutation list holds $mut_total mutations, not 21"
 [ "$failures" -eq 0 ] && echo "V3.36 PASS" || echo "V3.36 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.37 the claim detectors skip the listed misreadings (R-221). The block extracts `gate_claim_check`,
+  `evidence_claim_check`, `exec_claim_check`, and `approval_citation_check` from `workflows/output-compliance.md` and runs
+  each case as a one-line document with its expected number of findings. Not read as claims: the demonstration verbs and
+  `gate` inside the longer words of the cases (`approved`, `delegated`, `provenance`), `uncovered`, a number that ends an
+  uppercase identifier or follows `§` (`P3`, `V2.32`, `§6.8`) when no standalone number comes earlier on the line, the file name `AGENTS.md`,
+  `ran` inside another word, and the words `delegate` and `eligible`. Real claims in the other cases, among them a count
+  that follows such an identifier, are still reported. Thirty mutations must each change one
+  line, run with no error, and make a case go wrong. It also checks that the path rule of `references/portability.md`
+  says where a system path, a target project path, and a Skill-folder link resolve. The fixture directory is removed by a trap. It runs under sh, bash,
+  dash, and zsh.
+
+```sh
+root=$(pwd)
+oc="$root/workflows/output-compliance.md"
+failures=0
+fail_case() { echo "FAIL V3.37: $1"; failures=1; }
+for t in awk grep sed tr diff mktemp; do
+  command -v "$t" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.37: $t is not available"; exit 2; }
+done
+fx="$(mktemp -d "${TMPDIR:-/tmp}/v337.XXXXXX")" || exit 2
+trap 'rm -rf "$fx"' EXIT INT TERM
+for fn in gate_claim_check evidence_claim_check exec_claim_check approval_citation_check; do
+  awk -v n="$fn" 'index($0, n "() {") == 1 { f = 1 } f { print } f && /^\}$/ { exit }' "$oc"
+done > "$fx/det.sh"
+
+# Each case: detector|expected findings|one-line document.
+cat > "$fx/cases.txt" <<'EOF'
+gate_claim_check|1|El gate demuestra que rechaza el cambio.
+gate_claim_check|1|Se ha comprobado que el gate rechaza el cambio.
+gate_claim_check|1|Proved: the gate fails on it.
+gate_claim_check|1|We proved that the gates fail on it.
+gate_claim_check|1|We demonstrated that the gated step fails.
+gate_claim_check|1|It is proven that the gate fails.
+gate_claim_check|0|It was approved after the gate fails.
+gate_claim_check|0|The delegated task demonstrated no fail.
+gate_claim_check|0|The provenance gate fails.
+gate_claim_check|0|It is unproven that the gate fails.
+evidence_claim_check|1|3 P1 findings remain.
+evidence_claim_check|1|3 open P1 findings.
+evidence_claim_check|1|3 P0/P1 findings.
+evidence_claim_check|1|It lists top-10 findings.
+evidence_claim_check|1|It touched 17 files.
+evidence_claim_check|1|It is covered by eslint.
+evidence_claim_check|0|Only P3 findings consume no round.
+evidence_claim_check|0|V2.32 checks the anchors.
+evidence_claim_check|0|See §6.8 checks.
+evidence_claim_check|0|R-218 and M-135 share P1 findings.
+evidence_claim_check|0|The module is uncovered by eslint.
+exec_claim_check|1|The agent ran the prompt.
+exec_claim_check|1|The subagent ran the task.
+exec_claim_check|1|We reran the agent.
+exec_claim_check|0|On branch feat the agent-teams plan.
+exec_claim_check|0|A range of agent names.
+exec_claim_check|0|Behavior change in `AGENTS.md`.
+exec_claim_check|0|the agent edited AGENTS.md and ran
+approval_citation_check|1|The user must approve the plan.
+approval_citation_check|1|El usuario eligió la opción.
+approval_citation_check|1|El usuario puede relegar el plan.
+approval_citation_check|0|The user asked to delegate it.
+approval_citation_check|0|El usuario es elegible.
+approval_citation_check|0|The user is eligible.
+gate_claim_check|0|This reshows that the gate fails.
+gate_claim_check|0|We improved it so the gate fails.
+gate_claim_check|0|Es indemostrable que el gate falla.
+gate_claim_check|0|It is undemonstrated that the gate fails.
+gate_claim_check|0|Descomprobado el gate falla.
+gate_claim_check|0|Reprobado, el gate falla.
+gate_claim_check|0|Contraevidencia de que el gate falla.
+gate_claim_check|0|It is counterevidence that the gate fails.
+gate_claim_check|0|It was disproved, the gate fails.
+gate_claim_check|0|We demonstrated that the ungated step fails.
+evidence_claim_check|0|It was discovered by eslint.
+evidence_claim_check|0|It recovers what eslint left.
+evidence_claim_check|0|Recubre lo que deja el linter.
+evidence_claim_check|0|El recubrimiento del linter.
+evidence_claim_check|1|The iOS17 files.
+evidence_claim_check|0|See M-99 rules.
+evidence_claim_check|0|Run V2.1 P3 findings.
+gate_claim_check|0|We demonstrated that the gateway fails.
+exec_claim_check|0|Los agentes seran para tener subagentes.
+evidence_claim_check|0|It is recoverable with eslint.
+gate_claim_check|1|Comprobada la falla del gate.
+gate_claim_check|1|Está probado que el gate rechaza el cambio.
+gate_claim_check|1|Queda probada la falla del gate.
+evidence_claim_check|0|See § 6.8 checks.
+EOF
+
+# $1 = detector file. Prints one line for each case whose number of findings differs.
+claim_suite() (
+  . "$1"
+  while IFS='|' read -r fn want text; do
+    printf '%s\n' "$text" > "$fx/d.md"
+    got=$("$fn" "$fx" d.md | grep -c .)
+    [ "$got" -eq "$want" ] || echo "$fn: $got findings, want $want: $text"
+  done < "$fx/cases.txt"
+)
+claim_suite "$fx/det.sh" > "$fx/defects" 2>&1
+while IFS= read -r d; do fail_case "$d"; done < "$fx/defects"
+printf 'V3.37 probe: case defects=%s\n' "$(wc -l < "$fx/defects" | tr -d ' ')"
+
+# Mutations of the detectors: each changes one line, still runs, and turns a case into a defect.
+mut_detected=0; mut_total=0
+mutate() { # $1 = name, $2 = sed script over the extracted detectors
+  mut_total=$((mut_total + 1))
+  sed "$2" "$fx/det.sh" > "$fx/mut.sh"
+  changed=$(diff "$fx/det.sh" "$fx/mut.sh" | grep -c '^>')
+  [ "$changed" -eq 1 ] || { fail_case "mutation $1 changed $changed lines, not 1"; return; }
+  claim_suite "$fx/mut.sh" > "$fx/mut.out" 2> "$fx/mut.err"
+  if [ -s "$fx/mut.err" ]; then fail_case "mutation $1 broke the detector"
+  elif [ -s "$fx/mut.out" ]; then mut_detected=$((mut_detected + 1))
+  else fail_case "mutation $1 was not detected"; fi
+}
+mutate gate-verb-unbounded 's/(^|\[^a-z\])(demostr|/(demostr|/'
+mutate gate-noun-unbounded 's/((^|\[^a-z\])gate(s|d)?(\[^a-z\]|\$)|pipeline/(gate|pipeline/'
+mutate identifier-counted 's/if (pre ~ /if (0 \&\& pre ~ /'
+mutate identifier-drops-real-count 's/if (pre !~ .*) { rest/if (1) { rest/'
+mutate tool-word-unbounded 's/((^|\[^a-z\])(cubri|cubre|covered|covers|covera)|/((cubri|cubre|covered|covers|covera)|/'
+mutate agents-file-as-agent 's/; gsub(\/agents.*$//'
+mutate ran-unbounded 's/if (word != "ran" .. word != "reran")/if (0)/'
+mutate delegate-as-chosen 's/gsub(\/(eligib|elegibl|deleg)\[a-z\]\*\/, " ", lw)/lw = lw/'
+mutate gated-not-a-gate 's/gate(s|d)?/gate(s)?/'
+mutate eligible-not-masked 's/(eligib|elegibl|deleg)/(elegibl|deleg)/'
+mutate elegible-not-masked 's/(eligib|elegibl|deleg)/(eligib|deleg)/'
+mutate delegate-not-masked 's/(eligib|elegibl|deleg)/(eligib|elegibl)/'
+# Each demonstration verb and each tool word stays inside its word boundary.
+for alt in 'shows that' proved 'demostr' 'demonstrat' 'comprob[oa]d[oa]' 'prob[oa]d[oa]' 'evidencia de que' 'evidence that'; do
+  mutate "unbounded-$(printf '%s' "$alt" | tr -c 'a-z' '-')" "s/|muestra que\\//|muestra que|$(printf '%s' "$alt" | sed 's/\[/\\[/g; s/\]/\\]/g')\\//"
+done
+for alt in cubri cubre covered covers covera; do
+  mutate "unbounded-tool-$alt" "s/|checked by|/|$alt|checked by|/"
+done
+mutate gate-noun-open-end 's/gate(s|d)?(\[^a-z\]|\$)/gate(s|d)?/'
+mutate identifier-without-hyphen '/if (pre ~ /s/\[A-Z\]+-?)/[A-Z]+)/'
+mutate standalone-number-after-dot 's/\[^A-Za-z0-9._-\])\[0-9\]+/[^A-Za-z0-9_-])[0-9]+/'
+mutate ran-mask-without-leading-letters 's/\[a-z\]\*ran\[a-z\]\*/ran[a-z]*/'
+mutate identifier-without-boundary 's/(^|\[^A-Za-z0-9\])\[A-Z\]+-?)(/[A-Z]+-?)(/'
+printf 'V3.37 probe: mutations detected=%s of %s\n' "$mut_detected" "$mut_total"
+[ "$mut_total" -eq 30 ] || fail_case "the mutation list holds $mut_total mutations, not 30"
+
+# references/portability.md states the three path rules. This check reads only that file, not AGENTS.md.
+path_rule() { # $1 = file; prints one line for each missing or stale sentence
+  flat=$(tr '\n' ' ' < "$1" | tr -s ' ')
+  for needle in 'A path to a file of this system resolves from the ai-engineering root' \
+    "a path to a target project's file resolves from the target project" \
+    'A relative link inside a Skill folder resolves from that folder'; do
+    printf '%s\n' "$flat" | grep -qF "$needle" || echo "missing: $needle"
+  done
+  ! printf '%s\n' "$flat" | grep -qF 'Every path in the system is resolved from the repository root' \
+    || echo "stale: every path resolves from the repository root"
+}
+path_rule "$root/references/portability.md" > "$fx/path-defects"
+while IFS= read -r d; do fail_case "references/portability.md $d"; done < "$fx/path-defects"
+echo 'Every path in the system is resolved from the repository root.' > "$fx/old-rule.md"
+[ "$(path_rule "$fx/old-rule.md" | grep -c .)" -eq 4 ] || fail_case "the path rule check does not report the old sentence"
+[ "$failures" -eq 0 ] && echo "V3.37 PASS" || echo "V3.37 FAIL"
 [ "$failures" -eq 0 ]
 ```

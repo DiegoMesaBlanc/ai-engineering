@@ -1941,9 +1941,9 @@ gate_claim_check() {
           # Narrow on purpose: a demonstration verb, a rejection verb, and a gate noun in the same line. Words such as
           # "workflow" or "contract" alone describe the system and would flag every document about it.
           lo = tolower(L[i])
-          if (lo !~ /(demostr|demonstrat|prob[oa]d[oa]|proved|proven|muestra que|shows that|evidencia de que|evidence that)/) continue
+          if (lo !~ /(^|[^a-z])(demostr|demonstrat|comprob[oa]d[oa]|prob[oa]d[oa]|proved|proven([^a-z]|$)|shows that|evidencia de que|evidence that)|muestra que/) continue
           if (lo !~ /(rompe|rompi|rechaz|bloque|falla|fail|reject|block|breaks|detect|catch)/) continue
-          if (lo !~ /(gate|pipeline|pipel|compuerta|mismatch|(^|[^a-z])ci([^a-z]|$))/) continue
+          if (lo !~ /((^|[^a-z])gate(s|d)?([^a-z]|$)|pipeline|pipel|compuerta|mismatch|(^|[^a-z])ci([^a-z]|$))/) continue
           win = ""
           for (j = i - 2; j <= i + 2; j++) if (j >= 1 && j <= n) win = win " " L[j]
           if (win ~ /[A-Za-z0-9_\/.-]+\.(test|spec)\.[A-Za-z]+|tests\/[A-Za-z0-9_\/.-]+/) continue
@@ -2837,7 +2837,8 @@ conversation turn. The check is lexical: it finds each approval claim and looks 
 quoted span of at least eight characters and a turn reference within two lines of the
 claim. A claim without both is `NOT VERIFIED`, and the delivery gate that depends on it is
 blocked. The reviewer judges whether the quoted message is the approval; the check only
-requires that it is quoted. M-111: the whole-project sweep runs `APPROVAL-001` on every
+requires that it is quoted. Limit: rule text that describes the approval mechanism is also
+reported, and a reported line stays `NOT VERIFIED` until it is quoted. M-111: the whole-project sweep runs `APPROVAL-001` on every
 Markdown document, not only on the decision records, so a report, note, or checkpoint that
 claims an approval is checked wherever it is written.
 
@@ -2859,6 +2860,7 @@ approval_citation_check() {
           lw = tolower(L[i])
           strong = (lw ~ /aprob|approv|sign-?off|dueno|dueño|conformidad|go-ahead|adelante|acept[oó]|autoriz[oó]|confirm[oó]|dio permiso|di[oó] permiso|permission granted|granted permission/)
           actor = (lw ~ /usuario|user|cliente|client|owner|stakeholder/)
+          gsub(/(eligib|elegibl|deleg)[a-z]*/, " ", lw)
           weak = (lw ~ /decid|decisi|elig|eleg|chose|chosen|seleccion|permis|consent|accept|acept|authoriz|autoriz|confirm|proceed|procede/)
           if (!strong && !(actor && weak)) continue
           win = ""
@@ -3219,6 +3221,11 @@ when the count names the file's entries. A mismatch is never decided by the chec
 `NOT VERIFIED` until the author states the definition that produces the count, because a
 summary line in the file may account for the difference. Each finding names `file:line`.
 
+A number that ends an uppercase identifier (`P3`, `M-99`) or follows `§` is not read as a
+count, unless a standalone number comes earlier on its line. Stated limits: `iOS17` or
+`sha256` before a plural noun is still read as a count, and an uppercase word joined to a
+number by a hyphen is read as an identifier.
+
 ```sh
 # $1 = repository root; $2... = documents, relative to it.
 evidence_claim_check() {
@@ -3241,6 +3248,13 @@ evidence_claim_check() {
           # endpoints, sites, jobs, steps, branches, checks, and suites are sets too, and are counted (M-109).
           while (match(rest, /[0-9]+ (files|archivos|ficheros|rutas|paths|lines|líneas|entries|items|commits|tests|errors|errores|módulos|modulos|reglas|rules|casos|cases|hallazgos|findings|dimensiones|filas|funciones|elementos|packages|paquetes|dependencies|dependencias|endpoints|sites|sitios|jobs|steps|pasos|branches|ramas|checks|suites|scripts|routes|migrations|migraciones|workflows|flujos)/)) {
             cnt = substr(rest, RSTART, RLENGTH); nxt = RSTART + RLENGTH; sub(/ .*/, "", cnt)
+            # A number that ends an uppercase identifier (P3, V2.32, M-99) or follows § is not counted. If a standalone number
+            # comes earlier on the line, the match is kept as before. A match is only skipped, never rewritten.
+            pre = substr(L[i], 1, length(lo) - length(rest) + RSTART - 1)
+            if (pre ~ /(§ ?|(^|[^A-Za-z0-9])[A-Z]+-?)([0-9]+\.)*$/) {
+              sub(/(§ ?|[A-Z]+-?)([0-9]+\.)*$/, "", pre)
+              if (pre !~ /(^|[^A-Za-z0-9._-])[0-9]+[^A-Za-z0-9._-]/) { rest = substr(rest, nxt); continue }
+            }
             p = "-"
             if (match(L[i], /`[^`]+`/)) tok = substr(L[i], RSTART + 1, RLENGTH - 2)
             else if (match(win, /`[^`]+`/)) tok = substr(win, RSTART + 1, RLENGTH - 2)
@@ -3250,7 +3264,7 @@ evidence_claim_check() {
             print "CNT\t" i "\t" cnt "\t" p
             rest = substr(rest, nxt)
           }
-          if (lo ~ /(cubri|cubre|covered|covers|covera|checked by|formatted by|linted by)/ && lo ~ /prettier|eslint|ruff|checkstyle|sqlfluff|formatter|linter|formateador/) {
+          if (lo ~ /((^|[^a-z])(cubri|cubre|covered|covers|covera)|checked by|formatted by|linted by)/ && lo ~ /prettier|eslint|ruff|checkstyle|sqlfluff|formatter|linter|formateador/) {
             ev = (win ~ /`[^`]*(--file-info|--list-different|--show-files|--debug-check|--print-config|--list-files)[^`]*`/)
             if (!ev) print "TOOL\t" i
           }
@@ -3397,7 +3411,17 @@ exec_claim_check() {
       { L[NR] = $0 }
       END {
         for (i = 1; i <= NR; i++) {
-          lo = tolower(L[i])
+          # The file name AGENTS.md is not an agent; "." keeps the sentence stop that the file name had.
+          lo = tolower(L[i]); gsub(/agents\.md/, ".", lo)
+          # "ran" counts only as the word "ran" or "reran": inside another word (branch, range) it is masked before the
+          # claim pattern reads the line.
+          rest = lo; lo = ""
+          while (match(rest, /[a-z]*ran[a-z]*/)) {
+            word = substr(rest, RSTART, RLENGTH)
+            if (word != "ran" && word != "reran") gsub(/ran/, "r_n", word)
+            lo = lo substr(rest, 1, RSTART - 1) word; rest = substr(rest, RSTART + RLENGTH)
+          }
+          lo = lo rest
           # M-115: the claim words include the behavior of an agent (conducta, comportamiento, behavior, "se respalda"),
           # not only "ran"; a report that backs the behavior of an agent with direct commands is the same claim (F-4).
           if (lo ~ /(prompt|agent|agente)[^.;]{0,40}(ejecut[^ ]*|executed|ran|conducta|comportamiento|behavio[u]?r|respald[^ ]*|backed by|supported by)( |$)|(ejecut[^ ]*|executed|ran)[^.;]{0,20}(prompt|agent|agente)|(conducta|comportamiento|behavio[u]?r)[^.;]{0,40}(prompt|agent|agente)|ran through the agent/) {
