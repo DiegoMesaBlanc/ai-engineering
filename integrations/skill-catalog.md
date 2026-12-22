@@ -7,7 +7,10 @@ Evaluate reusable external Skills across every supported technology.
 This is a catalog of decisions and candidates, not an installation list.
 
 Only Skills approved for use should be imported into the canonical
-skills/ directory and recorded in external-skill-registry.md.
+skills/ directory and recorded in external-skill-registry.md. An import is a
+Skill write: Skill Gate before any Skill write (M-138), so it waits for the
+user's approval of its proposal. The order for a new Skill (a candidate, an eval,
+then the import) is in the section Skill Gate of `workflows/self-learning.md`.
 
 ## Status Definitions
 

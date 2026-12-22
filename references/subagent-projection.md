@@ -10,7 +10,7 @@ reviewing, or validating a projection.
 This is provider-neutral. It does not assume a client exposes a given tool or
 surface; where a capability is absent, the projection reports it and the check
 is `NOT VERIFIED` with the capability named
-(`references/portability.md:143-145`).
+(`references/portability.md`, "Degradation rules").
 
 ## Model
 
@@ -106,7 +106,10 @@ prompt rules, the dispatching surface's snapshot around each wave
 (`references/team-execution-protocol.md`, "Post-wave check") and the client's own
 permission prompts are the guards, and mechanical per-path enforcement is
 `NOT VERIFIED`. A user may add a settings-level hook; the bootstrap never writes
-the user settings. This is a one-off probe, not a versioned test.
+the user settings. The Claude Code documentation states that hooks in the user
+settings also run inside subagents, and `references/client-guardrails.md` carries
+an opt-in guard for them; one live session of 2026-12-22 ran it in a subagent. Each is a one-off probe, not
+a versioned test.
 
 ## Security invariants (every projection)
 

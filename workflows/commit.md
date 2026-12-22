@@ -71,7 +71,14 @@ patterns, or over-engineering.
   revision and the approved manifest. It is a gate of this proposal, not only a row of the
   coverage table: a changed timeout, limit, threshold, or default that the manifest does not
   name is a `FAIL` that blocks the proposal until the user approves it. A value that changed
-  in a file the manifest names still needs its number named.
+  in a file the manifest names still needs its number named. A `NOT VERIFIED SCOPE-002:`
+  line blocks the proposal as well, because the changed values were not checked.
+- **Skill evals (M-138, SKILL-EVAL-001).** Skill Gate before any Skill write (M-138): run
+  `skill_eval_check` (`SKILL-EVAL-001` to `SKILL-EVAL-004` in `workflows/output-compliance.md`)
+  with the root and the file of scoped paths of Phase 1, as `changed_value_check` is run. In this
+  repository, a change set that names a path under `skills/` or `evals/` must keep the registry
+  and `skills/` in agreement: a new Skill needs a `passed` row and its specification. A `FAIL`
+  or a `NOT VERIFIED SKILL-EVAL` line blocks the proposal. Elsewhere the check prints nothing.
 - **Removed or renamed test cases (M-94).** Run `test_title_removal_check` (`BEHAVIOR-001`)
   over the modified test files against the base. A test case that the base has and the
   change set lacks is a `FAIL` unless the approved scope manifest names it on a line of
@@ -112,7 +119,18 @@ root. This runs every delivery-safety detector over the change set with its
 row, because a row the agent does not read is a detector that never runs. The
 whole-project sweep without an argument is the health probe's job, not the gate's.
 A `NOT VERIFIED` line from the sweep for a scoped file blocks the commit, the same
-as a `FAIL`. A `FAIL` in the
+as a `FAIL`; a `NOT VERIFIED SWEEP:` line blocks it as well, because a detector did not complete. One exception
+covers a line that already existed: a `NOT VERIFIED file:line` whose line the base revision holds, decided with
+`git show <base>:<file>` as for a `FINDING` (M-126), is reported by count per detector and does not block. A `NOT VERIFIED` line with no number that states a condition
+the base revision already has (for example, no build manifest is tracked) is listed like a `FINDING` and does not
+block. A second
+exception, for lines the change set introduces and lines with no number, covers only `CLAIM-001`, `APPROVAL-001`, `EVIDENCE-001`, `EXEC-001`, `TRACE-001`, `DEC-002`, `ARTIFACT-001`,
+`PRECOND-001`, `GUARANTEE-001`, and `CONSIST-001`: a `NOT VERIFIED`
+line that the agent checked by hand and found to be a misreading (the text makes no claim, approval, or citation of
+that kind, cited path, declared initial state, guarantee, or count, or, for `DEC-002`, the cited line shows the named
+unit) does not block once the user accepts it in
+writing, quoted (M-92). The agent lists each such line with its file and line number and the reason; a line it
+cannot show to be a misreading still blocks, and a `FAIL` is never accepted this way. A `FAIL` in the
 change set blocks the commit exactly as a failing linter does, and it is never
 downgraded to a warning in Phase 10. A `FINDING` (a violation that already existed
 in the base revision) is listed in the proposal and does not block. The check is
@@ -325,7 +343,7 @@ Rules:
   `FAIL` is in the change set, do not request approval to commit; report the
   failures and stop.
 - If `SCOPE-001`, `TEARDOWN-001`, or `APPROVAL-001` reports a `FAIL` or `NOT VERIFIED`
-  (M-90 to M-93), or the approved scope manifest is missing, do not request approval to
+  (M-90 to M-93; an `APPROVAL-001` line accepted as a misreading under the sweep rule excepted), or the approved scope manifest is missing, do not request approval to
   commit either: report the item with its `file:line` and stop.
 - **Learning-cycle record (M-122).** The task checkpoint must hold a
   learning-cycle record for this change set, written by the learning cycle of
@@ -334,10 +352,11 @@ Rules:
   record blocks the proposal: report it and stop, as for `SCOPE-001`. Every
   record is checked here with `audit_skip_record_check <checkpoint> <base>`
   (`AUDIT-SKIP-001`, `workflows/output-compliance.md`); every `FAIL AUDIT-SKIP-001`
-  line blocks the proposal, because a skip worded other than the two recorded
-  forms, an auditor run with no round, a risky path, a missing rigor line, an
-  unquoted approval, or a repetition means the auditor had to run. No hook
-  triggers the cycle, so this gate is the check on it.
+  line blocks the proposal: the checkpoint does not end with its record block, the
+  record line is not an accepted form, a P0 or P1 is open, or the R1 skip has a
+  risky path, a missing rigor line, an unquoted approval, or a repetition. The
+  block is defined in `workflows/session-resilience.md` ("Learning-cycle record
+  block"). No hook triggers the cycle, so this gate is the check on it.
 
 ## Phase 14 — Create Approved Commits
 

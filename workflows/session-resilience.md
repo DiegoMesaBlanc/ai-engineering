@@ -113,11 +113,17 @@ A checkpoint records at least:
 - The rigor level, recorded at alignment with the scope manifest as
   `rigor: <level> (approved: turn <T>)`, where `<T>` is the turn of the quoted
   alignment approval; the Risk-proportional audit (M-136) reads it.
+- The `Gate` field, one entry for each Skill proposal of the task (M-138), or `none`: the key, the cause or the
+  need, the coverage reviewed, the output, the justification, the status observed, and the approval or rejection
+  quote with its turn. The learning cycle of the same task converts it into a gate file and an index row
+  (`workflows/task-to-code.md`, "Learning Cycle" step 4); a task that stops before its cycle leaves only this record.
+  For a new Skill it also records the path of the evaluation root with the quote that authorizes it, the approved cost
+  estimate, the SHA-256 of the candidate, the pending-eval state, and the result id.
 - Review records of the design review and the learning-cycle audit, one per run, each with
   `round: N of 3`, its verdict, and its findings with their dispositions (M-135: at most three rounds).
-  The learning-cycle audit record names `external-auditor` and its `round: N of 3` on one line,
-  and a skip is recorded as `auditor not started: rigor R1, …` or `auditor not started: empty
-  scope, …`; `AUDIT-SKIP-001` reads these forms.
+  A run appends its entry when it starts.
+- The learning-cycle record block, once the task has run its learning cycle. It is written
+  after every other field, as the last element of the checkpoint ("Learning-cycle record block" below).
 - Completed work.
 - Decisions and rationale.
 - Changed files.
@@ -127,6 +133,48 @@ A checkpoint records at least:
 
 When a field cannot be determined, record it explicitly as unknown rather
 than inventing a value.
+
+### Learning-cycle record block
+
+The commit gate reads the learning-cycle record (M-122) from the last three non-blank lines of
+the checkpoint (`audit_record_line`, `AUDIT-SKIP-001`, `workflows/output-compliance.md`): three
+backticks followed by `audit-record`, one record line, and three backticks. The lines are written
+with no indentation; they are indented here only to show them:
+
+    ```audit-record
+    external-auditor round: 2 of 3, verdict FAIL, open P0: 0, open P1: 0
+    ```
+
+The record line takes one of three exact forms:
+
+- `external-auditor round: <n> of 3, verdict <V>, open P0: <a>, open P1: <b>`, where `<V>` is
+  `PASS`, `PASS WITH FINDINGS`, `FAIL`, `BLOCKED`, or `NOT VERIFIED (M-137 accepted)`, the last only
+  when the user accepted every `NOT VERIFIED` item in writing. The gate passes it only
+  when both counts are `0`.
+- `auditor not started: empty scope`.
+- `auditor not started: rigor R1, AUDIT-SKIP-001 SKIP-OK, repeats: 0`.
+
+Findings, evidence, and earlier rounds stay in prose above the block. How it is written:
+
+- It is written when the audit run returns and its P2 and P3 fixes are applied.
+- In whatever order a write of the checkpoint places its other fields, the block is its last
+  element. After any later entry, the block is appended again at the end. A run appends its
+  entry when it starts, so an earlier record is then no longer at the end and does not pass.
+- `open P0` and `open P1` count the findings of the change set that the last run returned. A fix
+  does not lower them; only a later run does. A finding that `ORIGIN-001` confirms as
+  pre-existing is not counted, except a violation in a unit the change consumes, which stays
+  counted until it is corrected.
+- Once a run with an open P0 or P1 is recorded, the closing record is a later run, never a skip.
+- After a P2 or P3 fix, the record repeats the counts of the same run. Any other change to
+  audited content needs a new run.
+- The record of a run is written only when the run counts under M-135 (it returned a report and
+  its independence was established); no acceptance criterion of the run is left `FAIL` and
+  unfixed; no applicable dimension is `NOT VERIFIED`, except for items the user accepted in
+  writing under M-137, each quoted; and every finding of a failed dimension is fixed, for the change set and the
+  units it consumes, and recorded `not independently re-verified`.
+
+A checkpoint that records the run or the skip in another form fails the gate until the block is
+appended.
 
 ---
 
@@ -142,7 +190,8 @@ than inventing a value.
 5. Record only validation evidence that was actually executed, including
    the command and its observed result. Do not record a validation as
    passed without evidence.
-6. Write the checkpoint to the task-scoped handoff path.
+6. Write the checkpoint to the task-scoped handoff path. When the task has a learning-cycle
+   record, write its block last, after every other field.
 7. Do not stage, commit, reset, stash, checkout, or edit source files as a
    side effect. Preserve all uncommitted work.
 

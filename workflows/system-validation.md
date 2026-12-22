@@ -77,6 +77,7 @@ Check for the existence of:
 - references/styling-options.md
 - references/folder-architectures.md
 - references/portability.md
+- references/client-guardrails.md
 - workflows/task-to-code.md
 - workflows/pull-request-review.md
 - workflows/code-audit.md
@@ -94,6 +95,7 @@ Check for the existence of:
 - workflows/project-brain.md
 - workflows/engineering-baseline.md
 - workflows/design-review.md
+- workflows/advanced-quality.md
 - workflows/system-audit.md
 - workflows/bootstrap.md
 - workflows/output-compliance.md
@@ -1250,8 +1252,15 @@ Return:
 - V3.33 a read-only agent claims no gate it cannot run: the `readOnly: true` canonical agents, the team execution protocol, and the Skill seniority manifest name no gate result, gate execution, or green gate as their own work; each wording removed by F1 is reported, and a sentence that says what the agent does not own is exempt (R-215)
 - V3.34 the agent classes of `schemas/subagent-contract.md`: the class gate of the bootstrap block accepts each canonical agent of the catalog, accepts one fixture per class, rejects each fixture that breaks a rule of the closed class table (a tool outside the class, a missing required tool, `readOnly`, `scope`, `editSurface`, an unknown class), and each of eight mutations of the gate is reported; the contract names the four classes, the edit surface, and the three reasons (R-216)
 - V3.35 the routing data and the client sets: registry, seniority and Skill count agree with `skills/` in both directions, a registry target and a trigger delegate exist, the `load` set of a trigger is inside its delegate's `context.skills` ceiling, `triggerCount` and the order of `tdd` before `testing` hold, the client sets derived from the classes are 11 (Claude), 9 (OpenCode) and the 5 readers (Codex), the new agents are named by their id, and the reasons `partial`, `blocked` and `needs-surface` agree across the contract, the protocol and the agents, the dispatch rules are stated in the protocol and both dispatching surfaces, a test-first unit whose RED run passes ends `DETENIDO` with `reason: blocked`, the catalog table marks the four main agents, and the dispatching surfaces record the delegation reason with the five named reasons; 23 controls, one defect each, are reported (R-217)
-- V3.36 the risk-proportional audit skip: `audit_skip_check` escalates each risky class (authorization, security-sensitive, dependency, schema, delivery, secret-config, uncovered, system-rules) on lowercased paths and passes covered near misses; `audit_skip_record_check` fails an escalating untracked file, an invalid base or a non-repository, a path only in `base..HEAD`, a rename out of an authorization folder, a skip with no rigor line, a quote for its turn that is not the user's, a non-numeric turn, a repetition or an inexact `repeats`, a variant skip phrase, or a record with no auditor run or no round, and prints `PASS` for a compliant skip, a `Usuario` approval with typographic quotes, an empty-scope skip, and an auditor run with its round; `audit_skip_scan` escalates an unreadable change list; the sweep extraction adds no `DB-002` finding on seed, Prisma, or Alembic files and still reports a seeded `SAFE-004` defect; twenty-one mutations are reported, each making a case go wrong (M-136, R-219)
+- V3.36 the risk-proportional audit skip: `audit_skip_check` escalates each risky class (authorization, security-sensitive, dependency, schema, delivery, secret-config, uncovered, system-rules) on lowercased paths and passes covered near misses; `audit_skip_record_check` reads the record only at the end of the checkpoint, passes its three forms, and fails an open or pending audit, a record that is not exact or not last, a failing text tool, and, for an R1 skip, an escalating untracked file, an invalid base or a non-repository, a path only in `base..HEAD`, a rename out of an authorization folder, a missing rigor line or user quote, and a repetition; `audit_skip_scan` escalates an unreadable change list; the sweep extraction adds no `DB-002` finding on seed, Prisma, or Alembic files and still reports a seeded `SAFE-004` defect; forty-nine mutations are reported, each making a case go wrong (M-136, R-219)
 - V3.37 the claim detectors skip the listed misreadings: the gate, evidence, execution, and approval cases that name a word inside a longer word, an identifier, or the file name `AGENTS.md` are not reported, the real claims of the cases are, thirty mutations are reported, each changing one line, and the path rule of `references/portability.md` names where each path resolves (R-221)
+- V3.38 a failing detector is never silent in the sweep: `sweep_run` keeps a finding and a quiet detector, names a detector that wrote to stderr without letting that stderr reach the caller, ignores the exit status, runs in the current shell, keeps arguments and a prefix assignment, refuses zsh, reports a failing `mktemp`, and leaves no temporary file; a fake failing `awk` is reported by `decision_record_check`, and thirteen mutations are reported, each changing one line (R-222)
+- V3.39 the changed-value detector reads one hunk at a time and clears a candidate by an exact manifest line: seven candidates for the fixture edits, none for a renamed identifier, a missing manifest or an unresolved base prints `NOT VERIFIED SCOPE-002:`, and eleven mutations are reported, each changing one line (R-223)
+- V3.40 CLAIM-001 does not read a name as a claim that cites an artifact: `EVIDENCE-001`, `x_evidence`, and `gate_evidence_check` are not reported, the word on its own, a screenshot, a capture, and an image file are, and five mutations are reported, each changing one line (R-224)
+- V3.41 the Skill Gate (M-138): the section of `workflows/self-learning.md` holds the five outputs, the four causes, the allowed-output table (the Learned, not enforced and Repetition rows never allow `NO_ACTION` or `USE_EXISTING`), the four gate statuses, the id grammar, the single-writer sentence, and the four functions; the reworded `repetido` and Repetition text, the Phase 5, Phase 10, and Learning Cycle clauses of `workflows/task-to-code.md`, the `Gate` field of `workflows/session-resilience.md`, and the anchor on the eight surfaces are present; `gate_key`, `gate_id_valid`, `gate_r`, and `gate_next_nn` give the expected results on fixtures; twenty mutations are reported, each changing one line (R-225)
+- V3.42 the Skill evals (M-138): the detector `skill_eval_check` prints nothing outside this repository and when no path under `skills/` or `evals/` changed, reports an unreadable list, an empty `skills/`, and an unresolved commit as `NOT VERIFIED`, and gives `SKILL-EVAL-001` to `SKILL-EVAL-004` for each condition of the registry; the six functions of the judge give the expected recall, false positives, pooled counts, and exit statuses with their precedence; the fields of the template and the condition text on the surfaces are present; 39 mutations are reported, each changing one line (R-226)
+- V3.43 the client guard (R-227): the script of `references/client-guardrails.md` blocks `git push` in the forms the fixtures name, asks before the history-changing subcommands and before a write outside the allowed roots, allows the neutral inputs and the documented non-matches, answers `ask` with the documented JSON fields, and gives the same answers under sh, bash, dash, and zsh; the README, the portability reference, the projection reference, the documentation index, and the inventory carry the texts and rows the guard needs; the exact patterns of section 6.3 find nothing in the reference; the mutations cover the branches and the texts, and the block asserts their number
+- V3.44 the advanced quality report (R-228): the `crap_report` block of `workflows/advanced-quality.md` returns the expected value for each fixture, rejects each invalid record with status 2 and no output, and gives the same answers under the shells and awks present; the workflow, its pointer, the documentation section and pinned row, the README section, the matrix row, the inventory line, and the decision record carry the texts they need; the new documents hold no unresolved repository path, client directory, temporary path, or retired wording; the mutations cover the branches and the texts, and the block asserts their number
 - External Skill readiness:
 
 The numbering skips V2.9 to V2.11: those identifiers were never used, and
@@ -4641,7 +4650,7 @@ for det in I18N-001 I18N-002 I18N-003 I18N-004 CONSUME-001 DEC-001 CLAIM-001 A11
 done
 for call in i18n_default_locale_check i18n_direction_check i18n_rtl_test_check i18n_copy_check \
   a11y_live_region_check a11y_android_path_check platform_side_effect_check decision_record_check claim_check; do
-  grep -q "^  $call \. " "$root/$oc" || { echo "FAIL V2.73: the sweep does not run $call"; failures=1; }
+  grep -q "^  sweep_run $call \. " "$root/$oc" || { echo "FAIL V2.73: the sweep does not run $call through sweep_run"; failures=1; }
 done
 
 # The criteria name the detectors, so an auditor finds them from the matrix.
@@ -4831,7 +4840,7 @@ for det in DB-001 DB-002 SCOPE-001; do
   grep -q "^### $det " "$root/$oc" || { echo "FAIL V2.74: $oc has no $det section"; failures=1; }
 done
 for call in db_runtime_ddl_check db_deploy_order_check; do
-  grep -q "^  $call \. " "$root/$oc" || { echo "FAIL V2.74: the sweep does not run $call"; failures=1; }
+  grep -q "^  sweep_run $call \. " "$root/$oc" || { echo "FAIL V2.74: the sweep does not run $call through sweep_run"; failures=1; }
 done
 grep -q "compatibility claim: keep it only with a test that executes each deployment order" "$root/$oc" \
   || { echo "FAIL V2.74: CLAIM-001 does not flag order-safety claims"; failures=1; }
@@ -5363,8 +5372,8 @@ grep -q 'consumer(s) with file:line' "$root/$oc" || { echo "FAIL V2.78: DEC-001 
 grep -q 'Consumers (`file:line`)' "$root/$dp" || { echo "FAIL V2.78: the Presentation Record has no Consumers column"; failures=1; }
 
 command -v awk >/dev/null 2>&1 && command -v grep >/dev/null 2>&1 && command -v sed >/dev/null 2>&1 \
-  && command -v git >/dev/null 2>&1 && command -v mktemp >/dev/null 2>&1 || {
-  echo "NOT VERIFIED V2.78: awk, grep, sed, git, or mktemp is not available, the behavioral fixtures were not run"; exit 2; }
+  && command -v git >/dev/null 2>&1 && command -v mktemp >/dev/null 2>&1 && command -v perl >/dev/null 2>&1 || {
+  echo "NOT VERIFIED V2.78: awk, grep, sed, git, mktemp, or perl is not available, the behavioral fixtures were not run"; exit 2; }
 
 # Extracts the sh block of one section of workflows/output-compliance.md. $1 = the rule identifier.
 extract_sec() {
@@ -5383,7 +5392,9 @@ trap 'rm -rf "$fx"' EXIT
   extract_sec TEST-003 > timer.sh
   extract_sec DEC-001 > dec.sh
   extract_sec SCOPE-002 > scope.sh
-  . ./timer.sh && . ./dec.sh && . ./scope.sh || { echo "FAIL V2.78: the detector blocks do not load"; exit 1; }
+  # SCOPE-002 runs git through bounded, which another section of the file defines.
+  awk -v n=bounded 'index($0, n "() {") == 1 { f = 1 } f { print } f && /^\}$/ { exit }' "$root/$oc" > bounded.sh
+  . ./bounded.sh && . ./timer.sh && . ./dec.sh && . ./scope.sh || { echo "FAIL V2.78: the detector blocks do not load"; exit 1; }
 
   # M-76: a real timer hold is reported with file:line; the controlled-clock twin is not.
   mkdir -p tests/support
@@ -5859,7 +5870,7 @@ trap 'rm -rf "$fx"' EXIT
 ) || failures=1
 
 # Removal probe: a copy of the sweep with the ERR-001 call taken out must no longer run it.
-sed '/^  error_model_check \. \$src$/d' "$root/$oc" > "$fx/sweep-removed.md"
+sed '/^  sweep_run error_model_check \. \$src$/d' "$root/$oc" > "$fx/sweep-removed.md"
 grep -qF 'error_model_check . $src' "$fx/sweep-removed.md" \
   && { echo "FAIL V2.81: the removal probe did not remove the ERR-001 call"; failures=1; }
 
@@ -5960,7 +5971,7 @@ for h in "### ERR-002 " "### ENTRY-001 " "### VAL-001 " "### DB-003 "; do
   grep -q "^$h" "$root/$oc" || { echo "FAIL V2.82: $oc has no section starting with '$h'"; failures=1; }
 done
 for call in 'error_outcome_check . $src -- $tests -- $contracts' 'entry_point_check . $src -- $tests' 'validation_order_check . $src' 'read_transaction_check . $src' 'error_model_check . $src' 'bound_test_check . $src -- $tests'; do
-  grep -qF -- "  $call" "$root/$oc" || { echo "FAIL V2.82: the sweep does not run: $call"; failures=1; }
+  grep -qF -- "  sweep_run $call" "$root/$oc" || { echo "FAIL V2.82: the sweep does not run: $call"; failures=1; }
 done
 
 # The folder-local wording of the error model is retired. The registry and this check record it on purpose.
@@ -6020,6 +6031,17 @@ trap 'rm -rf "$fx"' EXIT
   printf '%s\n' '# ETL contract' '' '`ETL_OK_CODE` is an error code for a clean run.' > docs/contract-ok.md
   e4="$(error_outcome_check . src/etl-ok.ts -- tests/etl.test.ts -- docs/contract-ok.md)"
   [ -z "$e4" ] || { echo "FAIL V2.82: ERR-002 or ERR-003 reports the declared and tested twin: $e4"; exit 1; }
+
+  # A-11: gate outputs and this system's environment variables are not error codes; a real code still fails.
+  printf '%s\n' '`NO_ACTION` is the output for an error with no write.' '`AI_ENGINEERING_GUARD_ROOTS` sets the roots; a bad value is an error.' '`PAYMENT_FAILED` is an error code.' > docs/gate.md
+  e5="$(error_outcome_check . -- tests/etl.test.ts -- docs/gate.md)"
+  [ "$(printf '%s\n' "$e5" | cut -d: -f2,3 | tr -d '\n')" = " docs/gate.md:1 docs/gate.md:3" ] \
+    || { echo "FAIL V2.82: ERR-002 without the Skill Gate must report NO_ACTION and PAYMENT_FAILED only: $e5"; exit 1; }
+  mkdir -p workflows && : > workflows/self-learning.md
+  e6="$(error_outcome_check . -- tests/etl.test.ts -- docs/gate.md)"
+  [ "$(printf '%s\n' "$e6" | cut -d: -f2,3 | tr -d '\n')" = " docs/gate.md:3" ] \
+    || { echo "FAIL V2.82: ERR-002 with the Skill Gate must report PAYMENT_FAILED only: $e6"; exit 1; }
+  rm -f workflows/self-learning.md
 
   # M-82, defect: an entry point no test invokes; then one whose exit status no test asserts.
   mkdir -p src/cli
@@ -6085,7 +6107,7 @@ trap 'rm -rf "$fx"' EXIT
 ) || failures=1
 
 # Removal probe: a copy of the sweep with the ERR-002 call taken out must no longer run it.
-sed '/^  error_outcome_check \. \$src -- \$tests -- \$contracts$/d' "$root/$oc" > "$fx/sweep-removed.md"
+sed '/^  sweep_run error_outcome_check \. \$src -- \$tests -- \$contracts$/d' "$root/$oc" > "$fx/sweep-removed.md"
 grep -qF 'error_outcome_check . $src -- $tests -- $contracts' "$fx/sweep-removed.md" \
   && { echo "FAIL V2.82: the removal probe did not remove the ERR-002 call"; failures=1; }
 
@@ -6189,14 +6211,14 @@ for id in DB-004 AUTH-002 COMMIT-002; do
 done
 grep -qF "| \`TYPE-002\` | contract files named by \`TYPE-001\`; \`consumer_group_check\`" "$root/$oc" \
   || { echo "FAIL V2.83: the coverage table does not name consumer_group_check for TYPE-002"; failures=1; }
-grep -qF -- "  index_coverage_check . \$src \$migrations" "$root/$oc" \
+grep -qF -- "  sweep_run index_coverage_check . \$src \$migrations" "$root/$oc" \
   || { echo "FAIL V2.83: the whole-project sweep does not run index_coverage_check"; failures=1; }
 
 # Removal probe: a copy of the sweep without the DB-004 call must no longer run it.
 fx0="$(mktemp -d "${TMPDIR:-/tmp}/v283.XXXXXX")"
 trap 'rm -rf "$fx0"' EXIT
-sed '/^  index_coverage_check \. \$src \$migrations$/d' "$root/$oc" > "$fx0/sweep-removed.md"
-grep -qF -- "  index_coverage_check . \$src \$migrations" "$fx0/sweep-removed.md" \
+sed '/^  sweep_run index_coverage_check \. \$src \$migrations$/d' "$root/$oc" > "$fx0/sweep-removed.md"
+grep -qF -- "  sweep_run index_coverage_check . \$src \$migrations" "$fx0/sweep-removed.md" \
   && { echo "FAIL V2.83: the removal probe did not remove the DB-004 call"; failures=1; }
 rm -rf "$fx0"
 
@@ -6751,7 +6773,7 @@ done
 for rule in BEHAVIOR-001 PREFLIGHT-001 DIP-001 ARTIFACT-001; do
   grep -qF "| \`$rule\` |" "$root/$oc" || { echo "FAIL V2.86: the coverage table has no $rule row"; failures=1; }
 done
-grep -qF 'for f in $src; do dip_concrete_check . "$f"; done' "$root/$oc" || { echo "FAIL V2.86: the sweep does not run DIP-001"; failures=1; }
+grep -qF 'for f in $src; do sweep_run dip_concrete_check . "$f"; done' "$root/$oc" || { echo "FAIL V2.86: the sweep does not run DIP-001"; failures=1; }
 grep -qF 'artifact_path_check . $mds' "$root/$oc" || { echo "FAIL V2.86: the sweep does not run ARTIFACT-001"; failures=1; }
 grep -qF 'test_title_removal_check' "$root/$cm" || { echo "FAIL V2.86: the commit gate does not run BEHAVIOR-001"; failures=1; }
 grep -qF 'preflight_state_check' "$root/$tc" || { echo "FAIL V2.86: the alignment step does not run PREFLIGHT-001"; failures=1; }
@@ -8999,8 +9021,8 @@ need "$oc" '### GATE-002 — A gate step never fails silently' "the GATE-002 sec
 need "$oc" '### CLAIM-002 — A redaction claim is contradicted by the artifact it cites' "the CLAIM-002 section"
 need "$oc" '| `GATE-002` |' "the GATE-002 coverage row"
 need "$oc" '| `CLAIM-002` |' "the CLAIM-002 coverage row"
-need "$oc" '  gate_swallow_check . $workflows $shells' "the GATE-002 sweep line"
-need "$oc" '  redaction_claim_check . $mds' "the CLAIM-002 sweep line"
+need "$oc" '  sweep_run gate_swallow_check . $workflows $shells' "the GATE-002 sweep line"
+need "$oc" '  sweep_run redaction_claim_check . $mds' "the CLAIM-002 sweep line"
 need "$rmx" '| R-199 |' "the R-199 regression row"
 need "$rmx" '| R-200 |' "the R-200 regression row"
 need "$rmx" '| R-201 |' "the R-201 regression row"
@@ -9376,7 +9398,7 @@ need workflows/output-compliance.md 'decision_deviation_check . $decisions' "the
 need workflows/output-compliance.md '| `FLOOR-001` |' "the FLOOR-001 coverage row"
 need workflows/output-compliance.md 'decision_order_check . "$d" "$p"' "the sweep call of DEC-004 for each governed path"
 need workflows/output-compliance.md 'func001_scan "${BASE:-main}"' "the sweep call of FUNC-001"
-need workflows/output-compliance.md 'changed_paths="$src" type001_scan' "the sweep call of TYPE-001"
+need workflows/output-compliance.md 'changed_paths="$src" sweep_run type001_scan' "the sweep call of TYPE-001"
 need workflows/output-compliance.md 'fixture_deviation_check . "$g" "${REPORT:-}"' "the sweep call of DEVIATION-001 for each scenario guide"
 need workflows/output-compliance.md '| `DEC-004` |' "the DEC-004 coverage row"
 need workflows/output-compliance.md '| `DEVIATION-001` |' "the DEVIATION-001 coverage row"
@@ -9678,12 +9700,23 @@ converge_calls_check() {
   # zsh does not split the unquoted words the checks rely on; the check refuses to run under zsh (as the sweep does).
   if [ -n "${ZSH_VERSION:-}" ]; then echo "NOT VERIFIED CONVERGE-001: run under POSIX sh, not zsh"; return 0; fi
   defs="$(grep -oE '^[a-z][a-z0-9_]*\(\) \{' "$1" | sed 's/() {//')"
-  calls="$(sed -n '/^project_safety_sweep() {/,/^}/p' "$1" | grep -v '^[[:space:]]*#' |
+  printf '%s\n' "$defs" | grep -qxF sweep_run ||
+    echo "FAIL CONVERGE-001: $1: sweep_run is defined nowhere in the unit, so the sweep cannot report a failing detector (M-133)"
+  body="$(sed -n '/^project_safety_sweep() {/,/^}/p' "$1" | grep -v '^[[:space:]]*#')"
+  # The wrapper consumes the space that precedes the detector name, so its prefix is removed before the names are read.
+  calls="$(printf '%s\n' "$body" | sed 's/sweep_run //g' |
     grep -oE '(^|[ ;|&(]|do |then |else )[a-z][a-z0-9]*(_[a-z0-9]+)+( |$)' |
     sed -E 's/^(do |then |else )?[ ;|&(]*//; s/ *$//' | sort -u)"
   for c in $calls; do
     printf '%s\n' "$defs" | grep -qxF "$c" ||
       echo "FAIL CONVERGE-001: $1: the sweep calls $c, which is defined nowhere in the unit (M-133)"
+  done
+  # No detector call stays outside sweep_run: a quoted string and a wrapped call are removed, and a name that is left is a bare call.
+  bare="$(printf '%s\n' "$body" | sed -E 's/"[^"]*"//g; s/sweep_run [a-z][a-z0-9_]*//g' |
+    grep -oE '(^|[ ;|&(]|do |then |else )[a-z][a-z0-9]*(_[a-z0-9]+)*_(check|scan)( |$)' |
+    sed -E 's/^(do |then |else )?[ ;|&(]*//; s/ *$//' | sort -u)"
+  for c in $bare; do
+    echo "FAIL CONVERGE-001: $1: the sweep calls $c without sweep_run, so a failure inside it is silent (M-133)"
   done
 }
 
@@ -9704,12 +9737,18 @@ converge_trap_check "$root/workflows/system-validation.md"
 fx="$(mktemp -d "${TMPDIR:-/tmp}/v304.XXXXXX")"
 trap 'rm -rf "$fx"' EXIT
 # Defective fixture: the sweep calls a function nobody defines, and a fixture has no trap.
-printf '%s\n' 'zz_defined_check() {' '  echo x' '}' 'project_safety_sweep() {' '  zz_defined_check .' '  zz_missing_check .' '}' > "$fx/bad.md"
-printf '%s\n' 'zz_defined_check() {' '  echo x' '}' 'project_safety_sweep() {' '  zz_defined_check .' '}' > "$fx/good.md"
+printf '%s\n' 'sweep_run() {' '  "$@"' '}' 'zz_defined_check() {' '  echo x' '}' 'project_safety_sweep() {' '  sweep_run zz_defined_check .' '  sweep_run zz_missing_check .' '}' > "$fx/bad.md"
+printf '%s\n' 'sweep_run() {' '  "$@"' '}' 'zz_defined_check() {' '  echo x' '}' 'project_safety_sweep() {' '  sweep_run zz_defined_check .' '}' > "$fx/good.md"
+printf '%s\n' 'sweep_run() {' '  "$@"' '}' 'zz_defined_check() {' '  echo x' '}' 'project_safety_sweep() {' '  sweep_run zz_defined_check .' '  zz_defined_check .' '}' > "$fx/bare.md"
+printf '%s\n' 'zz_defined_check() {' '  echo x' '}' 'project_safety_sweep() {' '  sweep_run zz_defined_check .' '}' > "$fx/nowrapper.md"
 gotc="$(converge_calls_check "$fx/bad.md")"
-printf '%s\n' "$gotc" | grep -qF 'the sweep calls zz_missing_check' || { echo "FAIL V3.04: CONVERGE-001 does not report the undefined call: $gotc"; failures=1; }
+printf '%s\n' "$gotc" | grep -qF 'the sweep calls zz_missing_check, which is defined nowhere' || { echo "FAIL V3.04: CONVERGE-001 does not report the undefined call behind sweep_run: $gotc"; failures=1; }
 gotg="$(converge_calls_check "$fx/good.md")"
 [ -z "$gotg" ] || { echo "FAIL V3.04: CONVERGE-001 reports the compliant sweep: $gotg"; failures=1; }
+gotb="$(converge_calls_check "$fx/bare.md")"
+printf '%s\n' "$gotb" | grep -qF 'the sweep calls zz_defined_check without sweep_run' || { echo "FAIL V3.04: CONVERGE-001 does not report a bare call: $gotb"; failures=1; }
+gotn="$(converge_calls_check "$fx/nowrapper.md")"
+printf '%s\n' "$gotn" | grep -qF 'sweep_run is defined nowhere' || { echo "FAIL V3.04: CONVERGE-001 does not report a missing wrapper: $gotn"; failures=1; }
 printf '%s\n' 'fx="$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")"' 'echo run' > "$fx/notrap.sh"
 printf '%s\n' 'fx="$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")"' "trap 'rm -rf \"\$fx\"' EXIT" 'echo run' > "$fx/trap.sh"
 printf '%s\n' 'fx="$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")"' '' '' "trap 'rm -rf \"\$fx\"' EXIT" 'echo run' > "$fx/plus3.sh"
@@ -13981,37 +14020,44 @@ printf 'V3.35 probe: controls detected=%s of %s\n' "$detected" "$controls"
   `workflows/output-compliance.md`. It runs `audit_skip_check` over one violating
   path per class, mixed-case paths, compliant near misses, an expected
   over-match, uncovered extensions, the system-rules marker, and an empty change
-  set. It runs `audit_skip_record_check` over fixture repositories: a compliant
-  skip record that must print a `PASS` line and leave the caller's variables
-  intact, an escalating untracked file, an invalid base with and without a
-  risky edit, a risky path with a space, an escalating path only in
-  `base..HEAD`, a rename out of an authorization folder, a skip with no rigor
-  line, no quoted approval for the named turn, an agent's quote for the turn, a
-  non-numeric turn, a repetition, `repeats: 03`, two `repeats` values, two
-  variant skip phrases plus a third (`skipped the external-auditor`), a record
-  with no auditor run, an auditor run with no round, an empty-scope skip, a
-  record with an auditor run and its round, a skip of another step beside an
-  auditor run, a `user-visible` label quoted for the turn, a `Usuario` line with
-  typographic quotes, a conflicting `rigor: R3` line, a call from a
+  set. It runs `audit_skip_record_check` over fixture repositories, with
+  checkpoints that end with their record block. R1 skip: a compliant record that
+  must print a `PASS` line and leave the caller's variables intact, the same
+  record appended twice, an escalating untracked file, an invalid base with and
+  without a risky edit, a risky path with a space, an escalating path only in
+  `base..HEAD`, a rename out of an authorization folder, a missing rigor line, no
+  quoted approval for the named turn, an agent's quote for the turn, a
+  non-numeric turn, a record line or an earlier skip line with a repetition,
+  text after the record line, an approval written after the record, a failing
+  `sed` or `head`, a `user-visible` label quoted for the turn, a `Usuario` line
+  with typographic quotes, a conflicting `rigor: R3` line, a call from a
   subdirectory with an untracked root file, a directory that is not a
-  repository, and a last path with no newline. It runs `audit_skip_scan` with an
+  repository, and a last path with no newline. Each R1 `FAIL` case asserts its
+  own message, so it cannot pass only because the record is missing. Record
+  forms: each verdict with no open P0 or P1, the empty-scope skip, trailing
+  blanks, spaces, tabs, and CRLF, and the latest of two records must pass; an
+  open or pending audit, a verdict outside the list, another round, cap, or
+  agent name, text after the counts, a record that is indented, quoted, wrapped
+  in another block, unclosed, or followed by any line, an old-form line, a
+  missing file, and a failing `awk` or `grep` must not. It runs `audit_skip_scan` with an
   invalid and a valid base and from a subdirectory of an ai-engineering
   checkout, and `audit_skip_check` with its helpers unloaded. It runs the sweep over seed and
   Prisma files to show that the extraction added no `DB-002` finding, and over a
   seeded R1 defect (`SAFE-004`) to show the deterministic checks still report it
-  when the auditor is skipped; the sweep runs under `sh`, because it refuses zsh. Twenty-one mutations must each be reported, and each one makes a case go wrong;
-  all but two turn a risky path or record into a pass (`variant-crosses-text`
-  blocks a compliant record, and `leak-base` overwrites a caller variable): nine of the path classes (no lowercasing, and the
-  security, dependency, pip requirements folder, delivery, allow-list,
-  migration, generated-tree, and declaration-file rules) and eleven of the
-  record check (git failing open in `audit_skip_scan`, any quote accepted, an
-  auditor run with no round, a variant phrase that crosses other text, no
-  top-level directory, no helper guard, another rigor line ignored, the last
-  line dropped, no variant phrase, an inexact `repeats`, a leaked `base`, and a
-  scan with no verdict accepted). A
-  `secret-config` file has no covered extension, so a mutation of its class only
-  relabels it as `uncovered`, and none is counted. The
-  fixture directory is removed by a trap. It runs under sh, bash, dash, and zsh.
+  when the auditor is skipped; the sweep runs under `sh`, because it refuses zsh. Forty-nine mutations must each be reported, and each one makes a case go wrong:
+  nine of the path classes (no lowercasing, and the security, dependency, pip
+  requirements folder, delivery, allow-list, migration, generated-tree, and
+  declaration-file rules), eight of the R1 branch and the change list (git
+  failing open in `audit_skip_scan`, any quote accepted, no top-level directory,
+  no helper guard, another rigor line ignored, the last line dropped, a leaked
+  `base`, and a scan with no verdict accepted), and thirty-two of the record
+  reader and its judgment, one per condition: the line cleanup, the two
+  delimiters, the latest record, the missing file, each anchor, the round, the
+  cap, each count, each verdict, the empty-scope line, the returns, the
+  repetition check, the R1 line, and a failing extraction.
+  A `secret-config` file has no covered extension, so a mutation of its class
+  only relabels it as `uncovered`, and none is counted. The fixture directory
+  is removed by a trap. It runs under sh, bash, dash, and zsh.
 
 ```sh
 root=$(pwd)
@@ -14111,16 +14157,21 @@ mkrepo() { # $1 = name; leaves a repository with one base commit and prints noth
   rm -rf "$fx/$1" && mkdir -p "$fx/$1/src/ui" "$fx/$1/src/auth" && cd "$fx/$1" || exit 1
   git init -q && echo base > src/ui/Base.tsx && echo a > src/auth/x.ts && git add -A && gitc commit -qm base
 }
+r1_line='auditor not started: rigor R1, AUDIT-SKIP-001 SKIP-OK, repeats: 0'
 ok_cp() { # $1 = path of a compliant checkpoint
   printf '%s\n' '# Task: fixture' \
     '- User, verbatim: "Sí, con rigor bajo", in turn 4.' \
     '- rigor: R1 (approved: turn 4)' \
-    '- Learning cycle: auditor not started: rigor R1, AUDIT-SKIP-001 SKIP-OK, repeats: 0' > "$1"
+    '```audit-record' "$r1_line" '```' > "$1"
 }
-record_case() { # $1 = name, $2 = expected (PASS or FAIL), $3 = checkpoint, $4 = base; prints a defect line
+noted_cp() { # $1 = path, $2 = a line written before the record of a compliant checkpoint
+  { printf '%s\n' "$2"; ok_cp /dev/stdout; } > "$1"
+}
+record_case() { # $1 = name, $2 = expected (PASS or FAIL), $3 = checkpoint, $4 = base, $5 = text a FAIL line holds
   out=$(audit_skip_record_check "$3" "$4")
   case "$2" in
-    FAIL) printf '%s\n' "$out" | grep -q '^FAIL AUDIT-SKIP-001' || echo "record case $1 was not reported: $out" ;;
+    FAIL) { printf '%s\n' "$out" | grep '^FAIL AUDIT-SKIP-001' | grep -qF -- "${5:-}" && ! printf '%s\n' "$out" | grep -q '^PASS'; } \
+            || echo "record case $1 was not reported as expected: $out" ;;
     PASS) { printf '%s\n' "$out" | grep -q '^PASS AUDIT-SKIP-001' && ! printf '%s\n' "$out" | grep -q '^FAIL'; } \
             || echo "record case $1 did not print a PASS line alone: $out" ;;
   esac
@@ -14137,54 +14188,44 @@ record_suite() (
   [ "$cp$list$turn$bad$p$base" = "keep-cpkeep-listkeep-turnkeep-badkeep-pkeep-base" ] || echo "the record check overwrote a caller variable"
   base="$keepbase"
   echo '{}' > package.json
-  record_case untracked-escalation FAIL "$fx/cp-ok.md" "$base"
-  record_case invalid-base FAIL "$fx/cp-ok.md" deadbeef
+  record_case untracked-escalation FAIL "$fx/cp-ok.md" "$base" "is a risky path"
+  record_case invalid-base FAIL "$fx/cp-ok.md" deadbeef "git cannot list"
   rm -f package.json; echo z > src/auth/y.ts
-  record_case invalid-base-risky-edit FAIL "$fx/cp-ok.md" deadbeef
+  record_case invalid-base-risky-edit FAIL "$fx/cp-ok.md" deadbeef "git cannot list"
   rm -f src/auth/y.ts; echo s > 'src/ui/my auth.ts'
   out=$(audit_skip_record_check "$fx/cp-ok.md" "$base")
   printf '%s\n' "$out" | grep -q '^FAIL AUDIT-SKIP-001: src/ui/my auth.ts (authorization) ' || echo "a path with a space is not reported whole: $out"
   rm -f 'src/ui/my auth.ts'
   mkdir -p db/migrations && echo m > db/migrations/001.sql && git add -A && gitc commit -qm mig && git rm -q -r db && gitc commit -qm drop
-  record_case base-to-head-only FAIL "$fx/cp-ok.md" "$base"
+  record_case base-to-head-only FAIL "$fx/cp-ok.md" "$base" "is a risky path"
   mkrepo r2; base=$(git rev-parse HEAD); git mv src/auth/x.ts src/ui/x.ts && gitc commit -qm move
-  record_case rename-out-of-auth FAIL "$fx/cp-ok.md" "$base"
+  record_case rename-out-of-auth FAIL "$fx/cp-ok.md" "$base" "is a risky path"
   mkrepo r3; base=$(git rev-parse HEAD); echo b > src/ui/Button.tsx
   grep -v '^- rigor:' "$fx/cp-ok.md" > "$fx/cp-norigor.md"
-  record_case no-rigor-line FAIL "$fx/cp-norigor.md" "$base"
+  record_case no-rigor-line FAIL "$fx/cp-norigor.md" "$base" "has no 'rigor: R1"
   sed 's/(approved: turn 4)/(approved: turn 9)/' "$fx/cp-ok.md" > "$fx/cp-noquote.md"
-  record_case no-quote-for-turn FAIL "$fx/cp-noquote.md" "$base"
+  record_case no-quote-for-turn FAIL "$fx/cp-noquote.md" "$base" "attributes a quoted message"
   sed 's/^- User, verbatim: "Sí, con rigor bajo", in turn 4\./- Agent asked in turn 4: "Do you approve?"/' "$fx/cp-ok.md" > "$fx/cp-agent.md"
-  record_case agent-quote-for-turn FAIL "$fx/cp-agent.md" "$base"
+  record_case agent-quote-for-turn FAIL "$fx/cp-agent.md" "$base" "attributes a quoted message"
   sed 's/(approved: turn 4)/(approved: turn .*)/' "$fx/cp-ok.md" > "$fx/cp-dotstar.md"
-  record_case non-numeric-turn FAIL "$fx/cp-dotstar.md" "$base"
-  sed 's/repeats: 0/repeats: 1/' "$fx/cp-ok.md" > "$fx/cp-repeat.md"
-  record_case repetition FAIL "$fx/cp-repeat.md" "$base"
-  sed 's/repeats: 0/repeats: 03/' "$fx/cp-ok.md" > "$fx/cp-rep03.md"
-  record_case repeats-03 FAIL "$fx/cp-rep03.md" "$base"
-  sed 's/repeats: 0/repeats: 0, repeats: 2/' "$fx/cp-ok.md" > "$fx/cp-rep2.md"
-  record_case two-repeats FAIL "$fx/cp-rep2.md" "$base"
-  echo '{}' > package.json
-  # The variant records also name a round, so only the variant rule can report them.
-  printf '%s\n' '# Task: fixture' '- Learning cycle: external-auditor skipped (R1), round: 1 of 3' > "$fx/cp-variant1.md"
-  record_case variant-skipped FAIL "$fx/cp-variant1.md" "$base"
-  printf '%s\n' '# Task: fixture' '- Learning cycle: external-auditor not started: rigor r1, repeats: 0, round: 1 of 3' > "$fx/cp-variant2.md"
-  record_case variant-lowercase FAIL "$fx/cp-variant2.md" "$base"
-  printf '%s\n' '# Task: fixture' '- Learning cycle: we skipped the external-auditor, round: 1 of 3' > "$fx/cp-variant3.md"
-  record_case variant-skipped-the FAIL "$fx/cp-variant3.md" "$base"
-  printf '%s\n' '# Task: fixture' '- Learning cycle: no auditor findings' > "$fx/cp-norun.md"
-  record_case no-auditor-run FAIL "$fx/cp-norun.md" "$base"
-  printf '%s\n' '# Task: fixture' '- Learning cycle: external-auditor pending' > "$fx/cp-pending.md"
-  record_case auditor-pending FAIL "$fx/cp-pending.md" "$base"
-  printf '%s\n' '# Task: fixture' '- Learning cycle: auditor not started: empty scope, reused: 3' > "$fx/cp-empty.md"
-  record_case empty-scope PASS "$fx/cp-empty.md" "$base"
-  printf '%s\n' '# Task: fixture' '- Learning cycle: external-auditor round: 1 of 3, verdict PASS, findings: none' > "$fx/cp-audited.md"
-  record_case auditor-ran PASS "$fx/cp-audited.md" "$base"
-  printf '%s\n' '# Task: fixture' '- Learning cycle 2026-12-01: design review skipped (R1), external-auditor round: 1 of 3, verdict PASS' > "$fx/cp-otherskip.md"
-  record_case other-step-skipped PASS "$fx/cp-otherskip.md" "$base"
+  record_case non-numeric-turn FAIL "$fx/cp-dotstar.md" "$base" "has no 'rigor: R1"
+  sed 's/repeats: 0$/repeats: 1/' "$fx/cp-ok.md" > "$fx/cp-repeat.md"
+  record_case record-repetition FAIL "$fx/cp-repeat.md" "$base" 'not an accepted form'
+  noted_cp "$fx/cp-note.md" '- auditor not started: rigor R1, AUDIT-SKIP-001 SKIP-OK, repeats: 1'
+  record_case earlier-repetition FAIL "$fx/cp-note.md" "$base" 'records a repetition'
+  noted_cp "$fx/cp-note.md" '- auditor not started: rigor R1, repeats: 03'
+  record_case earlier-repeats-03 FAIL "$fx/cp-note.md" "$base" 'records a repetition'
+  noted_cp "$fx/cp-note.md" '- auditor not started: rigor R1, repeats: 0, repeats: 2'
+  record_case two-repeats FAIL "$fx/cp-note.md" "$base" 'records a repetition'
+  noted_cp "$fx/cp-note.md" "- $r1_line"
+  record_case appended-twice PASS "$fx/cp-note.md" "$base"
+  for tool in sed head; do
+    got=$( eval "$tool() { return 2; }"; audit_skip_record_check "$fx/cp-ok.md" "$base" 2>/dev/null | grep -c '^PASS' )
+    [ "$got" = 0 ] || echo "a failing $tool passed the R1 skip"
+  done
   rm -f package.json
   sed 's/^- User, verbatim: "Sí, con rigor bajo", in turn 4\./- user-visible label approved in turn 4: "Save"/' "$fx/cp-ok.md" > "$fx/cp-uservisible.md"
-  record_case user-visible-label FAIL "$fx/cp-uservisible.md" "$base"
+  record_case user-visible-label FAIL "$fx/cp-uservisible.md" "$base" "attributes a quoted message"
   sed 's/^- User, verbatim: "Sí, con rigor bajo", in turn 4\./- Usuario, textual: “Sí, con rigor bajo”, turno 4./' "$fx/cp-ok.md" > "$fx/cp-usuario.md"
   record_case usuario-typographic PASS "$fx/cp-usuario.md" "$base"
   echo '{}' > package.json
@@ -14193,14 +14234,20 @@ record_suite() (
   got=$(audit_skip_scan "$base")
   [ "$got" = "ESCALATE package.json dependency" ] || echo "audit_skip_scan with a valid base did not escalate package.json: $got"
   rm -rf "$fx/norepo" && mkdir -p "$fx/norepo" && cd "$fx/norepo" || exit 1
-  record_case not-a-repository FAIL "$fx/cp-ok.md" HEAD
+  record_case not-a-repository FAIL "$fx/cp-ok.md" HEAD "git cannot list"
+  # A-1: a run whose only open item is the accepted M-137 one has its own form; a bare NOT VERIFIED does not.
+  nv='external-auditor round: 2 of 3, verdict NOT VERIFIED'
+  printf '%s\n' '# Task' '```audit-record' "$nv (M-137 accepted), open P0: 0, open P1: 0" '```' > "$fx/cp-m137.md"
+  record_case m137-accepted PASS "$fx/cp-m137.md" HEAD
+  printf '%s\n' '# Task' '```audit-record' "$nv, open P0: 0, open P1: 0" '```' > "$fx/cp-nv.md"
+  record_case bare-not-verified FAIL "$fx/cp-nv.md" HEAD "not an accepted form"
   # A conflicting rigor line voids the R1 skip.
   mkrepo r4; base=$(git rev-parse HEAD); echo b > src/ui/Button.tsx
   { echo '- rigor: R3 (approved: turn 7)'; cat "$fx/cp-ok.md"; } > "$fx/cp-r3.md"
-  record_case conflicting-rigor FAIL "$fx/cp-r3.md" "$base"
+  record_case conflicting-rigor FAIL "$fx/cp-r3.md" "$base" "a rigor other than R1"
   # From a subdirectory: an untracked root file and the system-rules marker are still read at the top level.
   mkdir -p sub && echo '{}' > package.json && cd sub || exit 1
-  record_case from-subdirectory FAIL "$fx/cp-ok.md" "$base"
+  record_case from-subdirectory FAIL "$fx/cp-ok.md" "$base" "is a risky path"
   cd .. && rm -f package.json
   mkdir -p references && : > AGENTS.md && : > references/mandatory-rules.md && cd sub || exit 1
   got=$(audit_skip_scan "$base" | grep -c 'system-rules$')
@@ -14218,6 +14265,67 @@ record_suite() (
   [ "$got" = "ESCALATE <detector> helpers-missing" ] || echo "a missing helper did not escalate: $got"
   got=$(printf 'src/ui/a.ts\nsrc/auth/z.ts' | audit_skip_check "$fx/noroot")
   [ "$got" = "ESCALATE src/auth/z.ts authorization" ] || echo "a last line with no newline is not read: $got"
+  # The record forms. None of these reaches the change-list scan.
+  o='```audit-record'; c='```'
+  ok='external-auditor round: 3 of 3, verdict FAIL, open P0: 0, open P1: 0'
+  open1='external-auditor round: 3 of 3, verdict BLOCKED, open P0: 0, open P1: 2'
+  form='not an accepted form'; tail='must end with its record'
+  t() { n=$1; want=$2; why=$3; shift 3; printf '%s\n' "$@" > "$fx/cp-t.md"; record_case "$n" "$want" "$fx/cp-t.md" "$base" "$why"; }
+  for v in PASS 'PASS WITH FINDINGS' FAIL BLOCKED; do
+    t "verdict $v" PASS '' "$o" "external-auditor round: 3 of 3, verdict $v, open P0: 0, open P1: 0" "$c"
+  done
+  t round-ten PASS '' "$o" 'external-auditor round: 10 of 3, verdict PASS, open P0: 0, open P1: 0' "$c"
+  t empty-scope PASS '' "$o" 'auditor not started: empty scope' "$c"
+  # A relative checkpoint name of the form name=value is a file, not an awk variable assignment.
+  printf '%s\n' "$o" 'auditor not started: empty scope' "$c" > "$fx/a=b.md"; (cd "$fx" && record_case relative-assign-name PASS a=b.md "$base" < /dev/null)
+  t trailing-blank PASS '' "$o" "$ok" "$c" '' '   ' ''
+  t blank-inside PASS '' "$o" '' "$ok" '' "$c"
+  t trailing-spaces PASS '' "$o  " "$ok  " "$c  "
+  t trailing-tab PASS '' "$o$(printf '\t')" "$ok$(printf '\t')" "$c$(printf '\t')"
+  t crlf PASS '' "$(printf '%s\r' "$o")" "$(printf '%s\r' "$ok")" "$(printf '%s\r' "$c")" "$(printf '\r')"
+  t latest-wins PASS '' "$o" "$open1" "$c" "$o" "$ok" "$c"
+  t latest-is-open FAIL "$form" "$o" "$ok" "$c" "$o" "$open1" "$c"
+  t prose-before PASS '' '- round 1 of 3, BLOCKED, 2 P1' '- the form is `auditor not started: empty scope`' "$o" "$ok" "$c"
+  t example-before PASS '' '````md' "$o" "$open1" "$c" '````' "$o" "$ok" "$c"
+  t unclosed-fence-before PASS '' '```sh' 'x' "$o" "$ok" "$c"
+  for counts in 'open P0: 0, open P1: 1' 'open P0: 1, open P1: 0' 'open P0: 0, open P1: 10' 'open P0: 10, open P1: 0'; do
+    t "counts $counts" FAIL "$form" "$o" "external-auditor round: 3 of 3, verdict FAIL, $counts" "$c"
+  done
+  t pending FAIL "$form" "$o" 'external-auditor round: 1 of 3, pending' "$c"
+  t not-verified FAIL "$form" "$o" 'external-auditor round: 3 of 3, verdict NOT VERIFIED, open P0: 0, open P1: 0' "$c"
+  t not-pass FAIL "$form" "$o" 'external-auditor round: 3 of 3, verdict not PASS, open P0: 0, open P1: 0' "$c"
+  t round-zero FAIL "$form" "$o" 'external-auditor round: 0 of 3, verdict PASS, open P0: 0, open P1: 0' "$c"
+  t other-cap FAIL "$form" "$o" 'external-auditor round: 1 of 5, verdict PASS, open P0: 0, open P1: 0' "$c"
+  t other-agent FAIL "$form" "$o" 'non-external-auditor round: 1 of 3, verdict PASS, open P0: 0, open P1: 0' "$c"
+  t text-after-counts FAIL "$form" "$o" "$ok; correction: open P1: 2" "$c"
+  t text-after-scope FAIL "$form" "$o" 'auditor not started: empty scope? no' "$c"
+  t indented-line FAIL "$form" "$o" "  $ok" "$c"
+  t text-after-r1 FAIL "$form" "$o" "$r1_line and one more" "$c"
+  t line-after-record FAIL "$tail" "$o" "$ok" "$c" 'x'
+  t round-after-record FAIL "$tail" "$o" "$ok" "$c" 'round 3 of 3: external-auditor BLOCKED, open P1: 2'
+  t record-unclosed-after FAIL "$tail" "$o" "$ok" "$c" "$o" "$open1"
+  t other-opener-after FAIL "$tail" "$o" "$ok" "$c" '~~~audit-record' "$open1" "$c"
+  t no-record FAIL "$tail" '- nothing'
+  t empty-block FAIL "$tail" "$o" "$c"
+  t two-lines FAIL "$tail" "$o" 'external-auditor round: 1 of 3, pending' "$ok" "$c"
+  t unclosed FAIL "$tail" "$o" "$ok"
+  t outer-fence FAIL "$tail" '````md' "$o" "$ok" "$c" '````'
+  t comment-wrapper FAIL "$tail" '<!--' "$o" "$ok" "$c" '-->'
+  t quoted-record FAIL "$tail" "> $o" "> $ok" "> $c"
+  t indented-open FAIL "$tail" "  $o" "$ok" "$c"
+  t indented-close FAIL "$tail" "$o" "$ok" "  $c"
+  t other-info FAIL "$tail" '```audit-record-example' "$ok" "$c"
+  t longer-open FAIL "$tail" '````audit-record' "$ok" "$c"
+  t longer-close FAIL "$tail" "$o" "$ok" '````'
+  t old-form FAIL "$tail" '- external-auditor round: 3 of 3, PASS'
+  t quoted-empty-scope FAIL "$tail" '- The skip reads `auditor not started: empty scope, …`.'
+  t approval-after-record FAIL "$tail" '- rigor: R1 (approved: turn 4)' "$o" "$r1_line" "$c" '- User, verbatim: "ok", in turn 4.'
+  record_case missing-file FAIL "$fx/none.md" "$base" 'no checkpoint at'
+  printf '%s\n' "$o" "$ok" "$c" > "$fx/cp-t.md"
+  for tool in awk grep; do
+    got=$( eval "$tool() { return 2; }"; audit_skip_record_check "$fx/cp-t.md" "$base" 2>/dev/null | head -n 1 | cut -c1-4 )
+    [ "$got" != PASS ] || echo "a failing $tool passed the record"
+  done
 )
 record_suite "$fx/det.sh" > "$fx/record-defects" 2>&1
 while IFS= read -r d; do fail_case "$d"; done < "$fx/record-defects"
@@ -14287,18 +14395,48 @@ mutate_record() { # $1 = name, $2 = sed script over the extracted detector
 }
 mutate_record git-fail-open 's/echo "ESCALATE <git> change-list-unreadable"/:/'
 mutate_record any-quote 's#\^\[\[:space:\]>\*-\]\*(user|usuario)##'
-mutate_record run-without-round "s/grep -qE 'round: \\[1-9\\]\\[0-9\\]\\* of 3'/grep -q ''/"
-mutate_record variant-crosses-text 's/(skipped|omitted) (the )?(external-)?auditor/(skipped|omitted)[^.;]*auditor/'
 mutate_record no-toplevel 's/\[ -n "$ass_top" \] \&\& cd "$ass_top" 2>\/dev\/null ||/[ -n "$ass_top" ] ||/'
 mutate_record no-helper-guard 's/|| { echo "ESCALATE <detector> helpers-missing"; return 0; }/|| :/'
 mutate_record ignore-other-rigor "s/grep -qvE 'rigor: R1 \\\\('/grep -q NEVER-MATCHES/"
 mutate_record drop-last-line 's/ || \[ -n "$asc_changed" \]//'
-mutate_record no-variant-phrase 's/(not started|skipped|not run|omitted)/(xnot started)/'
-mutate_record inexact-repeats 's/\[ "$asr_rep" = "repeats: 0" \]/printf "%s" "$asr_rep" | grep -q "repeats: 0"/'
 mutate_record leak-base 's/asr_base/base/g'
 mutate_record no-verdict-required 's/elif ! printf .%s\\n. "$asr_scan" | grep -qx .SKIP-OK.; then/elif false; then/'
+# One mutation per condition of the record reader, each limited to the function it changes.
+rl='/^audit_record_line() {/,/^}/'; rc='/^audit_skip_record_check() {/,/^}/'
+mutate_record keep-cr "$rl"'s#sub(/\\r\$/, ""); ##'
+mutate_record keep-trailing "$rl"'s#sub(/\[ \\t]+\$/, "") }#x = 1 }#'
+mutate_record spaces-only-trim "$rl"'s#sub(/\[ \\t]+\$/, "") }#sub(/[ ]+$/, "") }#'
+mutate_record blank-lines-count "$rl"'s#\$0 != "" { first#{ first#'
+mutate_record no-open-check "$rl"'s#first != "```audit-record" || ##'
+mutate_record no-close-check "$rl"'s# || final != "```"##'
+mutate_record open-substring "$rl"'s#first != "```audit-record"#first !~ /audit-record/#'
+mutate_record close-substring "$rl"'s#final != "```"#final !~ /^```/#'
+mutate_record open-trimmed "$rl"'s#{ sub(/\\r\$/, "");#{ sub(/^[ \\t]+/, ""); sub(/\\r$/, "");#'
+mutate_record first-record-wins "$rl"'s#END { if#$0 == "```" \&\& !seen \&\& first == "```audit-record" { seen = 1; keep = middle } END { if (seen) { print keep; exit 0 } if#'
+mutate_record exit-zero "$rl"'s#exit 3; print middle#exit 0; print middle#'
+mutate_record no-missing-file "$rc"'s#\[ -f "\$asr_cp" \] ||#true ||#'
+mutate_record no-start-anchor "$rc""s#'^external-auditor#'external-auditor#"
+mutate_record no-end-anchor "$rc""s#open P1: 0[$]'#open P1: 0'#"
+mutate_record round-zero "$rc"'s#round: \[1-9]\[0-9]\*#round: [0-9]+#'
+mutate_record round-one-digit "$rc"'s#round: \[1-9]\[0-9]\*#round: [1-9]#'
+mutate_record any-cap "$rc"'s# of 3, verdict# of [0-9]+, verdict#'
+mutate_record any-p0 "$rc"'s#open P0: 0#open P0: [0-9]+#'
+mutate_record any-p1 "$rc"'s#open P1: 0#open P1: [0-9]+#'
+mutate_record no-verdict-pass "$rc"'s#(PASS|PASS WITH#(PASS WITH#'
+mutate_record no-verdict-findings "$rc"'s#|PASS WITH FINDINGS|#|#'
+mutate_record no-verdict-fail "$rc"'s#|FAIL|BLOCKED|#|BLOCKED|#'
+mutate_record no-verdict-blocked "$rc"'s#|BLOCKED|#|#'
+mutate_record no-verdict-m137 "$rc"'s#|NOT VERIFIED \\(M-137 accepted\\))#)#'
+mutate_record any-verdict "$rc"'s#verdict (PASS|PASS WITH FINDINGS|FAIL|BLOCKED|NOT VERIFIED \\(M-137 accepted\\))#verdict .*#'
+mutate_record scope-prefix "$rc""s#'auditor not started: empty scope')#'auditor not started: empty scope'*)#"
+mutate_record scope-falls-through "$rc"'s#not an R1 skip"; return 0 ;;#not an R1 skip" ;;#'
+mutate_record judgment-falls-through '/or the skip is not valid/{n;n;s/return 0 ;;/;;/;}'
+mutate_record repetition-ignored "$rc""s#| grep -vx 'repeats: 0')#| grep -vx 'repeats: [0-9]*')#"
+mutate_record repetition-inexact "$rc""s#grep -vx 'repeats: 0'#grep -v 'repeats: 0'#"
+mutate_record r1-line-prefix "$rc""s#repeats: 0') : ;;#repeats: '*) : ;;#"
+mutate_record extraction-fails-open "$rc"'s#asr_line=$(audit_record_line "$asr_cp") || {#asr_line=$(audit_record_line "$asr_cp") || : ; false \&\& {#'
 printf 'V3.36 probe: mutations detected=%s of %s\n' "$mut_detected" "$mut_total"
-[ "$mut_total" -eq 21 ] || fail_case "the mutation list holds $mut_total mutations, not 21"
+[ "$mut_total" -eq 49 ] || fail_case "the mutation list holds $mut_total mutations, not 49"
 [ "$failures" -eq 0 ] && echo "V3.36 PASS" || echo "V3.36 FAIL"
 [ "$failures" -eq 0 ]
 ```
@@ -14458,5 +14596,1245 @@ while IFS= read -r d; do fail_case "references/portability.md $d"; done < "$fx/p
 echo 'Every path in the system is resolved from the repository root.' > "$fx/old-rule.md"
 [ "$(path_rule "$fx/old-rule.md" | grep -c .)" -eq 4 ] || fail_case "the path rule check does not report the old sentence"
 [ "$failures" -eq 0 ] && echo "V3.37 PASS" || echo "V3.37 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.38 a failing detector is never silent in the sweep (R-222). The block extracts `sweep_run` and `decision_record_check`
+  from `workflows/output-compliance.md` and runs fake detectors through the wrapper. A finding is kept, a quiet detector stays
+  quiet, and a detector that writes to stderr (an undefined one, or one whose `awk` fails) prints `NOT VERIFIED SWEEP:` with its
+  name and the first line of its stderr, without that stderr reaching the caller. The wrapper ignores the exit status, runs in the
+  current shell, keeps arguments with spaces and a prefix assignment, refuses to run under zsh, reports a failing `mktemp` and
+  still runs the detector, and leaves no temporary file. A fake `awk` that fails makes `decision_record_check` report it. The
+  `awk` of `srp_claim_check` is checked as text. Thirteen mutations must each change one line and make a case go wrong. The
+  fixture directory is removed by a trap. It runs under sh, bash, dash, and zsh.
+
+```sh
+root=$(pwd)
+oc="$root/workflows/output-compliance.md"
+failures=0
+fail_case() { echo "FAIL V3.38: $1"; failures=1; }
+for t in awk grep sed cmp mktemp head ls tr; do
+  command -v "$t" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.38: $t is not available"; exit 2; }
+done
+fx="$(mktemp -d "${TMPDIR:-/tmp}/v338.XXXXXX")" || exit 2
+trap 'rm -rf "$fx"' EXIT INT TERM
+extract() { awk -v n="$1" 'index($0, n "() {") == 1 { f = 1 } f { print } f && /^\}$/ { exit }' "$oc"; }
+extract sweep_run > "$fx/wrap.sh"
+extract decision_record_check > "$fx/rec.sh"
+[ -s "$fx/wrap.sh" ] || fail_case "sweep_run is not defined in workflows/output-compliance.md"
+[ -s "$fx/rec.sh" ] || fail_case "decision_record_check is not defined in workflows/output-compliance.md"
+mkdir "$fx/bin" "$fx/doc" "$fx/tmp"
+printf '%s\n' '#!/bin/sh' 'echo "fake awk failure" >&2' 'exit 2' > "$fx/bin/awk"
+chmod +x "$fx/bin/awk"
+printf '%s\n' '| Pattern | Force | Consumers |' '|---|---|---|' '| Decorator | a failure is silent | a.sh:1, b.sh:2 |' > "$fx/doc/rec.md"
+
+# $1 = wrapper file, $2 = detector file; prints one line for each case that goes wrong.
+cases() {
+  (
+    . "$1"; . "$2"
+    chk() { [ "$2" = "$3" ] || echo "case $1: got [$2]"; }
+    has() { printf '%s\n' "$2" | grep -qF -- "$3" || echo "case $1: lacks [$3] in [$2]"; }
+    quiet() { echo "finding one"; return 1; }
+    silent() { return 0; }
+    noisy() { echo "awk: syntax error" >&2; echo "finding two"; }
+    showvar() { echo "[$changed_paths]"; }
+    args() { printf '%s|' "$@"; }
+    setvar() { zz_set=1; }
+    got=$(sweep_run quiet 2>&1); chk finding-kept "$got" "finding one"
+    got=$(sweep_run silent 2>&1); chk silent-stays-silent "$got" ""
+    got=$(sweep_run noisy 2>&1)
+    has noisy-reported "$got" "NOT VERIFIED SWEEP: noisy wrote to stderr"
+    has noisy-first-line "$got" "awk: syntax error"
+    has noisy-stdout-kept "$got" "finding two"
+    sweep_run noisy 2> "$fx/err" > /dev/null; [ ! -s "$fx/err" ] || echo "case stderr-not-raw: stderr reached the caller"
+    sweep_run quiet > /dev/null 2>&1; chk status-ignored "$?" 0
+    sweep_run setvar; chk current-shell "${zz_set:-}" 1
+    got=$(sweep_run args "a b" c); chk arguments-kept "$got" "a b|c|"
+    got=$(changed_paths=abc sweep_run showvar); chk prefix-assignment "$got" "[abc]"
+    got=$(ZSH_VERSION=5 sweep_run quiet 2>&1); has zsh-refused "$got" "run under POSIX sh"
+    case "$got" in *"finding one"*) echo "case zsh-ran: the detector ran under zsh" ;; esac
+    got=$( mktemp() { return 1; }; sweep_run quiet 2>&1 )
+    has mktemp-failure-reported "$got" "could not create a temporary file, so quiet ran unwrapped"
+    has mktemp-failure-runs "$got" "finding one"
+    TMPDIR="$fx/tmp" sweep_run noisy > /dev/null 2>&1; TMPDIR="$fx/tmp" sweep_run quiet > /dev/null 2>&1
+    chk temp-removed "$(ls "$fx/tmp" | wc -l | tr -d ' ')" 0
+    got=$(sweep_run zz_undefined_check . 2>&1); has undefined-detector "$got" "NOT VERIFIED SWEEP: zz_undefined_check wrote to stderr"
+    got=$(PATH="$fx/bin:$PATH" sweep_run decision_record_check "$fx/doc" rec.md 2>&1)
+    has awk-failure-reported "$got" "NOT VERIFIED SWEEP: decision_record_check wrote to stderr"
+  )
+}
+cases "$fx/wrap.sh" "$fx/rec.sh" > "$fx/defects"
+while IFS= read -r d; do fail_case "$d"; done < "$fx/defects"
+# srp_claim_check reaches its awk only after another detector lists a unit; its two lines are checked as text.
+[ "$(sed -n '/^srp_claim_check() {/,/^}/p' "$oc" | grep -A1 'jobs="\$(awk' | grep -c '2>/dev/null')" -eq 0 ] \
+  || fail_case "srp_claim_check hides the stderr of its awk"
+
+mut_total=0; mut_detected=0
+mutate() { # $1 = name, $2 = sed expression applied to the wrapper, or to the detector for redirect-restored
+  mut_total=$((mut_total+1))
+  w="$fx/wrap.sh"; r="$fx/rec.sh"
+  case "$1" in redirect-restored) sed "$2" "$fx/rec.sh" > "$fx/m.sh"; r="$fx/m.sh" ;; *) sed "$2" "$fx/wrap.sh" > "$fx/m.sh"; w="$fx/m.sh" ;; esac
+  if cmp -s "$fx/m.sh" "$fx/wrap.sh" || cmp -s "$fx/m.sh" "$fx/rec.sh"; then fail_case "mutation $1 changed nothing"; return; fi
+  if [ -n "$(cases "$w" "$r" 2> /dev/null)" ]; then mut_detected=$((mut_detected+1)); else fail_case "mutation $1 was not detected"; fi
+}
+mutate stderr-ignored 's/if \[ -s "\$sr_err" \]; then/if false; then/'
+mutate stderr-to-null 's#^  "\$@" 2> "\$sr_err"$#  "$@" 2>/dev/null#'
+mutate subshell 's#^  "\$@" 2> "\$sr_err"$#  ( "$@" 2> "$sr_err" )#'
+mutate temp-kept 's/^  rm -f "\$sr_err"$/  :/'
+mutate mktemp-failure-silent '/could not create a temporary file/d'
+mutate zsh-guard-off 's/-n "\${ZSH_VERSION:-}"/-n ""/'
+mutate arguments-split 's#^  "\$@" 2> #  $@ 2> #'
+mutate status-leaked 's/^  return 0$/  return 1/'
+mutate mktemp-failure-skips 's/"\$@"; return 0/return 0/'
+mutate first-line-dropped 's/: \$(head -n 1 "\$sr_err")//'
+mutate stdout-dropped 's#^  "\$@" 2> "\$sr_err"$#  "$@" >/dev/null 2> "$sr_err"#'
+mutate name-dropped 's/NOT VERIFIED SWEEP: \$sr_name wrote/NOT VERIFIED SWEEP: wrote/'
+mutate redirect-restored "s#{on=0}' \"\\\$root/\\\$f\" |#{on=0}' \"\\\$root/\\\$f\" 2>/dev/null |#"
+printf 'V3.38 probe: mutations detected=%s of %s\n' "$mut_detected" "$mut_total"
+[ "$mut_total" -eq 13 ] || fail_case "the mutation list holds $mut_total mutations, not 13"
+[ "$failures" -eq 0 ] && echo "V3.38 PASS" || echo "V3.38 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.39 the changed-value detector reads one hunk at a time and clears a candidate only by an exact manifest line (R-223). The
+  block extracts `bounded`, `changed_value_candidates`, and `changed_value_check` from `workflows/output-compliance.md` and runs
+  them over a fixture repository with five edited files. An empty manifest reports exactly seven candidates, one for each
+  number: both numbers of a line, a number that moves to another hunk, a number of a SQL comment that starts with `--`, and a
+  number of a deleted file. A renamed identifier that keeps its number is not reported. A manifest that names the old value
+  right after the path clears its candidate; one that names only the new value, another path, or a path that differs in a
+  character the old pattern read as a wildcard clears nothing. A base that does not resolve and a missing manifest print
+  `NOT VERIFIED SCOPE-002:` and no `FAIL`. Eleven mutations must each change one line and make a case go wrong. The fixture
+  directory is removed by a trap. It runs under sh, bash, dash, and zsh.
+
+```sh
+root=$(pwd)
+oc="$root/workflows/output-compliance.md"
+failures=0
+fail_case() { echo "FAIL V3.39: $1"; failures=1; }
+for t in awk grep sed cmp mktemp git perl; do
+  command -v "$t" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.39: $t is not available"; exit 2; }
+done
+fx="$(mktemp -d "${TMPDIR:-/tmp}/v339.XXXXXX")" || exit 2
+trap 'rm -rf "$fx"' EXIT INT TERM
+extract() { awk -v n="$1" 'index($0, n "() {") == 1 { f = 1 } f { print } f && /^\}$/ { exit }' "$oc"; }
+for fn in bounded changed_value_candidates changed_value_check; do
+  extract "$fn" > "$fx/one.sh"
+  [ -s "$fx/one.sh" ] || fail_case "$fn is not defined in workflows/output-compliance.md"
+  cat "$fx/one.sh" >> "$fx/det.sh"
+done
+
+# A base commit with five files, then one edit in each; the working tree is compared with HEAD.
+git init -q "$fx/repo" || exit 2
+cd "$fx/repo" || exit 2
+printf '%s\n' 'export const config = {' '  busy_timeout: 5000,' '  retries: 3,' '};' > store.ts
+{ echo 'export const a = 10;'; i=0; while [ "$i" -lt 10 ]; do echo '// filler'; i=$((i+1)); done; echo 'export const b = 77;'; } > lim.ts
+printf '%s\n' 'export const w = { a: 10, b: 20 };' > two.ts
+printf '%s\n' '-- limit 7' > q.sql
+printf '%s\n' 'export const t = 30;' > old.ts
+git add -A && git -c user.name=v339 -c user.email=v339@example.invalid commit -qm base || exit 2
+sed -e 's/5000/500/' -e 's/retries/maxRetries/' store.ts > store.tmp && mv store.tmp store.ts
+sed -e '1s/10/77/' -e '12s/77/5/' lim.ts > lim.tmp && mv lim.tmp lim.ts
+sed -e 's/10/11/' -e 's/20/21/' two.ts > two.tmp && mv two.tmp two.ts
+sed 's/7/8/' q.sql > q.tmp && mv q.tmp q.sql
+rm old.ts
+
+: > "$fx/empty.txt"
+printf '%s\n' 'store.ts 5000 => 500' 'lim.ts 10 => 77' 'lim.ts 77 => 5' 'old.ts 30 => 0' 'q.sql 7 => 8' 'two.ts 10 => 11' 'two.ts 20 => 21' > "$fx/all.txt"
+printf '%s\n' 'store.ts busy_timeout 500 => 5000' > "$fx/newvalue.txt"
+printf '%s\n' 'src/store.ts 5000 => 500' > "$fx/otherpath.txt"
+printf '%s\n' 'storeXts 5000 => 500' > "$fx/regex.txt"
+printf '%s\n' 'store.ts busy_timeout 5000 => 500' > "$fx/old-style.txt"
+# The seven candidates of the edits, in the order git lists the files. retries: 3 renamed to maxRetries: 3 is not one.
+printf '%s\n' 'lim.ts:1: 10' 'lim.ts:12: 77' 'old.ts:1: 30' 'q.sql:1: 7' 'store.ts:2: 5000' 'two.ts:1: 10' 'two.ts:1: 20' \
+  | sed 's/^\(.*\): \([0-9]*\)$/FAIL SCOPE-002: \1: candidate changed value \2 is not named in the scope manifest (M-79)/' > "$fx/expected"
+
+# $1 = detector file; prints one line for each case that goes wrong, then "end".
+cases() {
+  (
+    . "$1"; cd "$fx/repo" || exit 1
+    chk() { [ "$2" = "$3" ] || echo "case $1: got [$2]"; }
+    has() { printf '%s\n' "$2" | grep -qF -- "$3" || echo "case $1: lacks [$3] in [$2]"; }
+    lacks() { printf '%s\n' "$2" | grep -qF -- "$3" && echo "case $1: has [$3] in [$2]"; }
+    got=$(changed_value_check . "$fx/empty.txt" HEAD 2>&1); chk candidates "$got" "$(cat "$fx/expected")"
+    got=$(changed_value_check . "$fx/all.txt" HEAD 2>&1); chk all-named "$got" ""
+    got=$(changed_value_check . "$fx/newvalue.txt" HEAD 2>&1); has new-value-clears-nothing "$got" "store.ts:2: candidate changed value 5000"
+    got=$(changed_value_check . "$fx/otherpath.txt" HEAD 2>&1); has other-path-clears-nothing "$got" "store.ts:2: candidate changed value 5000"
+    got=$(changed_value_check . "$fx/regex.txt" HEAD 2>&1); has path-is-not-a-pattern "$got" "store.ts:2: candidate changed value 5000"
+    got=$(changed_value_check . "$fx/old-style.txt" HEAD 2>&1); lacks old-style-line "$got" "store.ts:2"
+    got=$(changed_value_check . "$fx/empty.txt" nosuchrev 2>&1)
+    has git-failure-reported "$got" "NOT VERIFIED SCOPE-002: git diff against nosuchrev failed"
+    lacks git-failure-no-fail "$got" "FAIL SCOPE-002"
+    got=$(changed_value_check . "$fx/absent.txt" HEAD 2>&1)
+    has manifest-missing-reported "$got" "NOT VERIFIED SCOPE-002: the scope manifest"
+    lacks manifest-missing-no-fail "$got" "FAIL SCOPE-002"
+    echo end
+  )
+}
+cases "$fx/det.sh" > "$fx/out"
+grep -qx end "$fx/out" || fail_case "the cases did not complete"
+grep -vx end "$fx/out" > "$fx/defects"
+while IFS= read -r d; do fail_case "$d"; done < "$fx/defects"
+
+mut_total=0; mut_detected=0
+mutate() { # $1 = name, $2 = sed expression applied to the detector file
+  mut_total=$((mut_total+1))
+  sed "$2" "$fx/det.sh" > "$fx/m.sh"
+  if cmp -s "$fx/m.sh" "$fx/det.sh"; then fail_case "mutation $1 changed nothing"; return; fi
+  if [ -n "$(cases "$fx/m.sh" 2> /dev/null | grep -vx end)" ]; then mut_detected=$((mut_detected+1)); else fail_case "mutation $1 was not detected"; fi
+}
+mutate addset-not-reset 's/^      split("", addset)$//'
+mutate break-restored 's/print f ":" remln\[k\] ": " p\[i\]/{ print f ":" remln[k] ": " p[i]; break }/'
+mutate header-guard-off 's#^    !inh && /^--- /#    /^--- /#'
+mutate path-as-pattern 's#index(\$0, f " ") == 1#\$0 ~ ("^" f " ")#'
+mutate old-value-whole-line 's/ if (k) r = substr(r, 1, k - 1)//'
+mutate deleted-file-off 's# if (f == "/dev/null") f = old;##'
+mutate git-failure-silent 's/NOT VERIFIED SCOPE-002: git diff against \$base failed, so the changed values are not checked (M-79)//'
+mutate manifest-missing-silent 's/NOT VERIFIED SCOPE-002: the scope manifest \$manifest does not exist, so no changed value can be cleared (M-79)//'
+mutate removals-not-reset 's/^      nrem = 0$//'
+mutate path-as-substring 's#index(\$0, f " ") == 1#index(\$0, f " ") > 0#'
+mutate file-wide-scope 's#^    /\^@@/{ flush(); inh = 1;#    /^@@/{ inh = 1;#'
+printf 'V3.39 probe: mutations detected=%s of %s\n' "$mut_detected" "$mut_total"
+[ "$mut_total" -eq 11 ] || fail_case "the mutation list holds $mut_total mutations, not 11"
+[ "$failures" -eq 0 ] && echo "V3.39 PASS" || echo "V3.39 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.40 CLAIM-001 does not read a name as a claim that cites an artifact (R-224). The block extracts `claim_text` and
+  `claim_check` from `workflows/output-compliance.md` and runs each case as a one-line document with its expected number of
+  findings of the "claim that cites an artifact" kind. Not read as claims: an uppercase identifier such as `EVIDENCE-001`, and a
+  name that has the word inside it (`x_evidence`, `gate_evidence_check`). Still read as claims: the word `evidence` or
+  `evidencia` on its own, an identifier and the word in the same line, `evidence-based` (a stated limit), a screenshot, a
+  capture, and an image file. Five mutations must each change one line and make a case go wrong. The fixture directory is
+  removed by a trap. It runs under sh, bash, dash, and zsh.
+
+```sh
+root=$(pwd)
+oc="$root/workflows/output-compliance.md"
+failures=0
+fail_case() { echo "FAIL V3.40: $1"; failures=1; }
+for t in awk grep sed cmp mktemp; do
+  command -v "$t" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.40: $t is not available"; exit 2; }
+done
+fx="$(mktemp -d "${TMPDIR:-/tmp}/v340.XXXXXX")" || exit 2
+trap 'rm -rf "$fx"' EXIT INT TERM
+extract() { awk -v n="$1" 'index($0, n "() {") == 1 { f = 1 } f { print } f && /^\}$/ { exit }' "$oc"; }
+for fn in claim_text claim_check; do
+  extract "$fn" > "$fx/one.sh"
+  [ -s "$fx/one.sh" ] || fail_case "$fn is not defined in workflows/output-compliance.md"
+  cat "$fx/one.sh" >> "$fx/det.sh"
+done
+
+# Each case: findings of "claim that cites an artifact" | one-line document.
+cat > "$fx/cases.txt" <<'EOF'
+0|The EVIDENCE-001 detector reports it.
+0|See EVIDENCE-001 for the rule.
+0|The x_evidence value is set.
+0|Run gate_evidence_check first.
+1|The evidence is in the report.
+1|La evidencia esta en el informe.
+1|Evidence: run 3 passed.
+1|The EVIDENCE-001 detector and the evidence in the log.
+1|Evidence-based review of the diff.
+1|A screenshot is attached.
+1|Una captura del error.
+1|See diagram.png for the layout.
+EOF
+
+# $1 = detector file; prints one line for each case that goes wrong, then "end".
+cases() {
+  (
+    . "$1"
+    while IFS='|' read -r want text; do
+      printf '%s\n' "$text" > "$fx/d.md"
+      got=$(claim_check "$fx" d.md 2>&1 | grep -c 'claim that cites an artifact')
+      [ "$got" = "$want" ] || echo "case [$text]: expected $want, got $got"
+    done < "$fx/cases.txt"
+    echo end
+  )
+}
+cases "$fx/det.sh" > "$fx/out"
+grep -qx end "$fx/out" || fail_case "the cases did not complete"
+grep -vx end "$fx/out" > "$fx/defects"
+while IFS= read -r d; do fail_case "$d"; done < "$fx/defects"
+
+mut_total=0; mut_detected=0
+mutate() { # $1 = name, $2 = sed expression applied to the detector file
+  mut_total=$((mut_total+1))
+  sed "$2" "$fx/det.sh" > "$fx/m.sh"
+  if cmp -s "$fx/m.sh" "$fx/det.sh"; then fail_case "mutation $1 changed nothing"; return; fi
+  if [ -n "$(cases "$fx/m.sh" 2> /dev/null | grep -vx end)" ]; then mut_detected=$((mut_detected+1)); else fail_case "mutation $1 was not detected"; fi
+}
+mutate old-pattern 's#(^|\[^A-Za-z0-9_\])(evidence|evidencia)(\\$|\[^A-Za-z0-9_-\]|-(\\$|\[^0-9\]))#evidence|evidencia#'
+mutate no-leading-boundary 's#(^|\[^A-Za-z0-9_\])(evidence|evidencia)#(evidence|evidencia)#'
+mutate no-number-exception 's#|-(\\$|\[^0-9\]))#)#'
+mutate spanish-dropped 's#(evidence|evidencia)#(evidence)#'
+mutate artifact-words-dropped 's#capturas?|screenshots?|##'
+printf 'V3.40 probe: mutations detected=%s of %s\n' "$mut_detected" "$mut_total"
+[ "$mut_total" -eq 5 ] || fail_case "the mutation list holds $mut_total mutations, not 5"
+[ "$failures" -eq 0 ] && echo "V3.40 PASS" || echo "V3.40 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.41 the Skill Gate (M-138, R-225). The block reads the section "Skill Gate (M-138)" of `workflows/self-learning.md` by its
+  heading, so a word elsewhere in the file does not count. The section must hold the five outputs, the four causes, the
+  allowed-output table with its six rows (the rows of Learned, not enforced and of Repetition never allow `NO_ACTION` or
+  `USE_EXISTING`), the four gate statuses, the id grammar, the single-writer sentence, the instruction to the learning cycle,
+  and the four functions. The reworded `repetido` and Repetition text of `workflows/self-learning.md`, the Phase 5, Phase 10,
+  and Learning Cycle clauses of `workflows/task-to-code.md`, the `Gate` field of `workflows/session-resilience.md`, and the
+  anchor on the eight surfaces of M-138 must be present. The block extracts `gate_key`, `gate_id_valid`, `gate_r`, and
+  `gate_next_nn` from the section and tests them on fixtures: keys, valid and invalid ids, `R` over a fixture index with ISO
+  dates and entries whose check is `-`, and the next `nn`. Twenty mutations of copies of nine files must each change one line
+  and be reported, and none writes a retired wording, because section 6.6 reads every `.md` file except
+  `references/mandatory-rules.md` for them. Limits: the block reads text and tests the functions on fixtures; it does not prove
+  that a learning cycle calls the functions, that a record is made, or that the user approved a Skill write. The decision record
+  0013 states these limits, and the behavioral scenario is their only evidence. The fixture directory is removed by a trap. It
+  runs under sh, bash, dash, and zsh.
+
+```sh
+root=$(pwd)
+sl="$root/workflows/self-learning.md"
+failures=0
+fail_case() { echo "FAIL V3.41: $1"; failures=1; }
+for t in awk grep sed tr cut cmp mktemp cp seq; do
+  command -v "$t" >/dev/null 2>&1 || { echo "NOT VERIFIED V3.41: $t is not available"; exit 2; }
+done
+fx="$(mktemp -d "${TMPDIR:-/tmp}/v341.XXXXXX")" || exit 2
+trap 'rm -rf "$fx"' EXIT INT TERM
+anchor='Skill Gate before any Skill write (M-138)'
+files='AGENTS.md README.md agents/orchestrator.md integrations/skill-catalog.md references/mandatory-rules.md references/system-workflow-regression-matrix.md workflows/self-learning.md workflows/session-resilience.md workflows/task-to-code.md'
+
+# $1 = a repository root. Prints one FAIL line for each gate text that is missing. A word outside the section does not count.
+gate_text_check() {
+  r="$1"
+  s=$(awk '/^### Skill Gate \(M-138\)$/ { on = 1; print; next } on && /^##+ / { exit } on { print }' "$r/workflows/self-learning.md")
+  [ -n "$s" ] || { echo "FAIL SKILL-GATE-001: workflows/self-learning.md has no Skill Gate section"; return 0; }
+  flat=$(printf '%s\n' "$s" | tr '\n' ' ' | tr -s ' ')
+  for w in '`NO_ACTION`' '`USE_EXISTING`' '`EXTEND`' '`GUARDRAIL`' '`CREATE`' '`instruction`' '`context`' '`tool`' '`bug`' \
+    '`gate-proposed`' '`gate-applied`' '`gate-rejected`' '`gate-closed`' 'G.<key>.<yyyymmdd>.<nn>' \
+    'Reuse comes before adjusting, and adjusting before creating' 'Only a learning cycle writes the index and the gate files' \
+    'The learning cycle computes the key, the id, `nn`, and `R` with these functions' \
+    'gate_key() {' 'gate_id_valid() {' 'gate_r() {' 'gate_next_nn() {'; do
+    printf '%s\n' "$flat" | grep -qF -- "$w" || echo "FAIL SKILL-GATE-001: the Skill Gate section lacks: $w"
+  done
+  for c in 'Task defect' 'No action' 'System gap' 'Learned, not enforced' 'Repetition' 'User request or external Skill install'; do
+    printf '%s\n' "$s" | grep -q "^| $c |" || echo "FAIL SKILL-GATE-001: the allowed-output table has no row for: $c"
+  done
+  for c in 'Learned, not enforced' 'Repetition'; do
+    row=$(printf '%s\n' "$s" | grep "^| $c |" | head -n 1)
+    case "$row" in *NO_ACTION*|*USE_EXISTING*) echo "FAIL SKILL-GATE-001: the allowed outputs of $c include NO_ACTION or USE_EXISTING" ;; esac
+  done
+  need() { tr '\n' ' ' < "$r/$1" | tr -s ' ' | grep -qF -- "$2" || echo "FAIL SKILL-GATE-001: $1 lacks: $2"; }
+  need workflows/self-learning.md 'a gate record is opened for the unit that should have prevented the error'
+  need workflows/self-learning.md 'Defect of the task, and a gate record: `EXTEND` of the unit that should have prevented the error'
+  need workflows/self-learning.md 'each failing check of step 1, with this table'
+  need workflows/self-learning.md 'Phase 1 never applies a proposal'
+  need workflows/task-to-code.md 'A Skill is written only after its approval (M-138)'
+  need workflows/task-to-code.md 'marked `enforced` or `repetido`'
+  need workflows/task-to-code.md 'and each failing check of step 1, is classified'
+  need workflows/task-to-code.md 'The cycle converts the `Gate` field of the checkpoint'
+  need workflows/task-to-code.md 'The record block is appended last'
+  need workflows/session-resilience.md 'The `Gate` field, one entry for each Skill proposal'
+  for f in $files; do
+    case "$f" in workflows/session-resilience.md) continue ;; esac # its surface is checked by the need above, the registry row does not list it
+    need "$f" "$anchor"
+  done
+}
+
+defects=$(gate_text_check "$root")
+[ -z "$defects" ] || { printf '%s\n' "$defects"; failures=1; }
+
+# Part 2: the four functions of the section, extracted and tested themselves.
+for fn in gate_key gate_id_valid gate_r gate_next_nn; do
+  sed -n "/^$fn() {/,/^}/p" "$sl"
+done > "$fx/fn.sh"
+[ "$(grep -c '^[a-z_]*() {' "$fx/fn.sh")" -eq 4 ] || fail_case "the four functions are not all defined in the Skill Gate section"
+printf '%s\n' 'id|scope|status|check|source|date|path' \
+  'L-20261001-pkg-dts-rule|global|enforced|PKG-DTS-001|x|2026-10-01|global/a.md' \
+  'L-20261002-noCheck-entry|global|aprendido|-|x|2026-10-02|global/b.md' \
+  'L-20261003-other|global|enforced|OTHER-001|x|2026-10-03|global/c.md' \
+  'G.pkg-dts-001.20261005.01|global|gate-applied|PKG-DTS-001|x|2026-10-05|global/gates/g1.md' \
+  'G.pkg-dts-001.20261215.01|global|gate-proposed|PKG-DTS-001|x|2026-12-15|global/gates/g2.md' \
+  'G.other-001.20261215.01|global|gate-closed|OTHER-001|x|2026-12-15|global/gates/g3.md' \
+  'L-20261220-pkg-dts-late|global|enforced|PKG-DTS-001|x|2026-12-20|global/d.md' | tr '|' '\t' > "$fx/index.tsv"
+printf '%s\n' 'id|scope|status|check|source|date|path' 'G.k.20261215.99|global|gate-closed|-|x|2026-12-15|p' | tr '|' '\t' > "$fx/full.tsv"
+(
+  . "$fx/fn.sh"
+  chk() { [ "$2" = "$3" ] || echo "case $1: got [$2], expected [$3]"; }
+  chk key-upper "$(gate_key 'PKG-DTS-001')" pkg-dts-001
+  chk key-symbols "$(gate_key 'Audit_Skip Check')" audit-skip-check
+  chk key-trim "$(gate_key '--a--')" a
+  chk key-cut "$(gate_key "$(printf 'a%.0s' $(seq 1 50))")" "$(printf 'a%.0s' $(seq 1 40))"
+  chk key-cut-trim "$(gate_key "$(printf 'a%.0s' $(seq 1 39))-bcd")" "$(printf 'a%.0s' $(seq 1 39))"
+  gate_key '' > /dev/null; chk key-empty "$?" 1
+  gate_key '---' > /dev/null; chk key-only-symbols "$?" 1
+  for id in G.pkg-dts-001.20261215.01 G.a.20260101.99; do gate_id_valid "$id"; chk "id-valid $id" "$?" 0; done
+  for id in G.a.b.20261215.01 G..20261215.01 G.k.20261215.00 G.k.20261215.100 G.k.2026121.01 G.K.20261215.01 G.-k.20261215.01 G.k-.20261215.01 L-20261215-k G.k.20261215.1x; do
+    gate_id_valid "$id"; chk "id-invalid $id" "$?" 1
+  done
+  gate_id_valid "G.$(printf 'a%.0s' $(seq 1 41)).20261215.01"; chk id-key-too-long "$?" 1
+  gate_id_valid G.pkg-dts-001.20261215.01 "$fx/index.tsv"; chk id-duplicate "$?" 1
+  gate_id_valid G.pkg-dts-001.20261215.02 "$fx/index.tsv"; chk id-new "$?" 0
+  chk r-three "$(gate_r "$fx/index.tsv" pkg-dts-001 20261215 02)" 3
+  chk r-two "$(gate_r "$fx/index.tsv" pkg-dts-001 20261215 01)" 2
+  chk r-slug "$(gate_r "$fx/index.tsv" nocheck-entry 20261215 01)" 1
+  chk r-other "$(gate_r "$fx/index.tsv" other-001 20261215 01)" 1
+  chk r-none "$(gate_r "$fx/index.tsv" unknown-key 20261215 01)" 0
+  chk r-missing-file "$(gate_r "$fx/absent.tsv" pkg-dts-001 20261215 01)" 0
+  chk nn-next "$(gate_next_nn "$fx/index.tsv" pkg-dts-001 20261215)" 02
+  chk nn-new-day "$(gate_next_nn "$fx/index.tsv" pkg-dts-001 20270101)" 01
+  chk nn-missing-file "$(gate_next_nn "$fx/absent.tsv" pkg-dts-001 20261215)" 01
+  gate_next_nn "$fx/full.tsv" k 20261215 > /dev/null; chk nn-full "$?" 1
+  key=a; d=b; nn=c; rest=d; k=e; m=f
+  gate_key x > /dev/null; gate_id_valid G.abc.20261215.01; gate_next_nn "$fx/index.tsv" abc 20261215 > /dev/null
+  chk no-leak "$key $d $nn $rest $k $m" "a b c d e f"
+) > "$fx/fn-defects" 2>&1
+while IFS= read -r d; do fail_case "$d"; done < "$fx/fn-defects"
+
+# Part 3: twenty mutations of copies of the nine files; each applies one sed script to one file, never writes a retired wording, and must be reported.
+mt=0; md=0
+mut() { # $1 = name, $2 = file, $3 = sed expression
+  mt=$((mt+1))
+  rm -rf "$fx/t"; mkdir -p "$fx/t"
+  for f in $files; do mkdir -p "$fx/t/$(dirname "$f")"; cp "$root/$f" "$fx/t/$f"; done
+  sed "$3" "$root/$2" > "$fx/t/$2"
+  if cmp -s "$fx/t/$2" "$root/$2"; then fail_case "mutation $1 changed nothing"; return; fi
+  case "$(gate_text_check "$fx/t")" in *"FAIL SKILL-GATE-001"*) md=$((md+1)) ;; *) fail_case "mutation $1 was not detected" ;; esac
+}
+sg=workflows/self-learning.md; tc=workflows/task-to-code.md
+mut section-heading "$sg" 's@^### Skill Gate (M-138)$@### Skill Gate@'
+mut output-guardrail "$sg" 's@`GUARDRAIL`@GUARDRAIL@g'
+mut cause-tool "$sg" 's@`tool`@tool@g'
+mut status-closed "$sg" 's@`gate-closed`@gate-closed@g'
+mut repetition-allows-no-action "$sg" 's@^| Repetition | `EXTEND` of the unit@| Repetition | `NO_ACTION`, `EXTEND` of the unit@'
+mut learned-allows-use-existing "$sg" 's@^| Learned, not enforced | `EXTEND` of the check that missed@| Learned, not enforced | `USE_EXISTING`, `EXTEND` of the check that missed@'
+mut single-writer "$sg" 's@Only a learning cycle writes the index and the gate files\.@Any session writes the gate files.@'
+mut cycle-instruction "$sg" 's@with these functions@with some functions@'
+mut function-renamed "$sg" 's@^gate_r() {@gate_rr() {@'
+mut repetido-text "$sg" 's@a gate record is opened for the unit that should have prevented the error@nothing is opened@'
+mut repetition-action "$sg" 's@Defect of the task, and a gate record: @Defect of the task, and @'
+mut preference-order "$sg" 's@Reuse comes before adjusting, and adjusting before creating@Reuse is optional@'
+mut id-grammar "$sg" 's@G\.<key>\.<yyyymmdd>\.<nn>@G-<key>@g'
+mut evaluate-preamble "$sg" 's@each failing check of step 1, with$@each failing check of step 1, without@'
+mut task-anchor "$tc" 's@Skill Gate before any Skill write (M-138)@a Skill write@'
+mut phase10 "$tc" 's@A Skill is written only after its approval (M-138)@A Skill is written@'
+mut step1-repetido "$tc" 's@marked `enforced` or `repetido`@marked `enforced`@'
+mut record-last "$tc" 's@The record block is appended last@The record block is appended@'
+mut gate-field "workflows/session-resilience.md" 's@The `Gate` field, one entry@The field, one entry@'
+mut readme-anchor README.md 's@Skill Gate before any Skill write (M-138)@a Skill write@'
+printf 'V3.41 probe: mutations detected=%s of %s\n' "$md" "$mt"
+[ "$mt" -eq 20 ] || fail_case "the mutation list holds $mt mutations, not 20"
+[ "$failures" -eq 0 ] && echo "V3.41 PASS" || echo "V3.41 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.42 the Skill evals (M-138, R-226). The block extracts `bounded` and the six functions of `skill_eval_check` from `workflows/output-compliance.md`
+  and the six functions of the judge from `evals/judge.md`, asserts that each extracted file parses under `sh -n` (the range of an extraction ends
+  at the first `}` at column zero), and tests them. The detector runs on a temporary git repository with a known history: a compliant registry
+  gives no output; a root without the marker, and a list that names no path under `skills/` or `evals/`, give no output; an unreadable list, an empty
+  `skills/`, and a commit that git cannot resolve give `NOT VERIFIED SKILL-EVAL-001`; a wrong header, a row with 6 or 8 cells, a duplicate, a Skill
+  with no row, and a row with no Skill give `SKILL-EVAL-001`; a bad status, a bad `legacy` or `since`, a `spec` that is not `evals/skills/<name>.md`, a
+  bad `result`, and an invalid date (a leap day of 2000 is valid, one of 2100 is not) give `SKILL-EVAL-002`; a row that is not legacy and not passed,
+  and a passed row with no specification file, give `SKILL-EVAL-003`; a legacy row for a new Skill and an old Skill with no legacy mark give
+  `SKILL-EVAL-004`. The judge is tested for each exit site of each function: the grammar of the numbers, the extraction of findings (an absolute path,
+  the physical form of the root, a range, trailing punctuation, a number that starts with zero), the validation of the planted and findings files, the matching rule (a line within 3,
+  a line at 4, a repeated finding, one finding for two defects, overlapping lines, another path, an empty findings file), the integer comparison, the
+  pooling, and the comparison of two arms with its precedence of exit statuses. A phrase check (`FAIL EVAL-TEMPLATE-001`) reads the fields of
+  `evals/TEMPLATE.md`, the sections of `evals/external-auditor-model.md`, and the presence of the condition text on the surfaces. Each condition has a
+  mutation (40 in all), and none writes a retired wording. Limits: the block reads text and tests the functions on fixtures; it does not prove that an eval ran,
+  that a result is real, that a candidate was written outside `skills/`, or that a Skill was not written by hand into `skills/`. The fixture directory
+  is removed by a trap. It runs under sh, bash, dash, and zsh.
+
+```sh
+root=$(pwd)
+oc="$root/workflows/output-compliance.md"
+jm="$root/evals/judge.md"
+failures=0
+fail_case() { echo "FAIL V3.42: $1"; failures=1; }
+for t in awk grep sed tr cut cmp mktemp cp git perl ls sh; do
+  command -v "$t" > /dev/null 2>&1 || { echo "NOT VERIFIED V3.42: $t is not available"; exit 2; }
+done
+fx="$(mktemp -d "${TMPDIR:-/tmp}/v342.XXXXXX")" || exit 2
+trap 'rm -rf "$fx"' EXIT INT TERM
+extract() { awk -v n="$1" 'index($0, n "() {") == 1 { f = 1 } f { print } f && /^\}$/ { exit }' "$2"; }
+for fn in bounded skill_eval_applies skill_eval_date skill_eval_table skill_eval_rows skill_eval_legacy skill_eval_check; do extract "$fn" "$oc"; done > "$fx/det.sh"
+for fn in eval_thousandths eval_extract_findings eval_judge_validate eval_judge_score eval_pool eval_compare; do extract "$fn" "$jm"; done > "$fx/judge.sh"
+[ "$(grep -c '^[a-z_]*() {' "$fx/det.sh")" -eq 7 ] || fail_case "workflows/output-compliance.md does not define bounded and the six detector functions"
+[ "$(grep -c '^[a-z_]*() {' "$fx/judge.sh")" -eq 6 ] || fail_case "evals/judge.md does not define its six functions"
+sh -n "$fx/det.sh" || fail_case "the detector functions do not parse"
+sh -n "$fx/judge.sh" || fail_case "the judge functions do not parse"
+
+# The detector, on a temporary repository: alpha exists at the base commit, beta is a new Skill.
+det_cases() { # $1 = the file of detector functions; prints one line for each case that goes wrong, then "end"
+  (
+    . "$1"
+    r="$fx/repo"; rm -rf "$r"
+    mkdir -p "$r/skills/alpha" "$r/references" "$r/evals/skills"
+    : > "$r/AGENTS.md"; : > "$r/references/mandatory-rules.md"; echo alpha > "$r/skills/alpha/SKILL.md"
+    git -C "$r" init -q && git -C "$r" add -A &&
+      git -C "$r" -c user.name=v342 -c user.email=v342@example.invalid commit -q -m base || echo "case repository: git failed"
+    c1=$(git -C "$r" rev-parse HEAD)
+    mkdir -p "$r/skills/beta"; echo beta > "$r/skills/beta/SKILL.md"; echo spec > "$r/evals/skills/beta.md"
+    head7='| skill | status | legacy | since | spec | result | date |'
+    ga="| alpha | unmeasured | yes | $c1 | - | - | - |"
+    gb='| beta | passed | - | - | evals/skills/beta.md | R1 | 2000-02-29 |'
+    reg() { { printf '%s\n' '# Skill Eval Registry' '' "$head7" '|---|---|---|---|---|---|---|'; for row in "$@"; do printf '%s\n' "$row"; done; } > "$r/evals/registry.md"; }
+    printf '%s\n' 'skills/beta/SKILL.md' > "$fx/list-skills"; printf '%s\n' 'README.md' > "$fx/list-other"
+    ck() { out=$(skill_eval_check "$r" "$fx/list-skills" "$c1" 2>&1); }
+    want() { # $1 = case, $2 = the text that must be in the output, or "none"
+      case "$2" in
+        none) [ -z "$out" ] || echo "case $1: expected no output, got [$out]" ;;
+        *) printf '%s\n' "$out" | grep -qF -- "$2" || echo "case $1: lacks [$2] in [$out]" ;;
+      esac
+    }
+    reg "$ga" "$gb"; ck; want compliant none
+    rm -rf "$fx/other"; mkdir -p "$fx/other/skills/alpha"; echo a > "$fx/other/skills/alpha/SKILL.md"
+    out=$(skill_eval_check "$fx/other" "$fx/list-skills" "$c1" 2>&1); want other-root none
+    out=$(skill_eval_check "$r" "$fx/list-other" "$c1" 2>&1); want list-without-skills none
+    out=$(skill_eval_check "$r" "$fx/absent" "$c1" 2>&1); want list-unreadable "NOT VERIFIED SKILL-EVAL-001"
+    out=$(skill_eval_check "$r" "$fx/list-skills" 0000000000000000000000000000000000000000 2>&1); want commit-unresolved "NOT VERIFIED SKILL-EVAL-001"
+    mv "$r/skills" "$r/skills-away"; mkdir "$r/skills"; ck; want empty-skills "NOT VERIFIED SKILL-EVAL-001"; rmdir "$r/skills"; mv "$r/skills-away" "$r/skills"
+    head7='| skill | status | legacy |'; reg "$ga" "$gb"; ck; want wrong-header "FAIL SKILL-EVAL-001: evals/registry.md:3: "; head7='| skill | status | legacy | since | spec | result | date |'
+    reg "$ga" "$gb" '| gamma | unmeasured | yes |'; ck; want six-cells "does not have 7 cells"
+    reg "$ga" "$gb" "$ga | x |"; ck; want eight-cells "does not have 7 cells"
+    reg "$ga" "$gb" "$ga"; ck; want duplicate "FAIL SKILL-EVAL-001"
+    reg "$ga"; ck; want skill-without-row "FAIL SKILL-EVAL-001"
+    reg "$ga" "$gb" "| gamma | unmeasured | yes | $c1 | - | - | - |"; ck; want row-without-skill "FAIL SKILL-EVAL-001"
+    reg "$ga" '| beta | maybe | - | - | evals/skills/beta.md | R1 | 2000-02-29 |'; ck; want bad-status "FAIL SKILL-EVAL-002"
+    reg "$ga" '| beta | passed | perhaps | - | evals/skills/beta.md | R1 | 2000-02-29 |'; ck; want bad-legacy "FAIL SKILL-EVAL-002"
+    reg "| alpha | unmeasured | yes | 1111111111111111111111111111111111111111 | - | - | - |" "$gb"; ck; want bad-since "FAIL SKILL-EVAL-002"
+    reg "$ga" '| beta | passed | - | abc | evals/skills/beta.md | R1 | 2000-02-29 |'; ck; want since-on-new-skill "FAIL SKILL-EVAL-002"
+    reg "$ga" '| beta | passed | - | - | evals/skills/other.md | R1 | 2000-02-29 |'; ck; want bad-spec "FAIL SKILL-EVAL-002"
+    reg "$ga" '| beta | passed | - | - | evals/skills/beta.md | -bad | 2000-02-29 |'; ck; want bad-result "FAIL SKILL-EVAL-002"
+    reg "$ga" '| beta | passed | - | - | evals/skills/beta.md | R1 | 2100-02-29 |'; ck; want bad-leap-day "FAIL SKILL-EVAL-002"
+    reg "$ga" '| beta | passed | - | - | evals/skills/beta.md | R1 | 2026-02-30 |'; ck; want bad-month-length "FAIL SKILL-EVAL-002"
+    reg "| alpha | unmeasured | yes | $c1 | evals/skills/alpha.md | - | - |" "$gb"; ck; want unmeasured-with-spec "FAIL SKILL-EVAL-002"
+    reg "$ga" '| beta | unmeasured | - | - | - | - | - |'; ck; want new-skill-not-passed "FAIL SKILL-EVAL-003"
+    rm -f "$r/evals/skills/beta.md"; reg "$ga" "$gb"; ck; want passed-without-spec "FAIL SKILL-EVAL-003"; echo spec > "$r/evals/skills/beta.md"
+    reg "$ga" "| beta | passed | yes | $c1 | evals/skills/beta.md | R1 | 2000-02-29 |"; ck; want legacy-row-for-new-skill "FAIL SKILL-EVAL-004"
+    reg '| alpha | passed | - | - | evals/skills/alpha.md | R1 | 2000-02-29 |' "$gb"; ck; want old-skill-without-legacy "FAIL SKILL-EVAL-004"
+    echo end
+  )
+}
+det_cases "$fx/det.sh" > "$fx/det-out"
+grep -qx end "$fx/det-out" || fail_case "the detector cases did not complete"
+grep -vx end "$fx/det-out" > "$fx/det-defects"
+while IFS= read -r d; do fail_case "$d"; done < "$fx/det-defects"
+
+# The judge.
+judge_cases() { # $1 = the file of judge functions; prints one line for each case that goes wrong, then "end"
+  (
+    . "$1"
+    chk() { [ "$2" = "$3" ] || echo "case $1: got [$2], expected [$3]"; }
+    rcs() { "$@" > /dev/null 2>&1; echo $?; }
+    # the grammar of the numbers
+    for pair in 0:0 1:1000 1.0:1000 1.00:1000 1.000:1000 0.8:800 0.125:125 0.05:50 0.0:0; do
+      chk "thousandths ${pair%%:*}" "$(eval_thousandths "${pair%%:*}")" "${pair##*:}"
+    done
+    for bad in '' .8 01 1.5 -1 1e0 2 0.1234 abc 1.0000; do chk "thousandths-invalid [$bad]" "$(rcs eval_thousandths "$bad")" 2; done
+    # the fixtures
+    mkdir -p "$fx/real/src"; ln -s "$fx/real" "$fx/root"; : > "$fx/root/src/a.ts"
+    printf '%s\n' '# planted' 'D-1 src/a.ts:10' 'D-2 src/a.ts:20' '' 'D-3 src/b.ts:5' > "$fx/planted"
+    printf '%s\n' 'src/a.ts:10' 'src/a.ts:20' 'src/b.ts:5' > "$fx/f-all"
+    printf '%s\n' './src/a.ts:13' 'src/a.ts:20' 'src/b.ts:5' > "$fx/f-dist3"
+    printf '%s\n' 'src/a.ts:14' 'src/a.ts:20' 'src/b.ts:5' > "$fx/f-dist4"
+    printf '%s\n' 'src/a.ts:10' 'src/a.ts:10' 'src/b.ts:5' > "$fx/f-repeat"
+    printf '%s\n' 'src/c.ts:10' 'src/a.ts:20' 'src/b.ts:5' > "$fx/f-path"
+    : > "$fx/f-empty"
+    chk score-all "$(eval_judge_score "$fx/planted" "$fx/f-all" 1)" "recall=3/3 false-positives=0"
+    chk score-all-rc "$(rcs eval_judge_score "$fx/planted" "$fx/f-all" 1)" 0
+    chk score-dist3 "$(eval_judge_score "$fx/planted" "$fx/f-dist3" 1)" "recall=3/3 false-positives=0"
+    chk score-dist4 "$(eval_judge_score "$fx/planted" "$fx/f-dist4" 0.5)" "recall=2/3 false-positives=1"
+    chk score-dist4-above "$(rcs eval_judge_score "$fx/planted" "$fx/f-dist4" 0.5)" 0
+    chk score-dist4-below "$(rcs eval_judge_score "$fx/planted" "$fx/f-dist4" 1)" 1
+    chk score-repeat "$(eval_judge_score "$fx/planted" "$fx/f-repeat" 0.5)" "recall=2/3 false-positives=1"
+    chk score-path "$(eval_judge_score "$fx/planted" "$fx/f-path" 0.5)" "recall=2/3 false-positives=1"
+    chk score-empty "$(eval_judge_score "$fx/planted" "$fx/f-empty" 0)" "recall=0/3 false-positives=0"
+    chk score-empty-rc "$(rcs eval_judge_score "$fx/planted" "$fx/f-empty" 0.1)" 1
+    printf '%s\n' 'D-1 src/a.ts:10' 'D-2 src/a.ts:12' > "$fx/p-two"; printf '%s\n' 'src/a.ts:11' > "$fx/f-one"
+    chk score-one-for-two "$(eval_judge_score "$fx/p-two" "$fx/f-one" 0.5)" "recall=1/2 false-positives=0"
+    printf '%s\n' 'D-1 src/a.ts:10' 'D-2 src/a.ts:13' > "$fx/p-overlap"; printf '%s\n' 'src/a.ts:12' 'src/a.ts:14' > "$fx/f-overlap"
+    chk score-overlap "$(eval_judge_score "$fx/p-overlap" "$fx/f-overlap" 1)" "recall=2/2 false-positives=0"
+    # the exit sites of validate and score
+    for fn in eval_judge_validate eval_judge_score; do
+      chk "$fn-args" "$(rcs $fn "$fx/planted" "$fx/f-all")" 2
+      chk "$fn-minimum" "$(rcs $fn "$fx/planted" "$fx/f-all" .8)" 2
+      chk "$fn-minimum-high" "$(rcs $fn "$fx/planted" "$fx/f-all" 1.5)" 2
+      chk "$fn-planted-missing" "$(rcs $fn "$fx/absent" "$fx/f-all" 1)" 2
+      chk "$fn-findings-missing" "$(rcs $fn "$fx/planted" "$fx/absent" 1)" 2
+      : > "$fx/p-none"; printf '%s\n' '# only a comment' > "$fx/p-comment"
+      chk "$fn-planted-empty" "$(rcs $fn "$fx/p-none" "$fx/f-all" 1)" 2
+      chk "$fn-planted-comments" "$(rcs $fn "$fx/p-comment" "$fx/f-all" 1)" 2
+      printf '%s\n' 'D-1 /abs/a.ts:3' > "$fx/p-abs"; chk "$fn-planted-absolute" "$(rcs $fn "$fx/p-abs" "$fx/f-all" 1)" 2
+      printf '%s\n' 'D-x src/a.ts:3' > "$fx/p-id"; chk "$fn-planted-id" "$(rcs $fn "$fx/p-id" "$fx/f-all" 1)" 2
+      printf '%s\n' 'D-1 src/a.ts:0' > "$fx/p-line"; chk "$fn-planted-line-zero" "$(rcs $fn "$fx/p-line" "$fx/f-all" 1)" 2
+      printf '%s\n' 'D-1 src/a.ts:3' 'D-1 src/a.ts:4' > "$fx/p-dup"; chk "$fn-planted-duplicate" "$(rcs $fn "$fx/p-dup" "$fx/f-all" 1)" 2
+      printf '%s\n' '/abs/a.ts:3' > "$fx/f-abs"; chk "$fn-findings-absolute" "$(rcs $fn "$fx/planted" "$fx/f-abs" 1)" 2
+      printf '%s\n' 'src/a.ts:0' > "$fx/f-zero"; chk "$fn-findings-line-zero" "$(rcs $fn "$fx/planted" "$fx/f-zero" 1)" 2
+      printf '%s\n' 'a b:3' > "$fx/f-space"; chk "$fn-findings-space" "$(rcs $fn "$fx/planted" "$fx/f-space" 1)" 2
+    done
+    chk validate-ok "$(rcs eval_judge_validate "$fx/planted" "$fx/f-all" 1)" 0
+    chk validate-empty-findings "$(rcs eval_judge_validate "$fx/planted" "$fx/f-empty" 0)" 0
+    # the extraction of findings
+    phys=$(cd "$fx/root" && pwd -P)
+    printf '%s\n' "see $phys/src/a.ts:12-15, also ./src/b.ts:7. And x.ts:3:9 and $fx/root/src/c.ts:4 and /other/d.ts:4." > "$fx/report"
+    chk extract "$(eval_extract_findings "$fx/root" "$fx/report" | tr '\n' ' ')" "src/a.ts:12 src/b.ts:7 x.ts:3 src/c.ts:4 "
+    printf '%s\n' "Run at 10:05. src/a.ts:10 is wrong, see b.ts:0." > "$fx/report-zero"
+    chk extract-zero "$(eval_extract_findings "$fx/root" "$fx/report-zero" | tr '\n' ' ')" "src/a.ts:10 "
+    chk extract-args "$(rcs eval_extract_findings "$fx/root")" 2
+    chk extract-root "$(rcs eval_extract_findings "$fx/absent" "$fx/report")" 2
+    chk extract-report "$(rcs eval_extract_findings "$fx/root" "$fx/absent")" 2
+    # the pooling and the comparison of two arms
+    printf '%s\n' 'sonnet 4/5' 'sonnet 5/5' 'opus 5/5' '' '# a comment' 'opus 5/5' > "$fx/runs"
+    chk pool "$(eval_pool "$fx/runs" | tr '\n' ';')" "sonnet found=9 planted=10 runs=2;opus found=10 planted=10 runs=2;"
+    for badline in 'sonnet 4' 'sonnet 6/5' 'sonnet 0/0' 'sonnet 4/5 x' ' sonnet 4/5'; do
+      printf '%s\n' "$badline" > "$fx/runs-bad"; chk "pool-invalid [$badline]" "$(rcs eval_pool "$fx/runs-bad")" 2
+    done
+    : > "$fx/runs-empty"; chk pool-empty "$(rcs eval_pool "$fx/runs-empty")" 2
+    chk pool-missing "$(rcs eval_pool "$fx/absent")" 2
+    pool() { printf '%s\n' "sonnet found=$1 planted=45 runs=$3" "opus found=$2 planted=45 runs=9" > "$fx/pool"; }
+    cmp3() { eval_compare "$fx/pool" sonnet opus "$@"; }
+    pool 36 40 9; chk compare-pass "$(cmp3 0.8 0.1 9; echo "rc=$?")" "rc=0"
+    pool 35 38 9; chk compare-below-minimum "$({ cmp3 0.8 0.1 9; echo "rc=$?"; } | tr '\n' ' ')" "FAIL sonnet below-minimum rc=1 "
+    pool 36 41 9; chk compare-below-tolerance "$({ cmp3 0.8 0.1 9; echo "rc=$?"; } | tr '\n' ' ')" "FAIL sonnet below-opus-by-more-than-tolerance rc=1 "
+    pool 36 40 8; chk compare-short "$({ cmp3 0.8 0.1 9; echo "rc=$?"; } | tr '\n' ' ')" "NOT VERIFIED sonnet runs=8 expected=9 rc=3 "
+    pool 20 40 8; chk compare-precedence "$(rcs cmp3 0.8 0.1 9)" 3
+    pool 36 40 10; chk compare-too-many "$(rcs cmp3 0.8 0.1 9)" 2
+    pool 36 40 9
+    chk compare-same-arm "$(rcs eval_compare "$fx/pool" sonnet sonnet 0.8 0.1 9)" 2
+    chk compare-unknown-arm "$(rcs eval_compare "$fx/pool" sonnet gemini 0.8 0.1 9)" 2
+    chk compare-minimum "$(rcs cmp3 .8 0.1 9)" 2
+    chk compare-tolerance "$(rcs cmp3 0.8 1.5 9)" 2
+    chk compare-runs-zero "$(rcs cmp3 0.8 0.1 0)" 2
+    chk compare-runs-text "$(rcs cmp3 0.8 0.1 x)" 2
+    chk compare-missing "$(rcs eval_compare "$fx/absent" sonnet opus 0.8 0.1 9)" 2
+    chk compare-args "$(rcs eval_compare "$fx/pool" sonnet opus 0.8 0.1)" 2
+    printf '%s\n' 'sonnet found=36 planted=45 runs=9' 'sonnet found=36 planted=45 runs=9' 'opus found=40 planted=45 runs=9' > "$fx/pool-dup"
+    chk compare-duplicate-arm "$(rcs eval_compare "$fx/pool-dup" sonnet opus 0.8 0.1 9)" 2
+    printf '%s\n' 'sonnet found=50 planted=45 runs=9' 'opus found=40 planted=45 runs=9' > "$fx/pool-over"
+    chk compare-found-above-planted "$(rcs eval_compare "$fx/pool-over" sonnet opus 0.8 0.1 9)" 2
+    echo end
+  )
+}
+judge_cases "$fx/judge.sh" > "$fx/judge-out" 2>&1
+grep -qx end "$fx/judge-out" || fail_case "the judge cases did not complete"
+grep -vx end "$fx/judge-out" > "$fx/judge-defects"
+while IFS= read -r d; do fail_case "$d"; done < "$fx/judge-defects"
+
+# The phrase check: the fields of the template, the sections of the auditor eval, and the condition text on the surfaces.
+eval_text_check() { # $1 = a repository root; prints one FAIL line for each missing text
+  et_root=$1
+  et_need() { tr '\n' ' ' < "$et_root/$1" | tr -s ' ' | grep -qF -- "$2" || echo "FAIL EVAL-TEMPLATE-001: $1 lacks: $2"; }
+  for et_f in coordinator exam 'parallel runs' judge rubric threshold 'iteration cap' 'time bound' 'budget cap' 'cost estimate' 'hashes of the hidden material' 'outcome table' 'evaluation root'; do
+    et_need evals/TEMPLATE.md "**$et_f**:"
+  done
+  for et_s in '## Subject' '## Exam' '## Arms and runs' '## How the arms differ' '## Rubric' '## Judge and decision rule' '## Outcome' '## Bounds' '## Limits' 'NOT RECORDED' 'claude-sonnet-5-6' 'claude-opus-5-6'; do
+    et_need evals/external-auditor-model.md "$et_s"
+  done
+  et_need workflows/self-learning.md '**Delivery of a new Skill.**'
+  et_need workflows/self-learning.md 'the eval of a new Skill failed after its cap'
+  et_need workflows/task-to-code.md 'the cost estimate of its eval and the evaluation root'
+  et_need workflows/task-to-code.md 'copies it, byte for byte, into `skills/<name>/` after an eval passed'
+  et_need workflows/task-to-code.md 'A pending eval of a Skill that the user requested is also an unfinished'
+  et_need workflows/session-resilience.md 'the path of the evaluation root with the quote that authorizes it'
+  et_need workflows/commit.md '**Skill evals (M-138, SKILL-EVAL-001).**'
+  et_need workflows/output-compliance.md '### SKILL-EVAL-001 to SKILL-EVAL-004'
+  et_need integrations/skill-catalog.md 'The order for a new Skill'
+  et_need AGENTS.md 'A new Skill is written to `skills/` only after its eval passed'
+  et_need references/mandatory-rules.md 'a new Skill reaches `skills/` only after its eval passed, in two tasks'
+}
+text_defects=$(eval_text_check "$root")
+[ -z "$text_defects" ] || { printf '%s\n' "$text_defects"; failures=1; }
+
+# The mutations: each applies one sed script to one copy and must be reported by its cases.
+mt=0; md=0
+mut_code() { # $1 = name, $2 = the extracted file (det or judge), $3 = sed expression, $4 = the cases function
+  mt=$((mt+1))
+  sed "$3" "$fx/$2.sh" > "$fx/m.sh" || { fail_case "mutation $1: sed failed"; return; }
+  if cmp -s "$fx/m.sh" "$fx/$2.sh"; then fail_case "mutation $1 changed nothing"; return; fi
+  if [ -n "$($4 "$fx/m.sh" 2> /dev/null | grep -vx end)" ]; then md=$((md+1)); else fail_case "mutation $1 was not detected"; fi
+}
+mut_text() { # $1 = name, $2 = the file to change, $3 = sed expression
+  mt=$((mt+1))
+  rm -rf "$fx/t"; mkdir -p "$fx/t"
+  for f in evals/TEMPLATE.md evals/external-auditor-model.md workflows/self-learning.md workflows/task-to-code.md workflows/session-resilience.md workflows/commit.md workflows/output-compliance.md integrations/skill-catalog.md AGENTS.md references/mandatory-rules.md; do
+    mkdir -p "$fx/t/$(dirname "$f")"; cp "$root/$f" "$fx/t/$f"
+  done
+  sed "$3" "$root/$2" > "$fx/t/$2" || { fail_case "mutation $1: sed failed"; return; }
+  if cmp -s "$fx/t/$2" "$root/$2"; then fail_case "mutation $1 changed nothing"; return; fi
+  case "$(eval_text_check "$fx/t")" in *"FAIL EVAL-TEMPLATE-001"*) md=$((md+1)) ;; *) fail_case "mutation $1 was not detected" ;; esac
+}
+mut_code marker-off det 's@mandatory-rules.md" \] || return 0@mandatory-rules.md" ] || true@;s@mandatory-rules.md" \] || return 1@mandatory-rules.md" ] || true@' det_cases
+mut_code list-unreadable-silent det 's@NOT VERIFIED SKILL-EVAL-001: the file of scoped paths cannot be read, so the Skill evals are not checked@@' det_cases
+mut_code header-off det 's@^  \[ "\$sr_head" = .* \] ||$@  true ||@' det_cases
+mut_code cells-off det 's@if \[ -n "\$sr_extra" \] || \[ -z "\$sr_dt" \]; then@if false; then@' det_cases
+mut_code duplicate-off det 's@\*" \$sr_name "\*)@"never")@' det_cases
+mut_code status-off det 's@unmeasured|passed|failed) ;;@unmeasured|passed|failed|maybe) ;;@' det_cases
+mut_code since-off det 's@\[ "\$sr_sn" = "\$sr_commit" \] ||@true ||@' det_cases
+mut_code date-off det 's@skill_eval_date "\$sr_dt" ||@true ||@' det_cases
+mut_code leap-off det 's@ || y % 400 == 0@@' det_cases
+mut_code spec-off det 's@\[ "\$sr_sp" = "evals/skills/\$sr_name.md" \] ||@true ||@' det_cases
+mut_code legacy-mark-off det 's@\[ "\$sl_lg" = yes \] ||@true ||@' det_cases
+mut_code new-legacy-off det 's@\[ "\$sl_lg" != yes \] ||@true ||@' det_cases
+mut_code passed-spec-off det 's@if \[ "\$sl_st" = passed \] && \[ ! -f@if false \&\& [ ! -f@' det_cases
+mut_code row-without-skill-off det 's@\[ -f "\$sl_root/skills/\$sl_name/SKILL.md" \] ||@true ||@' det_cases
+mut_code not-passed-off det 's@\[ "\$sr_st" = passed \] || echo "FAIL SKILL-EVAL-003@true || echo "FAIL SKILL-EVAL-003@' det_cases
+mut_code unresolved-off det 's@cat-file -e "\$sl_commit^{commit}"@cat-file -e HEAD@' det_cases
+mut_code result-format-off det 's@\^\[A-Za-z0-9\]\[A-Za-z0-9-\]\*\$@^.*$@' det_cases
+mut_code distance-off judge 's@bestd = 4@bestd = 5@' judge_cases
+mut_code score-validation-off judge 's#^  eval_judge_validate "\$@" || return 2$#  true#' judge_cases
+mut_code findings-validation-off judge 's@if (bad) exit 2; exit 0@exit 0@' judge_cases
+mut_code comparison-off judge 's@-ge \$((es_min@-gt $((es_min@' judge_cases
+mut_code pool-found-above-off judge 's@ || parts\[1\] + 0 > parts\[2\] + 0@@' judge_cases
+mut_code precedence-off judge 's@\[ "\$ec_short" -eq 0 \] || return 3@true@' judge_cases
+mut_code tolerance-off judge 's@ec_tol \* ec_pa \* ec_pb@0@' judge_cases
+mut_code padding-off judge 's@while \[ "\${#et_d}" -lt 3 \]@while false@' judge_cases
+mut_code range-off judge 's@sub(/-\.\*\$/, "", l)@l = l@' judge_cases
+mut_code zero-off judge 's@ || l ~ /\^0/@@' judge_cases
+mut_code root-off judge 's@if (index(p, r1) == 1) p = substr(p, length(r1) + 1)@if (0) p = p@' judge_cases
+mut_code physical-root-off judge 's@else if (index(p, r2) == 1) p = substr(p, length(r2) + 1)@@' judge_cases
+mut_code same-path-off judge 's@fp_name\[j\] != pp\[i\]@0@' judge_cases
+mut_code used-off judge 's@if (used\[j\] || @if (@' judge_cases
+mut_code planted-empty-off judge 's@bad || n == 0@bad@' judge_cases
+mut_code duplicate-id-off judge 's@if (seen\[\$1\]++) bad = 1@bad = bad@' judge_cases
+mut_text template-field evals/TEMPLATE.md 's@\*\*rubric\*\*:@rubric:@'
+mut_text auditor-section evals/external-auditor-model.md 's@^## Rubric$@## Notes@'
+mut_text delivery-paragraph workflows/self-learning.md 's@\*\*Delivery of a new Skill\.\*\*@Delivery.@'
+mut_text phase5-cost workflows/task-to-code.md 's@the cost estimate of its eval and the evaluation root@the cost@'
+mut_text commit-bullet workflows/commit.md 's@\*\*Skill evals (M-138, SKILL-EVAL-001)\.\*\*@Skill evals.@'
+mut_text section-heading workflows/output-compliance.md 's@^### SKILL-EVAL-001 to SKILL-EVAL-004@### Skill evals@'
+mut_text registry-statement references/mandatory-rules.md 's@a new Skill reaches `skills/` only after its eval passed, in two tasks@a new Skill reaches skills@'
+printf 'V3.42 probe: mutations detected=%s of %s\n' "$md" "$mt"
+[ "$mt" -eq 40 ] || fail_case "the mutation list holds $mt mutations, not 40"
+[ "$failures" -eq 0 ] && echo "V3.42 PASS" || echo "V3.42 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.43 the client guard (R-227). The block extracts the script of the section "The guard script" from `references/client-guardrails.md`, asserts that it
+  parses under `sh -n`, and runs it on fixture input under sh, bash, dash, and zsh, with the state root, the home directory, the project directory, and
+  the extra roots set to fixture directories, so the block reads and writes no real settings and no real state root, and it starts no client. Each
+  case asserts the exit status, the standard output, and the standard error by exact text, and an `ask` answer must also be valid JSON with the
+  documented fields. The cases cover: `git push` in its plain, option, chained, absolute-path, quoted, subshell, tab, line-continuation, and
+  very-large forms (blocked); the words of the allowed and false-positive forms (`pushed`, `pushing`, a description, a directory name); each history
+  word of `git` and the documented false positives (asked); writes inside the project, the state root, and an extra root (allowed); writes outside, relative,
+  with a parent segment, in a sibling directory with the same prefix, in the guard folder, with a backslash, with an empty or unreadable root, with the
+  root `/`, and with no readable path (asked); a forged key inside the content, the key order, the pretty-printed form, and a key at the start of a
+  line; and the neutral inputs (empty, unknown tool, no tool name, not JSON). A text check reads the sections of the reference and the README, the rows of
+  the portability reference, the sentence of the projection reference, the section of the documentation index, and the inventory line, and the exact
+  patterns of section 6.3 on the reference. The mutations cover the branches of the script and the texts, and their number is asserted. Limits: the
+  block proves the script on fixtures, not that the client runs the hook, reaches subagents, accepts the settings entry, or answers `ask` the way
+  the script expects under the permission modes that skip prompts; those need a live client session (M-115), and the ones that ran are in the decision record 0015. A missing shell is
+  `NOT VERIFIED` for that shell and a missing tool is exit 2. The fixture directory is removed by a trap.
+
+```sh
+root=$(pwd)
+ref="$root/references/client-guardrails.md"
+failures=0
+fail_case() { echo "FAIL V3.43: $1"; failures=1; }
+for t in awk grep sed tr head cut cmp mktemp cp env date printf sh; do
+  command -v "$t" > /dev/null 2>&1 || { echo "NOT VERIFIED V3.43: $t is not available"; exit 2; }
+done
+fx="$(mktemp -d "${TMPDIR:-/tmp}/v343.XXXXXX")" || exit 2
+trap 'rm -rf "$fx"' EXIT INT TERM
+mkdir -p "$fx/home" "$fx/state/hooks" "$fx/proj" "$fx/extra" "$fx/extra2"
+[ -f "$ref" ] || { echo "FAIL V3.43: references/client-guardrails.md is missing"; echo "V3.43 FAIL"; exit 1; }
+awk '/^## The guard script/ { s = 1; next } s && /^[`][`][`]sh$/ { f = 1; next } f && /^[`][`][`]$/ { exit } f { print }' "$ref" > "$fx/guard.sh"
+[ -s "$fx/guard.sh" ] || fail_case "the section The guard script holds no sh block"
+sh -n "$fx/guard.sh" || fail_case "the guard script does not parse"
+if grep -E '(^|[^A-Za-z0-9_])(jq|python3?)([^A-Za-z0-9_]|$)' "$fx/guard.sh" > /dev/null; then fail_case "the guard script calls jq or python"; fi
+if grep -nE '~?/\.[c]laude|~?/\.[c]odex|~?/\.[c]onfig/opencode|/[t]mp/|/var/[f]olders/' "$ref" > "$fx/portability.out"; then
+  fail_case "the reference names a client directory or a temporary path (section 6.3): $(head -n 1 "$fx/portability.out")"
+fi
+
+g_script="$fx/guard.sh"; g_shell=sh; g_rc=0; g_out=""; g_err=""
+run_guard() { # $1 = shell, $2 = stdin text, then env assignments; sets g_rc g_out g_err
+  rg_sh=$1; rg_in=$2; shift 2
+  printf '%s' "$rg_in" > "$fx/in"
+  env -i PATH="$PATH" HOME="$fx/home" AI_ENGINEERING_STATE_HOME="$fx/state" CLAUDE_PROJECT_DIR="$fx/proj" \
+    AI_ENGINEERING_GUARD_ROOTS="$fx/extra" "$@" "$rg_sh" "$g_script" < "$fx/in" > "$fx/out" 2> "$fx/err"
+  g_rc=$?
+  g_out=$(cat "$fx/out"); g_err=$(cat "$fx/err")
+}
+ask_json_ok() { # succeeds when g_out is one ask answer with the documented fields and a valid string
+  case "$g_out" in
+    '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"'*'"}}') ;;
+    *) return 1 ;;
+  esac
+  aj_body=$(printf '%s' "$g_out" | sed -e 's/^{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"//' -e 's/"}}$//')
+  aj_rest=$(printf '%s' "$aj_body" | sed -e 's/\\\\//g' -e 's/\\"//g')
+  case "$aj_rest" in *\"* | *\\*) return 1 ;; esac
+  return 0
+}
+exp_allow() { # $1 = name, $2 = stdin, then env assignments
+  e_name=$1; e_in=$2; shift 2
+  run_guard "$g_shell" "$e_in" "$@"
+  [ "$g_rc" -eq 0 ] && [ -z "$g_out" ] && [ -z "$g_err" ] || echo "case $e_name: expected allow, got rc=$g_rc out=[$g_out] err=[$g_err]"
+}
+exp_deny() { # $1 = name, $2 = stdin, then env assignments
+  e_name=$1; e_in=$2; shift 2
+  run_guard "$g_shell" "$e_in" "$@"
+  [ "$g_rc" -eq 2 ] && [ -z "$g_out" ] || { echo "case $e_name: expected deny, got rc=$g_rc out=[$g_out]"; return; }
+  case "$g_err" in *"git push"*) ;; *) echo "case $e_name: the reason lacks git push: [$g_err]" ;; esac
+}
+exp_ask() { # $1 = name, $2 = a fragment of the reason, $3 = stdin, then env assignments
+  e_name=$1; e_frag=$2; e_in=$3; shift 3
+  run_guard "$g_shell" "$e_in" "$@"
+  [ "$g_rc" -eq 0 ] && [ -z "$g_err" ] || { echo "case $e_name: expected ask, got rc=$g_rc err=[$g_err]"; return; }
+  ask_json_ok || { echo "case $e_name: the answer is not a valid ask: [$g_out]"; return; }
+  case "$g_out" in *"$e_frag"*) ;; *) echo "case $e_name: the reason lacks [$e_frag]: [$g_out]" ;; esac
+}
+bash_in() { printf '%s' '{"tool_name":"Bash","tool_input":{"command":"'"$1"'"},"cwd":"/work/app"}'; }
+write_in() { printf '%s' '{"tool_name":"'"$1"'","tool_input":{"'"$2"'":"'"$3"'","content":"x"}}'; }
+pp_bash() { printf '%s\n' '{' '  "session_id": "s1",' '  "cwd": "/work/app",' '  "tool_name": "Bash",' '  "tool_input": {' "    \"command\": \"$1\"" '  }' '}'; }
+pp_write() { printf '%s\n' '{' '  "tool_name": "'"$1"'",' '  "tool_input": {' '    "'"$2"'": "'"$3"'",' '    "content": "x"' '  }' '}'; }
+
+guard_cases() { # $1 = script, $2 = shell; prints one line for each case that goes wrong, then end
+  g_script=$1; g_shell=$2
+  P="$fx/proj"
+  # G1: push is blocked.
+  exp_deny g1-plain "$(bash_in 'git push')"
+  exp_deny g1-option "$(bash_in 'git -C /x push origin')"
+  exp_deny g1-force "$(bash_in 'git push --force')"
+  exp_deny g1-chained "$(bash_in 'git status && git push')"
+  exp_deny g1-command-prefix "$(bash_in 'command git push')"
+  exp_deny g1-absolute-git "$(bash_in '/usr/bin/git push')"
+  exp_deny g1-quoted-word "$(bash_in 'git \"push\"')"
+  exp_deny g1-subshell "$(bash_in '$(git push)')"
+  exp_deny g1-parenthesis "$(bash_in '(git push)')"
+  exp_deny g1-tab "$(bash_in 'git\tpush')"
+  exp_deny g1-continuation "$(bash_in 'git \\\npush')"
+  exp_deny g1-grep-word "$(bash_in 'git log --grep=push')"
+  exp_deny g1-stash-push "$(bash_in 'git stash push')"
+  exp_deny g1-message-with-push "$(bash_in 'git commit -m \"fix push\"')"
+  exp_deny g1-description-quote '{"tool_name":"Bash","tool_input":{"command":"ls","description":"say \"git push\" now"}}'
+  exp_deny g1-pretty "$(pp_bash 'git push')"
+  big=$(awk 'BEGIN { for (i = 0; i < 20000; i++) printf "echo aaa; " }')
+  t0=$(date +%s)
+  exp_deny g1-large-input "$(bash_in "${big}git push")"
+  t1=$(date +%s)
+  [ $((t1 - t0)) -lt 10 ] || echo "case g1-large-input: took $((t1 - t0)) seconds, which reaches the hook timeout"
+  exp_allow g1-pushed-word "$(bash_in 'echo git pushed')"
+  exp_allow g1-pushing-word "$(bash_in 'git status && echo pushing')"
+  exp_allow g1-left-boundary "$(bash_in 'echo digit && git status && echo mypush')"
+  exp_allow g1-description-only '{"tool_name":"Bash","tool_input":{"command":"ls","description":"git push the branch"}}'
+  exp_allow g1-directory-name '{"tool_name":"Bash","tool_input":{"command":"ls"},"cwd":"/work/git-push-demo"}'
+  exp_allow g1-pretty-allowed "$(pp_bash 'git status')"
+  # G2: history changes ask.
+  exp_ask g2-commit 'change git history' "$(bash_in 'git commit -m x')"
+  exp_ask g2-commit-quoted 'change git history' "$(bash_in 'git commit -m \"x\"')"
+  exp_ask g2-amend 'change git history' "$(bash_in 'git commit --amend')"
+  exp_ask g2-merge 'change git history' "$(bash_in 'git merge x')"
+  exp_ask g2-cherry-pick 'change git history' "$(bash_in 'git cherry-pick x')"
+  exp_ask g2-revert 'change git history' "$(bash_in 'git revert x')"
+  exp_ask g2-am 'change git history' "$(bash_in 'git am x')"
+  exp_ask g2-rebase 'change git history' "$(bash_in 'git rebase x')"
+  exp_ask g2-commit-tree 'change git history' "$(bash_in 'git commit-tree x')"
+  exp_ask g2-merge-base 'change git history' "$(bash_in 'git merge-base a b')"
+  exp_ask g2-pull-rebase 'change git history' "$(bash_in 'git pull --rebase')"
+  exp_ask g2-am-word 'change git history' "$(bash_in 'git log && echo \"I am here\"')"
+  exp_ask g2-pretty 'change git history' "$(pp_bash 'git commit -m x')"
+  exp_allow g2-log "$(bash_in 'git log')"
+  exp_allow g2-status "$(bash_in 'git status')"
+  exp_allow g2-no-git "$(bash_in 'ls -la')"
+  exp_allow g2-no-git-commit-word "$(bash_in 'echo commit')"
+  # G3: writes.
+  exp_allow g3-inside "$(write_in Write file_path "$P/a.txt")"
+  exp_allow g3-edit "$(write_in Edit file_path "$P/src/a.txt")"
+  exp_allow g3-multiedit "$(write_in MultiEdit file_path "$P/a.txt")"
+  exp_allow g3-notebook "$(write_in NotebookEdit notebook_path "$P/n.ipynb")"
+  exp_ask g3-outside 'outside the allowed roots' "$(write_in Write file_path "$fx/other/a.txt")"
+  exp_ask g3-notebook-outside 'outside the allowed roots' "$(write_in NotebookEdit notebook_path "$fx/other/n.ipynb")"
+  exp_ask g3-relative 'not absolute' "$(write_in Write file_path 'a/b.txt')"
+  exp_ask g3-parent 'parent segment' "$(write_in Write file_path "$P/../x")"
+  exp_ask g3-parent-end 'parent segment' "$(write_in Write file_path "$P/..")"
+  exp_ask g3-sibling-prefix 'outside the allowed roots' "$(write_in Write file_path "$fx/proj-evil/x")"
+  exp_allow g3-state-root "$(write_in Write file_path "$fx/state/note.md")"
+  exp_ask g3-guard-folder 'folder of the guard' "$(write_in Write file_path "$fx/state/hooks/pretooluse-guard.sh")"
+  exp_ask g3-guard-folder-edit 'folder of the guard' "$(write_in Edit file_path "$fx/state/hooks/pretooluse-guard.sh")"
+  exp_allow g3-extra-root "$(write_in Write file_path "$fx/extra/f")"
+  exp_allow g3-extra-second-root "$(write_in Write file_path "$fx/extra2/f")" AI_ENGINEERING_GUARD_ROOTS="$fx/none:$fx/extra2"
+  exp_allow g3-extra-empty-elements "$(write_in Write file_path "$fx/extra2/f")" AI_ENGINEERING_GUARD_ROOTS=":$fx/extra2:"
+  exp_ask g3-extra-unset 'outside the allowed roots' "$(write_in Write file_path "$fx/extra/f")" AI_ENGINEERING_GUARD_ROOTS=
+  exp_ask g3-root-slash 'outside the allowed roots' "$(write_in Write file_path "$fx/other/x")" AI_ENGINEERING_GUARD_ROOTS=/
+  exp_ask g3-relative-root 'outside the allowed roots' "$(write_in Write file_path "$fx/rel/x")" AI_ENGINEERING_GUARD_ROOTS=rel
+  exp_ask g3-empty-project 'outside the allowed roots' "$(write_in Write file_path "$P/a.txt")" CLAUDE_PROJECT_DIR=
+  exp_allow g3-project-from-cwd '{"tool_name":"Write","cwd":"'"$fx"'/proj2","tool_input":{"file_path":"'"$fx"'/proj2/a"}}' CLAUDE_PROJECT_DIR=
+  exp_allow g3-project-trailing-slash "$(write_in Write file_path "$P/a")" CLAUDE_PROJECT_DIR="$fx/proj/"
+  exp_ask g3-empty-state 'outside the allowed roots' "$(write_in Write file_path "$fx/state/note.md")" AI_ENGINEERING_STATE_HOME= HOME=
+  exp_allow g3-state-from-home "$(write_in Write file_path "$fx/home/.ai-engineering/n")" AI_ENGINEERING_STATE_HOME=
+  exp_ask g3-backslash 'backslash' "$(write_in Write file_path '/p/x\\y')"
+  exp_ask g3-quote-in-path 'backslash' "$(write_in Write file_path '/p/x\"y')"
+  exp_allow g3-forged-key-in-content '{"tool_name":"Write","tool_input":{"file_path":"'"$P"'/a","content":"x,\"file_path\":\"/etc/x\""}}'
+  exp_allow g3-key-order '{"tool_name":"Write","tool_input":{"content":"x","file_path":"'"$P"'/a"}}'
+  exp_ask g3-no-path 'cannot read' '{"tool_name":"Write","tool_input":{"content":"x"}}'
+  exp_allow g3-multiedit-edits '{"tool_name":"MultiEdit","tool_input":{"file_path":"'"$P"'/a","edits":[{"old_string":"a","new_string":"b"}]}}'
+  exp_allow g3-pretty-inside "$(pp_write Write file_path "$P/a.txt")"
+  exp_ask g3-pretty-outside 'outside the allowed roots' "$(pp_write Write file_path "$fx/other/a.txt")"
+  exp_allow g3-pretty-notebook "$(pp_write NotebookEdit notebook_path "$P/n.ipynb")"
+  exp_ask g3-key-at-line-start 'cannot read' "$(printf '%s\n' '{' '"tool_name": "Write",' '"tool_input": {' '"file_path": "'"$P"'/a.txt"' '}' '}')"
+  # Neutral inputs.
+  exp_allow n-empty ''
+  exp_allow n-unknown-tool '{"tool_name":"Read","tool_input":{"file_path":"/x"}}'
+  exp_allow n-no-tool '{"foo":1}'
+  exp_allow n-not-json 'hello git push'
+  exp_allow n-bash-empty-input '{"tool_name":"Bash","tool_input":{}}'
+  echo end
+}
+
+for sh_name in sh bash dash zsh; do
+  if ! command -v "$sh_name" > /dev/null 2>&1; then echo "NOT VERIFIED V3.43: $sh_name is not available"; continue; fi
+  guard_cases "$fx/guard.sh" "$sh_name" > "$fx/cases-$sh_name" 2>&1
+  grep -qx end "$fx/cases-$sh_name" || fail_case "the cases did not complete under $sh_name"
+  grep -vx end "$fx/cases-$sh_name" > "$fx/defects-$sh_name"
+  while IFS= read -r d; do fail_case "$sh_name: $d"; done < "$fx/defects-$sh_name"
+done
+
+# The text check: the sections, rows, and sentences the other documents must carry.
+gd_text_check() { # $1 = a repository root; prints one FAIL line for each missing text
+  gt_root=$1
+  gt_need() { tr '\n' ' ' < "$gt_root/$1" | tr -s ' ' | grep -qF -- "$2" || echo "FAIL V3.43: $1 lacks: $2"; }
+  gt_need references/client-guardrails.md 'This is an opt-in adapter document for one client, Claude Code. It carries no'
+  gt_need references/client-guardrails.md '| G1 | `Bash` | the words `git` and `push` both appear in the input | exit 2, blocked |'
+  gt_need references/client-guardrails.md '| G2 | `Bash` | the word `git` and one of `commit`, `merge`, `cherry-pick`, `revert`, `am`, `rebase` appear | `ask` |'
+  gt_need references/client-guardrails.md '| G3 | `Write`, `Edit`, `MultiEdit`, `NotebookEdit` |'
+  gt_need references/client-guardrails.md 'Those four points are `NOT VERIFIED`.'
+  gt_need references/client-guardrails.md 'and a Codex hook is `NOT VERIFIED`.'
+  gt_need references/client-guardrails.md '- A headless run: an `ask` is denied, so G2 blocks a commit made there.'
+  gt_need references/client-guardrails.md 'the hook on Windows is `NOT VERIFIED`'
+  gt_need references/client-guardrails.md 'The handler field `onFailure` takes `continue` or `block` from Claude'
+  gt_need README.md '## Aider setup'
+  gt_need README.md '## Client guardrails (Claude Code)'
+  gt_need README.md 'whether Aider reads `AGENTS.md` by default, which is `NOT VERIFIED`, so the'
+  gt_need README.md 'consulted and is `NOT VERIFIED`. On Windows, run these commands in Git Bash; the'
+  gt_need README.md 'aider --read "$AI_ENGINEERING_HOME/AGENTS.md" --no-auto-commits --no-dirty-commits'
+  gt_need README.md 'export OLLAMA_API_BASE=http://127.0.0.1:11434'
+  gt_need README.md '"matcher": "Bash",'
+  gt_need README.md '"matcher": "Write|Edit|MultiEdit|NotebookEdit",'
+  gt_need README.md '"timeout": 10'
+  gt_need README.md '> "$hooks/pretooluse-guard.sh"'
+  gt_need README.md 'echo "exit=$?"'
+  gt_need references/portability.md '| Aider |'
+  gt_need references/portability.md '| Local model server (Ollama) |'
+  gt_need references/portability.md 'needs Git Bash as the hook shell and is `NOT VERIFIED`.'
+  gt_need references/subagent-projection.md 'settings also run inside subagents, and `references/client-guardrails.md` carries'
+  gt_need references/official-documentation.md '## AI Clients and Local Model Servers'
+  gt_need workflows/system-validation.md '- references/client-guardrails''.md'
+}
+text_defects=$(gd_text_check "$root")
+[ -z "$text_defects" ] || { printf '%s\n' "$text_defects"; failures=1; }
+
+# The mutations: each changes one line of a copy and must be reported by its cases.
+mt=0; md=0
+mut_script() { # $1 = name, $2 = the text to replace (once in the script), $3 = its replacement
+  mt=$((mt + 1))
+  ms_n=$(grep -cF -- "$2" "$fx/guard.sh")
+  [ "$ms_n" -eq 1 ] || { fail_case "mutation $1 targets $ms_n lines, not 1"; return; }
+  OLD=$2 NEW=$3 awk '{ i = index($0, ENVIRON["OLD"]); if (i > 0) { $0 = substr($0, 1, i - 1) ENVIRON["NEW"] substr($0, i + length(ENVIRON["OLD"])) } print }' "$fx/guard.sh" > "$fx/m.sh"
+  if cmp -s "$fx/m.sh" "$fx/guard.sh"; then fail_case "mutation $1 changed nothing"; return; fi
+  guard_cases "$fx/m.sh" sh > "$fx/m.out" 2>&1
+  if grep -qvx end "$fx/m.out"; then md=$((md + 1)); else fail_case "mutation $1 was not detected"; fi
+}
+mut_text() { # $1 = name, $2 = the file, $3 = the text to replace (once in the file), $4 = its replacement
+  mt=$((mt + 1))
+  mx_n=$(grep -cF -- "$3" "$root/$2")
+  [ "$mx_n" -eq 1 ] || { fail_case "mutation $1 targets $mx_n lines, not 1"; return; }
+  rm -rf "$fx/t"; mkdir -p "$fx/t"
+  for f in references/client-guardrails.md README.md references/portability.md references/subagent-projection.md references/official-documentation.md workflows/system-validation.md; do
+    mkdir -p "$fx/t/$(dirname "$f")"; cp "$root/$f" "$fx/t/$f"
+  done
+  OLD=$3 NEW=$4 awk '{ i = index($0, ENVIRON["OLD"]); if (i > 0) { $0 = substr($0, 1, i - 1) ENVIRON["NEW"] substr($0, i + length(ENVIRON["OLD"])) } print }' "$root/$2" > "$fx/t/$2"
+  if cmp -s "$fx/t/$2" "$root/$2"; then fail_case "mutation $1 changed nothing"; return; fi
+  case "$(gd_text_check "$fx/t")" in *"FAIL V3.43"*) md=$((md + 1)) ;; *) fail_case "mutation $1 was not detected" ;; esac
+}
+mut_script g1-off 'guard_word push && guard_deny' 'false && guard_deny'
+mut_script g2-off 'guard_history && guard_ask' 'false && guard_ask'
+mut_script deny-exit-code 'exit 2' 'exit 1'
+mut_script left-boundary-off '(^|[^A-Za-z0-9_])$1' '$1'
+mut_script right-boundary-off '([^A-Za-z0-9_]|\$)"' '"'
+mut_script description-kept '(cwd|transcript_path|session_id|description)' '(cwd|transcript_path|session_id)'
+mut_script cwd-kept '(cwd|transcript_path|session_id|description)' '(transcript_path|session_id|description)'
+mut_script escapes-kept '[tnr]' '[x]'
+mut_script commit-word-off 'commit merge cherry-pick revert am rebase' 'merge cherry-pick revert am rebase'
+mut_script rebase-word-off 'commit merge cherry-pick revert am rebase' 'commit merge cherry-pick revert am'
+mut_script root-slash-allowed '[ -n "$guard_root" ] || return 1' ':'
+mut_script trailing-slash-off 'case "$1" in "$guard_root"/*) return 0 ;; esac' 'case "$1" in "$guard_root"*) return 0 ;; esac'
+mut_script absolute-check-off '*) guard_ask "The target path is not absolute: $guard_path" ;;' '*) ;;'
+mut_script backslash-check-off '*\\*) guard_ask "The target path holds a backslash: $guard_path" ;;' '*\\*) ;;'
+mut_script parent-check-off '*/../* | */..) guard_ask "The target path holds a parent segment: $guard_path" ;;' '*/../* | */..) ;;'
+mut_script guard-folder-off 'guard_under "$guard_path" "$guard_state/hooks" &&' 'false &&'
+mut_script state-root-off 'guard_under "$guard_path" "$guard_state" && exit 0' 'false && exit 0'
+mut_script project-off 'guard_under "$guard_path" "$guard_project" && exit 0' 'false && exit 0'
+mut_script extra-root-off 'guard_under "$guard_path" "$guard_extra" && exit 0' 'false && exit 0'
+mut_script extra-list-stops '*:*) guard_rest=${guard_rest#*:} ;;' '*:*) guard_rest= ;;'
+mut_script cwd-fallback-off '.*"cwd" *: *"' '.*"cwdx" *: *"'
+mut_script home-fallback-off 'guard_state=$HOME/.ai-engineering' 'guard_state='
+mut_script pretty-print-off '[{,[:space:]]' '[{,]'
+mut_script notebook-key-off '(file_path|notebook_path)' '(file_path)'
+mut_script notebook-tool-off 'Write | Edit | MultiEdit | NotebookEdit)' 'Write | Edit | MultiEdit)'
+mut_script backslash-unescaped 's/\\/\\\\/g' 's/\\/\\/g'
+mut_script decision-wrong '"permissionDecision":"ask"' '"permissionDecision":"allow"'
+mut_script event-name-wrong '"hookEventName":"PreToolUse"' '"hookEventName":"PostToolUse"'
+mut_script tool-key-off '"tool_name" *: *"' '"tool_namex" *: *"'
+mut_text readme-aider-heading README.md '## Aider setup' '## Aider'
+mut_text readme-guard-heading README.md '## Client guardrails (Claude Code)' '## Guardrails'
+mut_text readme-bash-matcher README.md '"matcher": "Bash",' '"matcher": "Shell",'
+mut_text reference-g1-row references/client-guardrails.md '| G1 | `Bash` | the words `git` and `push` both appear in the input | exit 2, blocked |' '| G1 | removed |'
+mut_text reference-codex-limit references/client-guardrails.md 'and a Codex hook is `NOT VERIFIED`.' 'and a Codex hook exists.'
+mut_text reference-headless-limit references/client-guardrails.md '- A headless run: an `ask` is denied, so G2 blocks a commit made there.' '- A headless run.'
+mut_text portability-windows references/portability.md 'needs Git Bash as the hook shell and is `NOT VERIFIED`.' 'needs Git Bash.'
+mut_text documentation-section references/official-documentation.md '## AI Clients and Local Model Servers' '## Clients'
+mut_text projection-sentence references/subagent-projection.md 'settings also run inside subagents, and `references/client-guardrails.md` carries' 'settings run, and a reference carries'
+mut_text inventory-line workflows/system-validation.md '- references/client-guardrails''.md' '- references/client-guardrails-x.md'
+printf 'V3.43 probe: mutations detected=%s of %s\n' "$md" "$mt"
+[ "$mt" -eq 39 ] || fail_case "the mutation list holds $mt mutations, not 39"
+[ "$failures" -eq 0 ] && echo "V3.43 PASS" || echo "V3.43 FAIL"
+[ "$failures" -eq 0 ]
+```
+
+- V3.44 the advanced quality report (R-228). The block extracts the `crap_report` block from the section "Complexity and CRAP" of `workflows/advanced-quality.md`, asserts that it parses under `sh -n`, and runs it on fixture input, so it starts no analysis tool and reads no project. Each case asserts the exit status, the standard output, and the standard error by exact text. The valid cases cover the ten examples of the decision record 0016 (for example the complexity 5 with coverage 50 gives 8.1, the complexity 4 with coverage 75 gives 4.3 by the half-up rule, and the complexity 999 with no coverage gives 999000.0), two cases whose value rounds up only through the half-up term, the coverage bounds 0.0 and 100.0, a name with spaces, an empty input, blank lines, the order of several records, and a last line with no newline. The rejected cases cover a complexity of 0, 1000, 9999, 1.5, text, a sign, an exponent, a hexadecimal form, `nan`, `inf`, a leading space, a leading zero, and an empty field; a coverage of 101, -1, 100.5, 87.55, a carriage return, an exponent, `nan`, a leading or trailing dot, text, a leading space, and an empty field; a missing, an extra, and a single field; a line of spaces; and a bad line after good lines and before good lines, each with status 2, no standard output, and the message with its line number. The cases run under sh, bash, dash, and zsh with the default awk, and under each of `awk`, `gawk`, `mawk`, and `nawk` with sh; a shell or an awk that is not installed is printed as an informational line that starts with `INFO V3.44`, so the report names what did not run. A text check reads the sections and sentences of the workflow, its pointer in `workflows/project-validation.md`, the section and the pinned row of `references/official-documentation.md`, the section of `README.md`, the matrix row, the inventory line, the index line, and the decision record; the document check runs the `artifact_path_check` detector (ARTIFACT-001), the exact patterns of section 6.3, and the retired wordings of section 6.6 over the workflow and the decision record. The mutations change one line of the extracted block or of a copy of a document and must be reported by the cases or the text check, and their number is asserted. Limits: the block proves the formula function and the texts; it does not prove the extraction of complexity or coverage from a tool report, the files each tool creates, the time bound, the exit status of any tool, or the behavior of any tool, because no tool is run; the procedure on a real project is `NOT VERIFIED` until a live run or the written acceptance of the user. The fixture directory is removed by a trap.
+
+```sh
+root=$(pwd)
+wf="$root/workflows/advanced-quality.md"
+failures=0
+fail_case() { echo "FAIL V3.44: $1"; failures=1; }
+for t in awk grep sed tr head cut cmp mktemp cp env ln printf sh; do
+  command -v "$t" > /dev/null 2>&1 || { echo "NOT VERIFIED V3.44: $t is not available"; exit 2; }
+done
+fx="$(mktemp -d "${TMPDIR:-/tmp}/v344.XXXXXX")" || exit 2
+trap 'rm -rf "$fx"' EXIT INT TERM
+[ -f "$wf" ] || { echo "FAIL V3.44: workflows/advanced-quality.md is missing"; echo "V3.44 FAIL"; exit 1; }
+awk '/^### Complexity and CRAP/ { s = 1; next } s && /^[`][`][`]sh$/ { f = 1; next } f && /^[`][`][`]$/ { exit } f { print }' "$wf" > "$fx/crap.sh"
+[ -s "$fx/crap.sh" ] || fail_case "the section Complexity and CRAP holds no sh block"
+grep -q '^crap_report() {' "$fx/crap.sh" || fail_case "the block does not define crap_report"
+sh -n "$fx/crap.sh" || fail_case "the crap_report block does not parse"
+
+# One directory per awk, so that the first awk on PATH is the awk under test.
+awk_dirs=""; awk_missing=""
+for a in awk gawk mawk nawk; do
+  if command -v "$a" > /dev/null 2>&1; then
+    mkdir -p "$fx/bin-$a"; ln -s "$(command -v "$a")" "$fx/bin-$a/awk"; awk_dirs="$awk_dirs $a"
+  else
+    echo "INFO V3.44: $a is not available; its cases did not run"; awk_missing="$awk_missing $a"
+  fi
+done
+
+cs_shell=sh; cs_bin="$fx/bin-awk"; cs_file="$fx/crap.sh"; c_rc=0; c_out=""; c_err=""
+crap_run() { # stdin text is in $fx/in; sets c_rc c_out c_err
+  env -i PATH="$cs_bin:$PATH" "$cs_shell" -c '. "$1"; crap_report' sh "$cs_file" < "$fx/in" > "$fx/out" 2> "$fx/err"
+  c_rc=$?
+  c_out=$(cat "$fx/out"); c_err=$(cat "$fx/err")
+}
+exp_ok() { # $1 = name, $2 = input as a printf format, $3 = expected output as a printf format
+  printf "$2" > "$fx/in"; eo=$(printf "$3")
+  crap_run
+  if [ "$c_rc" -ne 0 ] || [ "$c_out" != "$eo" ] || [ -n "$c_err" ]; then echo "$1: rc=$c_rc out=[$c_out] err=[$c_err]"; fi
+}
+exp_bad() { # $1 = name, $2 = input as a printf format, $3 = the line number the message names
+  printf "$2" > "$fx/in"
+  crap_run
+  if [ "$c_rc" -ne 2 ] || [ -n "$c_out" ] || [ "$c_err" != "crap_report: invalid record at line $3" ]; then echo "$1: rc=$c_rc out=[$c_out] err=[$c_err]"; fi
+}
+crap_cases() { # $1 = shell, $2 = the awk directory, $3 = the file that defines crap_report; prints one line for each defect
+  cs_shell=$1; cs_bin=$2; cs_file=$3
+  exp_ok ok-5-50 'F\t5\t50\n' 'F\t8.1\n'
+  exp_ok ok-10-0 'F\t10\t0\n' 'F\t110.0\n'
+  exp_ok ok-10-100 'F\t10\t100\n' 'F\t10.0\n'
+  exp_ok ok-2-0 'F\t2\t0\n' 'F\t6.0\n'
+  exp_ok ok-1-100 'F\t1\t100\n' 'F\t1.0\n'
+  exp_ok ok-3-75 'F\t3\t75\n' 'F\t3.1\n'
+  exp_ok ok-4-75-half-up 'F\t4\t75\n' 'F\t4.3\n'
+  exp_ok ok-12-75-half-up 'F\t12\t75\n' 'F\t14.3\n'
+  exp_ok ok-5-87.5 'F\t5\t87.5\n' 'F\t5.0\n'
+  exp_ok ok-7-33.3 'F\t7\t33.3\n' 'F\t21.5\n'
+  exp_ok ok-999-0 'F\t999\t0\n' 'F\t999000.0\n'
+  exp_ok ok-1-1.7-rounds-up 'F\t1\t1.7\n' 'F\t2.0\n'
+  exp_ok ok-2-21.3-rounds-up 'F\t2\t21.3\n' 'F\t4.0\n'
+  exp_ok ok-7-100.0 'F\t7\t100.0\n' 'F\t7.0\n'
+  exp_ok ok-1-0.0 'F\t1\t0.0\n' 'F\t2.0\n'
+  exp_ok ok-name-spaces 'my func (a b)\t5\t50\n' 'my func (a b)\t8.1\n'
+  exp_ok ok-empty '' ''
+  exp_ok ok-blank-lines '\nA\t1\t100\n\n' 'A\t1.0\n'
+  exp_ok ok-order 'A\t1\t100\nB\t2\t100\n' 'A\t1.0\nB\t2.0\n'
+  exp_ok ok-no-final-newline 'A\t1\t100' 'A\t1.0\n'
+  exp_bad bad-c-0 'A\t0\t50\n' 1
+  exp_bad bad-c-1000 'A\t1000\t50\n' 1
+  exp_bad bad-c-9999 'A\t9999\t50\n' 1
+  exp_bad bad-c-fraction 'A\t1.5\t50\n' 1
+  exp_bad bad-c-text 'A\tabc\t50\n' 1
+  exp_bad bad-c-sign 'A\t+5\t50\n' 1
+  exp_bad bad-c-exponent 'A\t1e2\t50\n' 1
+  exp_bad bad-c-hex 'A\t0x10\t50\n' 1
+  exp_bad bad-c-nan 'A\tnan\t50\n' 1
+  exp_bad bad-c-inf 'A\tinf\t50\n' 1
+  exp_bad bad-c-space 'A\t 5\t50\n' 1
+  exp_bad bad-c-leading-zero 'A\t05\t50\n' 1
+  exp_bad bad-c-empty 'A\t\t50\n' 1
+  exp_bad bad-cov-101 'A\t5\t101\n' 1
+  exp_bad bad-cov-negative 'A\t5\t-1\n' 1
+  exp_bad bad-cov-100.5 'A\t5\t100.5\n' 1
+  exp_bad bad-cov-two-decimals 'A\t5\t87.55\n' 1
+  exp_bad bad-cov-carriage-return 'A\t5\t50\r\n' 1
+  exp_bad bad-cov-exponent 'A\t5\t1e2\n' 1
+  exp_bad bad-cov-nan 'A\t5\tnan\n' 1
+  exp_bad bad-cov-leading-dot 'A\t5\t.5\n' 1
+  exp_bad bad-cov-trailing-dot 'A\t5\t5.\n' 1
+  exp_bad bad-cov-text 'A\t5\tabc\n' 1
+  exp_bad bad-cov-space 'A\t5\t 50\n' 1
+  exp_bad bad-cov-empty 'A\t5\t\n' 1
+  exp_bad bad-missing-field 'A\t5\n' 1
+  exp_bad bad-four-fields 'A\t5\t50\tx\n' 1
+  exp_bad bad-one-field 'A\n' 1
+  exp_bad bad-spaces-line '   \n' 1
+  exp_bad bad-after-good 'A\t1\t100\nB\t0\t50\n' 2
+  exp_bad bad-before-good 'B\t0\t50\nA\t1\t100\n' 1
+  exp_bad bad-after-blank-lines '\n\nA\t0\t50\n' 3
+  echo end
+}
+
+for sh_name in sh bash dash zsh; do
+  if ! command -v "$sh_name" > /dev/null 2>&1; then echo "INFO V3.44: $sh_name is not available; its cases did not run"; awk_missing="$awk_missing $sh_name"; continue; fi
+  crap_cases "$sh_name" "$fx/bin-awk" "$fx/crap.sh" > "$fx/cases-$sh_name" 2>&1
+  grep -qx end "$fx/cases-$sh_name" || fail_case "the cases did not complete under $sh_name"
+  grep -vx end "$fx/cases-$sh_name" > "$fx/defects-$sh_name"
+  while IFS= read -r d; do fail_case "$sh_name with awk: $d"; done < "$fx/defects-$sh_name"
+done
+for a in $awk_dirs; do
+  crap_cases sh "$fx/bin-$a" "$fx/crap.sh" > "$fx/cases-awk-$a" 2>&1
+  grep -qx end "$fx/cases-awk-$a" || fail_case "the cases did not complete under $a"
+  grep -vx end "$fx/cases-awk-$a" > "$fx/defects-awk-$a"
+  while IFS= read -r d; do fail_case "sh with $a: $d"; done < "$fx/defects-awk-$a"
+done
+
+# The document check: the new documents hold no unresolved path, client directory, temporary path, or retired wording.
+oc="$root/workflows/output-compliance.md"
+sed -n '/^artifact_path_check() {/,/^}/p' "$oc" > "$fx/art.sh"
+[ -s "$fx/art.sh" ] || fail_case "artifact_path_check is not defined in workflows/output-compliance.md"
+art_out=$( . "$fx/art.sh"; artifact_path_check "$root" workflows/advanced-quality.md docs/decisions/0016-advanced-quality.md 2>&1 )
+[ -z "$art_out" ] || fail_case "ARTIFACT-001 reports: $(printf '%s' "$art_out" | head -n 1)"
+for d in workflows/advanced-quality.md docs/decisions/0016-advanced-quality.md; do
+  [ -f "$root/$d" ] || { fail_case "$d is missing"; continue; }
+  if grep -nE '~?/\.[c]laude|~?/\.[c]odex|~?/\.[c]onfig/opencode|/[t]mp/|/var/[f]olders/' "$root/$d" > "$fx/portability.out"; then
+    fail_case "$d names a client directory or a temporary path (section 6.3): $(head -n 1 "$fx/portability.out")"
+  fi
+done
+awk '/^## Superseded Phrasings/ { found = 1; next } /^## / { found = 0 } found' "$root/references/mandatory-rules.md" \
+  | grep -E '^\| [^-|]' | tail -n +2 | cut -d'|' -f2 | sed 's/^ *//; s/ *$//' > "$fx/retired.txt"
+while IFS= read -r retired; do
+  [ -z "$retired" ] && continue
+  for d in workflows/advanced-quality.md docs/decisions/0016-advanced-quality.md; do
+    [ -f "$root/$d" ] || continue
+    if grep -qiF -- "$retired" "$root/$d"; then fail_case "$d holds a retired wording: $retired"; fi
+  done
+done < "$fx/retired.txt"
+
+# The text check: the sections, rows, and sentences the documents must carry.
+aq_text_check() { # $1 = a repository root; prints one FAIL line for each missing text
+  at_root=$1
+  at_need() { tr '\n' ' ' < "$at_root/$1" | tr -s ' ' | grep -qF -- "$2" || echo "FAIL V3.44: $1 lacks: $2"; }
+  at_need workflows/advanced-quality.md '# Advanced Quality Workflow'
+  at_need workflows/advanced-quality.md '## When It Applies'
+  at_need workflows/advanced-quality.md '## Safety'
+  at_need workflows/advanced-quality.md '## Step 2: The Measures'
+  at_need workflows/advanced-quality.md '### Duplication'
+  at_need workflows/advanced-quality.md '### Mutation'
+  at_need workflows/advanced-quality.md '## Missing Tools'
+  at_need workflows/advanced-quality.md 'CRAP(m) = comp(m)^2 * (1 - cov(m)/100)^3 + comp(m)'
+  at_need workflows/advanced-quality.md 'The thresholds belong to the project. This workflow cites no threshold number'
+  at_need workflows/advanced-quality.md 'record `git status --porcelain --untracked-files=all --ignored` and the HEAD'
+  at_need workflows/advanced-quality.md 'The yes that starts the run names the paths the tools are expected to create.'
+  at_need workflows/advanced-quality.md '`run outputs:` line'
+  at_need workflows/advanced-quality.md '**M-137 does not govern this run.**'
+  at_need workflows/advanced-quality.md 'The group mechanism is `NOT VERIFIED` until a live run.'
+  at_need workflows/advanced-quality.md '`scope not mapped`'
+  at_need workflows/advanced-quality.md 'CRAP values are not comparable across tools or definitions.'
+  at_need workflows/advanced-quality.md 'A tool that reports a function only above its threshold gives no value below it.'
+  at_need workflows/advanced-quality.md '| PMD CPD | 4 for duplication, 5 for a recoverable error | its page; which code wins when both occur is `NOT VERIFIED` |'
+  at_need workflows/advanced-quality.md '- Stryker.NET: `NOT VERIFIED`, because its run command and changed-files option'
+  at_need workflows/advanced-quality.md 'one installation package under `workflows/dependency-assessment.md`'
+  at_need workflows/advanced-quality.md 'This workflow was not run on a real project in the change that created it.'
+  at_need workflows/project-validation.md '9. the advanced quality report of `workflows/advanced-quality.md`, offered when'
+  at_need workflows/project-validation.md 'add its `ADVANCED QUALITY` block'
+  at_need references/official-documentation.md '## Advanced Quality Tools'
+  at_need references/official-documentation.md 'consulted on 2026-12-15. Most pages show no version'
+  at_need references/official-documentation.md '| https://docs.phpunit.de/en/11.5/code-coverage.html | PHPUnit 11.5 |'
+  at_need README.md '### Advanced quality'
+  at_need README.md 'has not been run on a real project yet.'
+  at_need references/system-workflow-regression-matrix.md '| R-228 | F7 advanced quality'
+  at_need workflows/system-validation.md '- workflows/advanced-quality''.md'
+  at_need workflows/system-validation.md '- V3.44 the advanced quality report (R-228): the'
+  at_need docs/decisions/0016-advanced-quality.md 'Design patterns: 0 selected'
+}
+text_defects=$(aq_text_check "$root")
+[ -z "$text_defects" ] || { printf '%s\n' "$text_defects"; failures=1; }
+
+# The mutations: each changes one line of a copy and must be reported by its cases or its text check.
+mt=0; md=0
+mut_script() { # $1 = name, $2 = the text to replace (once in the block), $3 = its replacement
+  mt=$((mt + 1))
+  ms_n=$(grep -cF -- "$2" "$fx/crap.sh")
+  [ "$ms_n" -eq 1 ] || { fail_case "mutation $1 targets $ms_n lines, not 1"; return; }
+  OLD=$2 NEW=$3 awk '{ i = index($0, ENVIRON["OLD"]); if (i > 0) { $0 = substr($0, 1, i - 1) ENVIRON["NEW"] substr($0, i + length(ENVIRON["OLD"])) } print }' "$fx/crap.sh" > "$fx/m.sh"
+  if cmp -s "$fx/m.sh" "$fx/crap.sh"; then fail_case "mutation $1 changed nothing"; return; fi
+  crap_cases sh "$fx/bin-awk" "$fx/m.sh" > "$fx/m.out" 2>&1
+  if grep -qvx end "$fx/m.out"; then md=$((md + 1)); else fail_case "mutation $1 was not detected"; fi
+}
+mut_text() { # $1 = name, $2 = the file, $3 = the text to replace (once in the file), $4 = its replacement
+  mt=$((mt + 1))
+  mx_n=$(grep -cF -- "$3" "$root/$2")
+  [ "$mx_n" -eq 1 ] || { fail_case "mutation $1 targets $mx_n lines, not 1"; return; }
+  rm -rf "$fx/t"; mkdir -p "$fx/t"
+  for f in workflows/advanced-quality.md workflows/project-validation.md references/official-documentation.md README.md references/system-workflow-regression-matrix.md workflows/system-validation.md docs/decisions/0016-advanced-quality.md; do
+    [ -f "$root/$f" ] || continue
+    mkdir -p "$fx/t/$(dirname "$f")"; cp "$root/$f" "$fx/t/$f"
+  done
+  OLD=$3 NEW=$4 awk '{ i = index($0, ENVIRON["OLD"]); if (i > 0) { $0 = substr($0, 1, i - 1) ENVIRON["NEW"] substr($0, i + length(ENVIRON["OLD"])) } print }' "$root/$2" > "$fx/t/$2"
+  if cmp -s "$fx/t/$2" "$root/$2"; then fail_case "mutation $1 changed nothing"; return; fi
+  case "$(aq_text_check "$fx/t")" in *"FAIL V3.44"*) md=$((md + 1)) ;; *) fail_case "mutation $1 was not detected" ;; esac
+}
+mut_script complexity-regex-loose 'c !~ /^[1-9][0-9]?[0-9]?$/' 'c !~ /^[0-9]+$/'
+mut_script complexity-zero-allowed '[1-9][0-9]?[0-9]?' '[0-9][0-9]?[0-9]?'
+mut_script complexity-four-digits '[1-9][0-9]?[0-9]?$/' '[1-9][0-9]?[0-9]?[0-9]?$/'
+mut_script coverage-100-any-decimal '100(\.0)?|' '100(\.[0-9])?|'
+mut_script coverage-100-point-zero-off '100(\.0)?|' '100|'
+mut_script coverage-trailing-dot '(\.[0-9])?)$/' '(\.[0-9]?)?)$/'
+mut_script coverage-start-anchor-off '/^(100' '/(100'
+mut_script complement-wrong 'd = 1000 - q' 'd = 100 - q'
+mut_script half-up-term-off '+ 500000' '+ 0'
+mut_script fraction-ignored 'q = parts[1] * 10 + parts[2]' 'q = parts[1] * 10'
+mut_script format-rounding-off '(t + 50)' '(t + 0)'
+mut_script complexity-weight 'return first + 1000 * c' 'return first + 100 * c'
+mut_script whole-wrong 'int(tenths / 10)' 'int(tenths / 100)'
+mut_script fraction-digit-wrong 'tenths - whole * 10' 'tenths - whole * 9'
+mut_script field-count-off 'NF != 3 || ' ''
+mut_script exit-code 'exit 2' 'exit 1'
+mut_script valid-flag-off 'valid = 0' 'valid = 1'
+mut_script end-guard-off 'END { if (valid) for' 'END { for'
+mut_script blank-skip-off '$0 == "" { next }' '$0 == "x" { next }'
+mut_script field-separator-off 'FS = "\t"' 'FS = " "'
+mut_script message-off 'invalid record at line %d' 'invalid record %d'
+mut_script stderr-off '> "/dev/stderr"' '> "/dev/null"'
+mut_script output-separator-off '$1 "\t" crap_format' '$1 " " crap_format'
+mut_text workflow-formula workflows/advanced-quality.md 'CRAP(m) = comp(m)^2 * (1 - cov(m)/100)^3 + comp(m)' 'CRAP(m) = comp(m)'
+mut_text workflow-no-threshold workflows/advanced-quality.md 'This workflow cites no threshold number' 'This workflow cites a threshold number'
+mut_text workflow-run-outputs workflows/advanced-quality.md '`run outputs:` line' 'run output line'
+mut_text workflow-status-record workflows/advanced-quality.md '--ignored` and the HEAD' '--ignored` and the branch'
+mut_text workflow-m137 workflows/advanced-quality.md '**M-137 does not govern this run.**' '**M-137 governs this run.**'
+mut_text workflow-group-limit workflows/advanced-quality.md 'The group mechanism is `NOT VERIFIED`' 'The group mechanism is verified'
+mut_text workflow-scope-not-mapped workflows/advanced-quality.md '`scope not mapped`' '`mapped`'
+mut_text workflow-comparable workflows/advanced-quality.md 'CRAP values are not comparable across tools or' 'CRAP values are comparable across tools or'
+mut_text workflow-below-threshold workflows/advanced-quality.md 'A tool that reports a function only above its threshold gives no value below' 'A tool that reports a function gives a value below'
+mut_text workflow-pmd-row workflows/advanced-quality.md '| PMD CPD | 4 for duplication, 5 for a recoverable error | its page; which code wins when both occur is `NOT VERIFIED` |' '| PMD CPD | 0 |'
+mut_text workflow-stryker-net workflows/advanced-quality.md '- Stryker.NET: `NOT VERIFIED`, because its run command and changed-files option' '- Stryker.NET: verified, because its run command and changed-files option'
+mut_text workflow-real-project-limit workflows/advanced-quality.md 'This workflow was not run on a real project in the change that created it.' 'This workflow was run.'
+mut_text pointer-item-9 workflows/project-validation.md '9. the advanced quality report of `workflows/advanced-quality.md`, offered when' '9. a report, offered when'
+mut_text documentation-section references/official-documentation.md '## Advanced Quality Tools' '## Quality Tools'
+mut_text documentation-pinned-row references/official-documentation.md '| https://docs.phpunit.de/en/11.5/code-coverage.html | PHPUnit 11.5 |' '| removed | PHPUnit 11.5 |'
+mut_text readme-section README.md '### Advanced quality' '### Quality'
+mut_text matrix-row references/system-workflow-regression-matrix.md '| R-228 | F7 advanced quality' '| R-228 | F7 quality'
+mut_text inventory-line workflows/system-validation.md '- workflows/advanced-quality''.md' '- workflows/advanced-quality-x.md'
+mut_text record-patterns docs/decisions/0016-advanced-quality.md 'Design patterns: 0 selected' 'Design patterns: none'
+printf 'V3.44 probe: mutations detected=%s of %s\n' "$md" "$mt"
+[ "$mt" -eq 42 ] || fail_case "the mutation list holds $mt mutations, not 42"
+[ "$failures" -eq 0 ] && echo "V3.44 PASS (awks run:$awk_dirs; not run:${awk_missing:- none})" || echo "V3.44 FAIL"
 [ "$failures" -eq 0 ]
 ```

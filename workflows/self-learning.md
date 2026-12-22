@@ -57,26 +57,34 @@ whether a lesson is enforced without reading every entry.
 - **Columns:** `id`, `scope`, `status`, `check`, `source`, `date`, `path`. The
   entry prose stays in its own file under `learnings/<scope>/`; the index holds
   only the metadata.
+- **Conventions:** the `date` column is `YYYY-MM-DD`. An empty `check` column
+  or `-` means the entry has no check.
 - **ID:** `L-<yyyymmdd>-<slug>`, where the slug is ASCII letters, digits, and
   hyphens, with a bounded length. The same normalization applies to every path
-  component (Neutral Store rules).
+  component (Neutral Store rules). A gate row uses the id grammar of the Skill
+  Gate (Phase 4).
 - **Statuses and transitions:**
 
 | Status | Meaning | Reached by |
 |---|---|---|
 | `observed` | One signal, not yet confirmed | Capture from a finding |
 | `aprendido` | Confirmed by evidence, has an entry, no enforcing check yet | Evidence confirmed |
-| `enforced` | Has a check in the repository, and the check passes | Gap closure merged into the working tree and `system-audit` passes for that check |
-| `repetido` | An enforced entry whose check failed on a task | Task check failed; the check is reopened as a gap |
+| `enforced` | Has a check in the repository, and the check passes | Gap closure merged into the working tree and `system-audit` passes for that check; from `repetido`, when its gate row is `gate-applied` and the check passes on a later task |
+| `repetido` | An enforced entry whose check failed on a task | Task check failed; a gate record is opened for the unit that should have prevented the error |
 | `superseded` | The evidence contradicts the entry | Evidence contradicts it; the replacement ID is recorded |
 
+- **Leaving `repetido`:** a `gate-rejected` row keeps the entry `repetido`, with
+  the reason in the gate file; a `gate-proposed` row that nobody decides keeps
+  it `repetido` and is reported by Phase 1; when the entry becomes
+  `superseded`, the same index write closes its open gate rows as
+  `gate-rejected` with the reason "entry superseded".
 - **Deduplication:** before a new row is added, the normalized title is compared
   with the existing rows. A match is merged into the existing row, never added
-  as a duplicate.
+  as a duplicate. Gate rows are exempt: their ids are unique by construction.
 - **Scope:** an entry is `global` only when its evidence is not specific to one
   project. An entry whose evidence names one project keeps that project's scope.
 - **Writes:** only the learning cycle of `workflows/task-to-code.md` writes the
-  index. Each write replaces the file as a whole after the change is computed,
+  index and the gate files. Each write replaces the file as a whole after the change is computed,
   so an interrupted run never leaves a half-written row.
 
 ## Audit Memory (M-125)
@@ -165,7 +173,9 @@ At the start of every task, before analysis or implementation:
 1. Resolve the store root and the scope for the task: `<repo-slug>` for the
    project, plus `global` for system-wide lessons.
 2. Read the entries of both scopes. They are small prose files; read them
-   completely.
+   completely. Read the gate rows of the index as well, and report each
+   `gate-proposed` row as an open proposal with its id. A gate file is not an
+   entry, and Phase 1 never applies a proposal.
 3. Apply every entry that is relevant to the task, and say which ones
    applied when reporting.
 4. When an entry applies, follow it. **Repeating a lesson the store already
@@ -212,7 +222,8 @@ Do not create a learning for a one-off event with no reusable signal.
 ## Evaluate Findings (every task)
 
 The learning cycle of `workflows/task-to-code.md` ("Learning Cycle") classifies
-each finding of the independent audit with this table. When the
+each finding of the independent audit, and each failing check of step 1, with
+this table. When the
 Risk-proportional audit (M-136) does not start the auditor for an R1 task, there
 are no auditor findings to classify, and there is no repetition either, because
 the skip requires `repeats: 0`. The class decides the
@@ -221,9 +232,9 @@ action; no class captures a one-off event.
 | Class | Test | Action |
 |---|---|---|
 | Task defect | The finding is in code the task creates or changes, and no store entry covers it | Fix it in the task |
-| System gap | An existing rule, check, or workflow of ai-engineering would not have caught it | Record it and close it (Phase 4) |
-| Learned, not enforced | A store entry covers it, but its check did not catch it | Close the check gap (Phase 4) |
-| Repetition | A store entry is enforced and its check failed on this change | Defect of the task, and a check bug to record |
+| System gap | An existing rule, check, or workflow of ai-engineering would not have caught it | Record it and close it through the Skill Gate (Phase 4) |
+| Learned, not enforced | A store entry covers it, but its check did not catch it | Close the check gap through the Skill Gate (Phase 4) |
+| Repetition | A store entry is enforced or `repetido` and its check failed on this change | Defect of the task, and a gate record: `EXTEND` of the unit that should have prevented the error |
 | No action | Not reusable, or a one-off with no reusable signal | Report only |
 
 A finding is a system gap only when the evidence names the missing rule or
@@ -251,7 +262,8 @@ one context, and supported by evidence.
 
 Promotion means changing the canonical knowledge layer — a Skill, a workflow,
 `AGENTS.md`, or a reference — to close a gap the evaluation found. It is applied
-automatically with these limits:
+automatically with these limits; a Skill write is the exception, because it
+passes the Skill Gate below and waits for the user's approval:
 
 - the change lands only in the working tree of the ai-engineering repository,
   on the branch the user prepared; the agent never commits, pushes, or merges
@@ -268,6 +280,171 @@ automatically with these limits:
 Never promote a lesson as a change that bypasses the system's own
 guardrails, and never weaken a safety, quality, or cost rule in the name of
 learning.
+
+### Skill Gate (M-138)
+
+Skill Gate before any Skill write (M-138): an agent never creates, changes, or removes a Skill at once. Whatever
+starts the write (a gap found by the learning cycle, a user request, or the install of an external Skill), the
+gate runs first, and the Skill is written only after the user approves its proposal. The instructions require
+this; nothing in the repository proves that an agent followed it.
+
+**Scope.** Any creation, change, or removal under `skills/<name>/`. Updating the pin of an external Skill is a
+change of that Skill, and the approval that the pin update already needs is its approval. The move of a `synced`
+folder out of `skills/` by `workflows/bootstrap.md` is not an agent edit of Skill content and is exempt. A Skill
+write always happens inside a task, because the scope manifest of the task is approved at alignment (M-90, M-91).
+A conversation that is not a task may propose a Skill, cannot write it, and leaves no record.
+
+**1. Diagnose the cause.** Record one cause. It does not restrict the output.
+
+| Cause | Meaning |
+|---|---|
+| `instruction` | A rule, prompt, or workflow text is missing, ambiguous, or wrong |
+| `context` | The agent lacked the information at the point of decision: not loaded, not available, or stale |
+| `tool` | A command, permission, or tool is absent, fails, or was misused |
+| `bug` | A check or code of the system is defective |
+
+A request or an install has no error. Its cause field is `need`: the problem the Skill solves, in one sentence.
+
+**2. Review the coverage.** Read the existing Skills, workflows, store entries, and detectors that could cover the
+finding or the need, and record what was read. Reuse comes before adjusting, and adjusting before creating.
+
+**3. Choose one output.**
+
+| Output | Meaning |
+|---|---|
+| `USE_EXISTING` | An existing Skill, workflow, entry, or detector covers it; nothing is written |
+| `NO_ACTION` | A one-off, or not reusable; nothing is written |
+| `EXTEND` | Change an existing Skill, workflow, reference, detector, or check, or remove a Skill |
+| `GUARDRAIL` | Add a deterministic control that blocks the violation |
+| `CREATE` | A new Skill or workflow |
+
+An `EXTEND` record states why `USE_EXISTING` was rejected. A `CREATE` record states why `USE_EXISTING` and `EXTEND`
+were rejected. A `GUARDRAIL` record, which creates a new control, states why `EXTEND` of an existing check did not
+suffice. A check that already exists and missed the error is `EXTEND` of that check; `GUARDRAIL` is for an error
+with no check. The class or path decides which outputs are allowed:
+
+| Class or path | Allowed outputs |
+|---|---|
+| Task defect | None: no gate record |
+| No action | None: no gate record |
+| System gap | `EXTEND`, `GUARDRAIL`, `CREATE`; or, when the coverage review shows it is covered, reclassified and closed with `USE_EXISTING` or `NO_ACTION` |
+| Learned, not enforced | `EXTEND` of the check that missed; `GUARDRAIL` when no check exists and a deterministic check can express it; `EXTEND` of the instruction or workflow text that carries the lesson when no deterministic check can express it |
+| Repetition | `EXTEND` of the unit that should have prevented the error before the check ran (a workflow step, an instruction, or the place where the check runs); `CREATE` when no such unit exists |
+| User request or external Skill install | Any of the five |
+
+A recurrence is a finding of class Learned, not enforced or Repetition. It never ends in `NO_ACTION` or
+`USE_EXISTING`, so the system learns from an error it already recorded. A finding that enters the gate and is
+reclassified leaves a row, closed with no write, and is reported with the class it was reclassified to.
+
+**4. Approve.** The approval point is Phase 5 of `workflows/task-to-code.md`. Its alignment summary shows the
+diagnosis, the coverage reviewed, the proposed output, and the scope manifest that names the Skill path. The user's
+quoted answer (M-92) is the approval, and Phase 10 writes the Skill only after it. An explicit user request that
+names the Skill, quoted, is also an approval; when the output disagrees with the request, the agent reports the
+output and the user decides. Outputs that do not write a Skill keep the limits of this phase. A pending approval of
+a Skill that the user requested is an unfinished requirement, not an open item that lets the task finish.
+
+**Delivery of a new Skill.** A new Skill is a directory `skills/<name>/` that does not exist at the commit named in
+`evals/registry.md`, whether it is created or imported from outside. It takes two tasks. In task A, the quoted
+approval of Phase 5 names the path of the evaluation root and the budget ceiling; the candidate is written only in
+that root, its specification `evals/skills/<name>.md` is written in the repository, the SHA-256 of the candidate is
+recorded in the `Gate` field, and the pending eval is recorded `NOT DONE` in the checkpoint until the user accepts in
+writing, quoted, that the Skill stays pending. A run session that the user starts runs the eval (`evals/TEMPLATE.md`),
+and the user quotes its result id in the Phase 5 approval of task B. In task B, the candidate is copied, byte for byte,
+into `skills/<name>/`, its row in `evals/registry.md` is `passed`, and the routing lists are updated. A change to a
+legacy Skill needs no eval, and a rename is a new Skill.
+
+**5. Record.** The record is first made in the `Gate` field of the task checkpoint. The learning cycle of the same
+task converts it into a gate file and an index row at its step 4, and no later task converts an earlier one.
+
+- **File:** `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/learnings/<scope>/gates/<id>.md`. The scope follows
+  the rule of an entry, except that a row whose output writes under `skills/` of the ai-engineering repository is
+  `global`.
+- **Key:** `gate_key` of the check or detector identifier the error concerns, or, when none, of the rule or entry
+  slug; for a request or an install, of `skill-<name>`.
+- **Id:** `G.<key>.<yyyymmdd>.<nn>`, with `nn` from `01` to `99` for the key and the day, allocated by
+  `gate_next_nn`. A key never holds a `.`, so a prefix cannot collide.
+- **`R`:** the number of earlier gate rows with the prefix `G.<key>.` plus the entry rows dated on or before the
+  record whose `check` column, or, when it is empty or `-`, whose slug, gives the key through `gate_key`. The
+  originating entry counts. `R` is a field of the record; no decision reads it. Two keys for one error undercount it.
+- **Fields:** scope, date, the error or the need, the cause, the coverage reviewed, the output with its
+  justification, `R`, the status, the related entry or criterion, and, for a Skill write, the approval quote and
+  its turn.
+- **Index row:** the id, the scope, the status, the check column (the detector id, or `-`), the source, the date,
+  and the path.
+
+The learning cycle computes the key, the id, `nn`, and `R` with these functions before it writes a gate path:
+
+```sh
+# $1 = a candidate text. Prints the key: lowercase, characters outside a-z0-9 become -, runs of - collapse,
+# cut at 40, then - trimmed at both ends. Exits 1 and prints nothing when the key is empty.
+gate_key() {
+  gk_key=$(printf '%s' "$1" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C sed 's/[^a-z0-9]/-/g; s/--*/-/g' |
+    cut -c1-40 | LC_ALL=C sed 's/^-*//; s/-*$//')
+  [ -n "$gk_key" ] || return 1
+  printf '%s\n' "$gk_key"
+}
+
+# $1 = an id, $2 (optional) = index.tsv. Exits 0 when the id is G.<key>.<yyyymmdd>.<nn> with a valid key, an
+# eight-digit date, and nn from 01 to 99. With $2, exits 1 when the id is already a row.
+gate_id_valid() {
+  case "$1" in G.*.????????.??) ;; *) return 1 ;; esac
+  gi_rest=${1#G.}; gi_nn=${gi_rest##*.}; gi_rest=${gi_rest%.*}; gi_d=${gi_rest##*.}; gi_key=${gi_rest%.*}
+  case "$gi_nn" in 0[1-9]|[1-9][0-9]) ;; *) return 1 ;; esac
+  case "$gi_d" in [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) ;; *) return 1 ;; esac
+  [ -n "$gi_key" ] && [ "${#gi_key}" -le 40 ] || return 1
+  case "$gi_key" in *[!a-z0-9-]*|-*|*-) return 1 ;; esac
+  if [ -n "${2:-}" ] && [ -f "$2" ]; then
+    awk -F'\t' -v i="$1" '$1 == i { f = 1 } END { exit f ? 0 : 1 }' < "$2" && return 1
+  fi
+  return 0
+}
+
+# $1 = index.tsv, $2 = key, $3 = date YYYYMMDD, $4 = nn (99 for a record not yet numbered). Prints R.
+gate_r() {
+  [ -f "$1" ] || { echo 0; return 0; }
+  awk -F'\t' -v key="$2" -v d="$3" -v n="$4" '
+    function norm(s,   t) { t = tolower(s); gsub(/[^a-z0-9]/, "-", t); gsub(/--+/, "-", t)
+      t = substr(t, 1, 40); sub(/^-+/, "", t); sub(/-+$/, "", t); return t }
+    NR == 1 { next }
+    { dd = $6; gsub(/-/, "", dd) }
+    index($1, "G." key ".") == 1 {
+      split(substr($1, length(key) + 4), p, ".")
+      if (p[1] < d || (p[1] == d && p[2] + 0 < n + 0)) c++
+      next }
+    $1 ~ /^L-[0-9]+-/ && dd <= d {
+      s = $1; sub(/^L-[0-9]+-/, "", s)
+      if (norm(($4 == "" || $4 == "-") ? s : $4) == key) c++ }
+    END { print c + 0 }' "$1"
+}
+
+# $1 = index.tsv, $2 = key, $3 = date YYYYMMDD. Prints the next nn: one more than the highest of that key and day, or 01.
+gate_next_nn() {
+  gn_max=0
+  [ -f "$1" ] && gn_max=$(awk -F'\t' -v pre="G.$2.$3." 'index($1, pre) == 1 { v = substr($1, length(pre) + 1) + 0; if (v > m) m = v } END { print m + 0 }' "$1")
+  [ "$gn_max" -lt 99 ] || return 1
+  printf '%02d\n' $((gn_max + 1))
+}
+```
+
+**Statuses of a gate row.** Four, each written only by the learning cycle of a task, once at the end of that task,
+with the status observed then. This table is the one home of the gate statuses.
+
+| Status | Meaning | Written when |
+|---|---|---|
+| `gate-proposed` | A proposal not yet decided, or an output whose write is still pending | The task ended before the user decided or before the write |
+| `gate-applied` | The write is done; an automatic closure of a detector, workflow, or reference also ends here, with no approval | The task applied it |
+| `gate-rejected` | The user rejected it, a later row replaced it, or the eval of a new Skill failed after its cap | The task in which the user rejected it, or in which the output changed, with the reason; the related entry is kept or revised, as this phase says |
+| `gate-closed` | The output writes nothing (`USE_EXISTING` or `NO_ACTION`) | The task that recorded it |
+
+**Lifecycle.** Only a learning cycle writes the index and the gate files. It writes the gate file first and the
+index row after, in the whole-file index replace; a gate file with no row is ignored, and a row with no file is
+reported `NOT VERIFIED`. Phase 1 reports each `gate-proposed` row at the start of every task, and the user names the
+row by its id. A task whose approved scope manifest names the Skill path may apply it, with the user's approval in
+that task; Phase 5 of `workflows/task-to-code.md` reuses that row, and its cycle replaces the row with
+`gate-applied`. If two rows of one key are open, the user chooses one, and the other is closed as `gate-rejected`
+with the reason "replaced by <id>"; the same happens when the new output differs from the recorded one. A row that
+nobody decides stays open and is reported each time; it has no expiry. A closure that fails the validation of
+`workflows/system-audit.md` stays `gate-proposed` and is not reported as applied.
 
 ---
 
@@ -326,13 +503,15 @@ treat a higher level as permission to skip a check.
 ## Safety
 
 - Provider-neutral; never depend on a single client's path or feature.
-- Read-only with respect to target project source trees; the only write is
-  the learning entry in the neutral store.
+- Read-only with respect to target project source trees; the only writes are
+  the learning entries, the gate files, and the index in the neutral store, all
+  written by the learning cycle.
 - Never store secrets, credentials, or personal data.
 - Never overwrite or delete unrelated entries or another scope's store.
 - The canonical repository is edited only by a gap closure of Phase 4: in its
   working tree, validated, and committed only by the user, manually or with a
-  `/commit` the user typed after its approval.
+  `/commit` the user typed after its approval; a Skill write also waits for the
+  approval of the Skill Gate.
 - Never weaken safety, quality, or cost guardrails in the name of learning.
 - Never present a hypothesis, or an unverified result, as established
   knowledge.

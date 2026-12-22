@@ -381,6 +381,88 @@ Use the formatter and linter appropriate to the detected stack and the
 project's existing configuration, as required by the Formatting and
 Linting Policy in AGENTS.md.
 
+## AI Clients and Local Model Servers
+
+These sources describe clients and model servers, not a language or a framework.
+They were consulted on 2026-12-15. The pages show no version, so each row is
+version-agnostic and the review rule is to read the page again before a change
+that depends on a flag, a field, or a default it documents. The Ollama FAQ page
+returned 404 and is not listed.
+
+### Claude Code hooks and settings
+
+- Official documentation: https://code.claude.com/docs/en/hooks
+- Official documentation: https://code.claude.com/docs/en/settings
+- Used by `references/client-guardrails.md`: the PreToolUse input fields, the
+  decisions, the exit codes, and the handler fields.
+
+### Codex hooks
+
+- Official documentation: https://learn.chatgpt.com/docs/hooks
+- Used by `references/client-guardrails.md`: the hook locations, the deny
+  decision, and the trust step. The input schema was not read.
+
+### Aider
+
+- Official documentation: https://aider.chat/docs/usage/conventions.html
+- Official documentation: https://aider.chat/docs/config/options.html
+- Official documentation: https://aider.chat/docs/llms/ollama.html
+- Used by the Aider section of `README.md`: the options `--read`,
+  `--auto-commits`, `--dirty-commits`, the model prefix for Ollama, and the
+  context window note. Confirm the defaults with `aider --help` on the installed
+  version.
+
+### Ollama
+
+- Official documentation: https://github.com/ollama/ollama/blob/main/docs/api.md
+- Used by the Aider section of `README.md`: the server API. The default context
+  length is documented in the Aider page above, and not read from an Ollama page.
+
+## Advanced Quality Tools
+
+These pages describe the tools behind `workflows/advanced-quality.md`: function
+complexity, the CRAP index, duplicate detection, and mutation testing. They were
+consulted on 2026-12-15. Most pages show no version, so those rows are
+version-agnostic, and the review rule is to read the page again before a change
+that depends on an option, a field, or a default it documents. The PHPUnit page
+holds a version in its address and is registered in the Version-Pinned Sources
+table. The crap4j site returned a certificate error, its repository returned
+404, and the body of the Google testing blog post could not be read, so none of
+them is listed. A fact that a page does not state is `NOT VERIFIED` in the
+workflow.
+
+### CRAP index
+
+- Primary source: https://www.artima.com/weblogs/viewpost.jsp?thread=210575
+- PHPUnit reports a CRAP Index: https://docs.phpunit.de/en/11.5/code-coverage.html
+- Used by the complexity section of the workflow: the formula and the author's
+  statements about its use. The page states no threshold.
+
+### Complexity
+
+- ESLint: https://eslint.org/docs/latest/rules/complexity
+- Ruff: https://docs.astral.sh/ruff/rules/complex-structure/
+- .NET: https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1502
+- JaCoCo: https://www.jacoco.org/jacoco/trunk/doc/counters.html
+
+### Coverage data per function
+
+- Istanbul raw output: https://github.com/istanbuljs/istanbuljs/blob/master/docs/raw-output.md
+- coverage.py JSON report: https://coverage.readthedocs.io/en/latest/commands/cmd_json.html
+
+### Duplication
+
+- PMD CPD: https://pmd.github.io/pmd/pmd_userdocs_cpd.html
+- jscpd: https://github.com/kucherenko/jscpd/blob/master/README.md
+
+### Mutation testing
+
+- Stryker JS configuration: https://stryker-mutator.io/docs/stryker-js/configuration/
+- Stryker JS incremental mode: https://stryker-mutator.io/docs/stryker-js/incremental/
+- Stryker.NET: https://stryker-mutator.io/docs/stryker-net/introduction/
+- mutmut: https://mutmut.readthedocs.io/en/latest/
+- PIT with Maven: https://pitest.org/quickstart/maven/
+
 ## Security
 
 ### OWASP
@@ -685,5 +767,6 @@ number to appear here.
 | Source | Version | Why pinned | Review rule |
 |---|---|---|---|
 | https://docs.phpunit.de/en/11.5/organizing-tests.html | PHPUnit 11.5 | The test organization guide is version-specific and there is no `current` alias | Review when PHPUnit 12 becomes the default branch |
+| https://docs.phpunit.de/en/11.5/code-coverage.html | PHPUnit 11.5 | The code coverage guide, which names the CRAP Index, is version-specific and there is no `current` alias | Review when PHPUnit 12 becomes the default branch |
 | https://nextjs.org/docs/app/guides/upgrading/version-16 | Next.js 16 | The upgrade guide is per major version | Review when Next.js 17 is released |
 | https://rspec.info/documentation/3.13/rspec-core/ | RSpec 3.13 | The core documentation is version-specific | Prefer https://rspec.info/documentation/latest/rspec-core/, which tracks the current release |

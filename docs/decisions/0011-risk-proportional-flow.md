@@ -85,36 +85,37 @@ entries live only in `AUDIT-SKIP-001`.
 
 | Pattern | Force | Signal | Consumers (`file:line`) | Stack translation |
 |---|---|---|---|---|
-| Bounded Retry with escalation | An unbounded review loop: each `round` re-runs the review (M-135) | RE3 | `workflows/design-review.md:111`, `workflows/task-to-code.md:876` | A prose bound plus the `round: N of 3` checkpoint counter |
-| Specification | One deterministic risk decision consumed at two points | EAA-21 | `workflows/task-to-code.md:842`, `workflows/output-compliance.md:2736` | The POSIX shell function `audit_skip_scan` over `audit_skip_check`; the commit gate of `workflows/commit.md` calls the second consumer |
+| Bounded Retry with escalation | An unbounded review loop: each `round` re-runs the review (M-135) | RE3 | `workflows/design-review.md:111`, `workflows/session-resilience.md:123` | A prose bound plus the `round: N of 3` checkpoint counter |
+| Specification | One deterministic risk decision consumed at two points | EAA-21 | `workflows/task-to-code.md:864`, `workflows/output-compliance.md:2768` | The POSIX shell function `audit_skip_scan` over `audit_skip_check`; the commit gate of `workflows/commit.md` calls the second consumer |
 
 Count: 2 selected. Rejected, no signal: Strategy per rigor level (one branch
 differs), Chain of Responsibility (one decision). The four extracted selectors
 are a shared-helper refactoring under M-105, not a pattern:
 
-- `is_authorization_path`: `workflows/output-compliance.md:2508`, `workflows/output-compliance.md:2626`.
-- `migration_paths`: `workflows/output-compliance.md:1519`, `workflows/output-compliance.md:2632`.
-- `sweep_kept_paths`: `workflows/output-compliance.md:1509`, `workflows/output-compliance.md:2654`.
-- `sweep_source_paths`: `workflows/output-compliance.md:1510`, `workflows/output-compliance.md:2656`.
+- `is_authorization_path`: `workflows/output-compliance.md:2512`, `workflows/output-compliance.md:2645`.
+- `migration_paths`: `workflows/output-compliance.md:1519`, `workflows/output-compliance.md:2651`.
+- `sweep_kept_paths`: `workflows/output-compliance.md:1509`, `workflows/output-compliance.md:2673`.
+- `sweep_source_paths`: `workflows/output-compliance.md:1510`, `workflows/output-compliance.md:2675`.
 
 ## SOLID
 
 | Principle | Status | Unit or mechanism | Evidence or reason |
 |---|---|---|---|
-| SRP | APPLIES | `audit_skip_check` reads the change list and prints the verdict; the class of a path, the change list, the scan, and the record check are separate functions, listed below | `workflows/output-compliance.md:2662` |
-| OCP | APPLIES | A new risky class is one more case in `audit_skip_class`; its callers do not change | `workflows/output-compliance.md:2623` |
+| SRP | APPLIES | `audit_skip_check` reads the change list and prints the verdict; the class of a path, the change list, the scan, and the record check are separate functions, listed below | `workflows/output-compliance.md:2681` |
+| OCP | APPLIES | A new risky class is one more case in `audit_skip_class`; its callers do not change | `workflows/output-compliance.md:2642` |
 | LSP | NOT APPLICABLE | No subtypes | Shell functions with no substitution |
 | ISP | NOT APPLICABLE | No interfaces | Shell functions with no interface |
 | DIP | NOT APPLICABLE | No module graph and no composition root | Shell functions in one document |
 
 Responsibilities of each unit:
 
-- `audit_skip_class` decides the class of one path: `workflows/output-compliance.md:2623`.
-- `audit_skip_check` reads the change list, guards its helpers, and prints the verdict: `workflows/output-compliance.md:2662`.
-- `audit_skip_change_list` builds the change list and fails when git cannot: `workflows/output-compliance.md:2682`.
-- `audit_skip_scan` is the one entry point of both consumers; it reads at the top level and escalates an unreadable change list: `workflows/output-compliance.md:2692`.
-- `audit_skip_record_check` checks the learning-cycle record: `workflows/output-compliance.md:2706`.
-- `is_dependency_path` decides the dependency class: `workflows/output-compliance.md:2606`.
+- `audit_skip_class` decides the class of one path: `workflows/output-compliance.md:2642`.
+- `audit_skip_check` reads the change list, guards its helpers, and prints the verdict: `workflows/output-compliance.md:2681`.
+- `audit_skip_change_list` builds the change list and fails when git cannot: `workflows/output-compliance.md:2701`.
+- `audit_skip_scan` is the one entry point of both consumers; it reads at the top level and escalates an unreadable change list: `workflows/output-compliance.md:2711`.
+- `audit_record_line` extracts the record line from the end of the checkpoint: `workflows/output-compliance.md:2725`.
+- `audit_skip_record_check` checks the learning-cycle record: `workflows/output-compliance.md:2734`.
+- `is_dependency_path` decides the dependency class: `workflows/output-compliance.md:2625`.
 
 ## Limits and residual risks
 
@@ -212,3 +213,37 @@ Responsibilities of each unit:
   that routing.
 - V3.35 passes under sh, bash, dash, and zsh with 23 of 23 controls.
 - V2.32 passes with the anchors of M-135, M-136, and M-137 on every surface.
+
+## Amendment of 2026-12-14: the record ends the checkpoint
+
+The commit gate read the learning-cycle record by matching words anywhere in
+the checkpoint, so it passed a run recorded as blocked or pending, prose that
+described the form, and a quoted skip phrase with no audit. It now reads the
+last three non-blank lines, a fenced `audit-record` block with one of three
+exact lines; the form and the writing rules are in
+`workflows/session-resilience.md` ("Learning-cycle record block").
+
+- A run with no open P0 or P1 passes whatever its verdict, as M-135 allows.
+- Findings that `ORIGIN-001` confirms as pre-existing are left out of the open
+  counts, except violations in units the change consumes.
+- The gate judges the record at the end of the checkpoint, not earlier notes.
+- User, verbatim: "Aprobado iniciar la fase 2 con rigor medio, esos archivos y las decisiones U1, U2 y U3 como las recomiendo, una vez que el primer cambio esté confirmado", in turn 11.
+- Patterns: none selected. One parser and one judgment have no variation point
+  and need no new dependency. SRP: `audit_record_line` (`workflows/output-compliance.md:2725`)
+  keeps one responsibility, the extraction of the record line from the end of the checkpoint.
+  `audit_skip_record_check` (`workflows/output-compliance.md:2734`) keeps the
+  judgment of the three forms and, for the R1 form, also reads the rigor line,
+  the quoted approval, the repetition, and the change scan. It combines more
+  than one reason to change, as it did in the base revision; `SRP-001` does not
+  read shell blocks in Markdown, so a reviewer records it here; this change only moved the extraction out of it. OCP: a new form is
+  one more branch of the `case` of `audit_skip_record_check` (`workflows/output-compliance.md:2741`,
+  closed at `:2747`). LSP, ISP: no subtype and no interface. DIP: no concrete dependency is added.
+- A checkpoint in the old form fails closed and is not migrated.
+- This replaces what "Deviations" states about the record check: the variant
+  skip phrases and the run named with its round are no longer read, and a
+  repetition is any R1 skip line with a `repeats:` value other than `0`.
+- "21 of 21" under "Evidence" counted the mutations of the original change.
+  V3.36 now holds 49: nine of the path classes, eight of the R1 branch and the
+  change list, and thirty-two of the record reader.
+- Limit: the record is self-reported; the gate guards against an accidental
+  misread, not a constructed one.

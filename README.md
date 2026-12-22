@@ -319,6 +319,8 @@ directory for it.
   automatically in the ai-engineering working tree, validated by the system
   audit, and never committed, pushed, or merged by the agent: the user
   commits it, manually or with a `/commit` the user typed after its approval.
+  A Skill write is the exception: Skill Gate before any Skill write (M-138), so
+  its proposal waits for the user's approval.
   Maturity (L1 Guided to L5 Adaptive) is
   evidence-based and descriptive, never self-declared authority.
 
@@ -349,6 +351,15 @@ directory for it.
   and follows `workflows/estimation.md`, which is the canonical definition of
   the accepted artifacts, the procedure, and the report. Estimation never
   modifies application source, configuration, a branch, or remote state.
+
+### Advanced quality
+
+- Advanced quality is an opt-in report on the files a change touches: function
+  complexity with the CRAP index, duplicated code, and mutation testing. It
+  follows `workflows/advanced-quality.md`, runs after the user's yes with a time
+  bound and the expected output paths named, uses tools the project already has,
+  proposes a missing tool as an installation package, and cites no threshold. It
+  has not been run on a real project yet.
 
 ## Codex CLI setup
 
@@ -392,6 +403,125 @@ To audit the engineering system itself, ask Codex to read
 with evidence. That workflow validates system consistency; it does not
 assert that a custom Codex slash command exists or that Codex was executed
 unless an actual CLI run is recorded.
+
+## Aider setup
+
+Aider reads this system as plain files. Its documentation lists in-chat commands
+and no skills, subagents, or hooks, so `commands/`, `skills/`, and `agents/` do not
+apply, and a workflow is reached by its path. The documentation does not say
+whether Aider reads `AGENTS.md` by default, which is `NOT VERIFIED`, so the
+shared instructions are loaded explicitly.
+
+Aider creates git commits on its own by default (`--auto-commits`, and
+`--dirty-commits` for a dirty repository). That conflicts with the commit policy,
+so both are turned off:
+
+```sh
+export AI_ENGINEERING_HOME="$HOME/Documents/ai-engineering"
+git -C "$AI_ENGINEERING_HOME" status --short --branch
+aider --read "$AI_ENGINEERING_HOME/AGENTS.md" --no-auto-commits --no-dirty-commits
+```
+
+The option `--read` loads the file read-only. Inside a session, load a workflow
+with `/read "$AI_ENGINEERING_HOME/workflows/task-to-code.md"`, giving the real
+path. The same settings in the Aider configuration file are the keys `read`,
+`auto-commits`, and `dirty-commits`; the documentation shows `auto-commits` and
+the options page lists `--dirty-commits`, so confirm the key names and the
+defaults with `aider --help` on the installed version. No guardrail hook exists
+for Aider, so the commit policy rests on those options and on the agent rules.
+
+To use a local model served by Ollama, set the server address and name the model
+with the prefix the Aider page recommends:
+
+```sh
+export OLLAMA_API_BASE=http://127.0.0.1:11434
+aider --model ollama_chat/<model> --read "$AI_ENGINEERING_HOME/AGENTS.md" --no-auto-commits --no-dirty-commits
+```
+
+The Aider page states that Ollama uses a 2k context window by default and
+silently discards what exceeds it, and shows how to raise it with `num_ctx` under
+`extra_params` in the model settings file. It also states that Aider by default
+sets a window large enough for each request plus 8k tokens for the reply, so
+`num_ctx` is optional with Aider. `AGENTS.md` is much larger than 2k tokens: with
+another client, raise the window first. Do not assume that the model supports that
+window or that a small local model follows the rules. Codex reaches Ollama with `--oss` or with
+`oss_provider = "ollama"` in its configuration. OpenCode with Ollama was not
+consulted and is `NOT VERIFIED`. On Windows, run these commands in Git Bash; the
+Aider and Ollama setup there was not run and is `NOT VERIFIED`. The sources are
+registered in `references/official-documentation.md`, except the Codex `--oss` and `oss_provider` facts, which have no registered page and are `NOT VERIFIED`.
+
+## Client guardrails (Claude Code)
+
+`references/client-guardrails.md` carries an opt-in guard for the PreToolUse
+hook of Claude Code: it blocks `git push`, asks before `git commit`, `merge`, `cherry-pick`, `revert`, `am`, and `rebase`,
+and asks before a write outside the allowed roots. It is a guardrail and
+not an enforcement boundary, and the reference lists what it does not cover. The
+system does not install it, because the bootstrap does not write the user
+settings. The steps below are the user's.
+
+1. Extract the script from the reference into the hooks folder of the state root:
+
+```sh
+export AI_ENGINEERING_HOME="$HOME/Documents/ai-engineering"
+hooks="${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/hooks"
+mkdir -p "$hooks"
+awk '/^## The guard script/{s=1} s&&/^[`][`][`]sh$/{f=1;next} f&&/^[`][`][`]$/{exit} f' \
+  "$AI_ENGINEERING_HOME/references/client-guardrails.md" > "$hooks/pretooluse-guard.sh"
+```
+
+2. Add the entry to the user settings file of Claude Code, without changing another
+   key; its path is in the first line of the block below. The second group names
+   the extra roots for writes, a colon-separated list, and the example allows the
+   memory directory of Claude Code. Settings edits reload without a restart.
+
+```sh
+settings="$HOME/.claude/settings.json"
+```
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/hooks/pretooluse-guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "AI_ENGINEERING_GUARD_ROOTS=\"$HOME/.claude/projects\" sh \"${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/hooks/pretooluse-guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+3. Optional smoke test of the script outside the client; it should print the
+   reason and `exit=2`:
+
+```sh
+printf '%s' '{"tool_name":"Bash","tool_input":{"command":"git push"}}' |
+  sh "$hooks/pretooluse-guard.sh"; echo "exit=$?"
+```
+
+To remove the guard, delete the two groups from the settings file, or set
+`"disableAllHooks": true`. Without the handler field `onFailure` set to `block`, a
+crash, a missing script, or a timeout lets the call proceed; the field exists
+from Claude Code 2.1.295 and was not tested here, and it would block Bash calls
+while the script is broken. Live headless sessions of 2026-12-22 ran the hook, also
+inside a subagent; `docs/decisions/0015-client-guardrails.md` states what they
+showed and what they did not cover.
 
 ## Setup (macOS, Linux, and Windows)
 

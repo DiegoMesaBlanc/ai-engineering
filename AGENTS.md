@@ -970,7 +970,9 @@ teams.
   Capture happens only when the evaluation finds a real gap in the system's
   own artifacts, in the provider-neutral state root. A gap in this repository
   is closed in its working tree, on the branch the user prepared, and
-  validated with `workflows/system-audit.md`. The cycle never commits, pushes,
+  validated with `workflows/system-audit.md`. A gap whose closure writes a
+  Skill passes the Skill Gate and waits for the user's approval (M-138). The
+  cycle never commits, pushes,
   or merges; it delivers the commit text, and the user commits manually or
   with a `/commit` the user typed, under the Commit Approval Policy.
 - **Read the applicable learnings before acting.** At the start of a task,
@@ -994,7 +996,24 @@ teams.
   repository, validated by `workflows/system-audit.md`, and never committed,
   pushed, or merged by an agent: the commit text is delivered, and a commit is
   created only by the user or under a `/commit` the user typed, after its
-  explicit approval (Commit Approval Policy).
+  explicit approval (Commit Approval Policy). A Skill write is the exception
+  (next bullet).
+- Skill Gate before any Skill write (M-138): an agent never creates, changes,
+  or removes a Skill at once. Whatever starts the write (a gap found by the
+  learning cycle, a user request, or the install of an external Skill), the
+  Skill Gate of `workflows/self-learning.md` (Phase 4) runs first: it diagnoses
+  the cause, reviews the coverage, and chooses one output among `NO_ACTION`,
+  `USE_EXISTING`, `EXTEND`, `GUARDRAIL`, and `CREATE`, with the order reuse,
+  then adjust, then create. The proposal is recorded, and the Skill is written
+  only after the user approves it, with the approval quoted (M-92). A quoted user request that names the Skill is also that approval, and when the proposed output disagrees with the request, the user decides. A Skill
+  write happens inside a task, and a recurrence of a recorded error never ends
+  in `NO_ACTION` or `USE_EXISTING`. A new Skill is written to `skills/` only
+  after its eval passed: its candidate waits in the evaluation root, and the
+  delivery is a second task. Only a learning cycle writes the gate rows and
+  files (`workflows/self-learning.md`, Skill Gate), and `skill_eval_check` in the
+  commit gate blocks a new Skill with no passed row
+  (`workflows/output-compliance.md`, `SKILL-EVAL-001` to `SKILL-EVAL-004`). Any
+  other promotion keeps the rule above.
 - Maturity is descriptive and evidence-based, never self-declared authority,
   and never a reason to weaken safety, quality, or cost guardrails.
 
@@ -1250,6 +1269,8 @@ Prefer official documentation when it is sufficient.
 
 Install external Skills only when their source, license, maintenance,
 compatibility, supporting files, and practical value have been evaluated.
+The install is a Skill write: it passes the Skill Gate and waits for the user's
+approval (M-138). An imported Skill follows the same order as a new Skill.
 
 Prefer on-demand knowledge retrieval and existing project tools over
 loading every Skill or introducing additional dependencies.

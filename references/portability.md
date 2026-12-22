@@ -49,6 +49,8 @@ project; the user adds the rule, and that section states what happens without it
 | Claude Code | `CLAUDE.md` with `@AGENTS.md`, the canonical `commands/` directory exposed in its global directory, a global Skill directory with one link per canonical Skill, and the generated agent projection, which preloads no Skill: a subagent reads a Skill on demand from `<root>/skills/<id>/SKILL.md`, and from a target project that read needs the user's read rule of the "Skill read rule (Claude Code)" section of `workflows/bootstrap.md`. Their `agent` frontmatter applies there only with `context: fork`, which no command sets, and `permission` is not a recognized field, so a command runs in the current session |
 | Codex CLI | `AGENTS.md` read from the repository root or through its global link, and the generated `.toml` agent projection, which names each allowed Skill by its repository path for an on-demand read. Codex custom prompts are deprecated in favor of Skills, so `commands/` is not linked there, and no Codex Skill directory is linked either |
 | Codex agent catalogue | the 5 reader `.toml` projections generated at bootstrap into `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/codex/agents/`, outside the repository |
+| Aider | `AGENTS.md` loaded read-only with the option `--read` or the key `read` of its configuration, and the workflows read by path with the in-chat command `/read`. Aider documents no skills, subagents, or hooks, and does not document whether it reads `AGENTS.md` by default, which is `NOT VERIFIED`. Its automatic commits are on by default and are turned off in the setup of `README.md`. |
+| Local model server (Ollama) | A model server that Aider can use, not a client; the Codex `--oss` and `oss_provider` facts are `NOT VERIFIED`. The setup is in `README.md`. OpenCode with Ollama was not consulted and is `NOT VERIFIED`. The Aider page documents a default window of 2k tokens, and `AGENTS.md` is much larger than that window, so a local model needs a larger window before the rules reach it; the page states that Aider sets one for each request by default. Following the rules with a small local model is not claimed. |
 | Any client without Skills support | The canonical wording in `AGENTS.md` is enough; the Skills add operational detail |
 
 The last row is why the canonical wording of every mandatory rule lives in
@@ -97,7 +99,9 @@ destinations the block links; it does not compare their targets.
 
 On Windows, a symbolic link needs Developer Mode or an elevated shell. When
 it is unavailable, point the client at the canonical path instead of
-linking; the rules do not depend on the link.
+linking; the rules do not depend on the link. The opt-in guard of
+`references/client-guardrails.md` is a POSIX shell script, so its hook on Windows
+needs Git Bash as the hook shell and is `NOT VERIFIED`.
 
 ### Codex agent projections
 

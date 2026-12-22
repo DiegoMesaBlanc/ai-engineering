@@ -616,7 +616,9 @@ whole-cycle audit to `external-auditor`. Any delegated result still carries its
 checklist and never removes a gate. Gaps in this repository are
 closed in its working tree, validated by `workflows/system-audit.md`, and
 committed only by the user, manually or with a `/commit` the user typed after
-its approval; the agent delivers the commit text.
+its approval; the agent delivers the commit text. A Skill write is the
+exception: Skill Gate before any Skill write (M-138), so its proposal waits for
+the user's approval.
 
 Keep token and context spend proportional to the task as described in
 `workflows/session-resilience.md`; never trade correctness, safety, or

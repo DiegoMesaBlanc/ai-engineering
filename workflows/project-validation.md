@@ -113,12 +113,20 @@ Prefer:
 6. integration tests when warranted
 7. full test suites or builds when justified
 8. configured security and coverage checks when relevant
+9. the advanced quality report of `workflows/advanced-quality.md`, offered when
+   the user asks for it or when the task is High or Critical (R3 or R4 in
+   `workflows/task-planning.md`), and run after the user's yes
 
 When the project has `scripts/check-docs`, run it as a documentation gate.
 It is part of the validation of a project that adopted the `docs-gate`
 module of `workflows/engineering-baseline.md`: a non-zero exit is a finding,
 and a missing script is not a failure for a project that never adopted that
 module.
+
+The advanced quality report (complexity with the CRAP index, duplication, and
+mutation testing) is not a gate. It does not run without the user's yes, it does
+not install tooling, and it applies a threshold only when the project
+configures one.
 
 Use existing tooling and project conventions.
 
@@ -493,6 +501,9 @@ Use the configured statuses:
 - PASS, FAIL, BASELINE_FAILURE, BLOCKED, NOT_RUN, SKIPPED
 - SETUP_REQUIRED: mandatory tooling was missing and the workflow is
   configuring it; this is not a final successful result.
+
+When the advanced quality report ran, add its `ADVANCED QUALITY` block, as
+`workflows/advanced-quality.md` defines it, to this report.
 
 Report the per-tool lifecycle states (detected, configured, installed,
 executed, approved) separately from these check-result statuses, and list

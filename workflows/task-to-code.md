@@ -285,6 +285,18 @@ except a Brain note (M-134), is a `SCOPE-001` `FAIL`.
 checkpoint attributes to the user quotes the verbatim user message and its turn. An
 approval the agent cannot quote is not an approval; it is raised again as a question.
 
+**Skill write (M-138).** Skill Gate before any Skill write (M-138): when the requested work creates, changes, or
+removes a Skill under `skills/<name>/`, from a user request or an external Skill install, the alignment runs the Skill
+Gate of `workflows/self-learning.md` (Phase 4) before the manifest is approved. It diagnoses (a request or an install
+records the cause `need`), reviews the coverage, and chooses an output. The alignment summary shows the diagnosis, the
+coverage reviewed, the proposed output, and the scope manifest that names the Skill path, and the user's quoted answer
+(M-92) is the approval. The proposal is recorded in the `Gate` field of the task checkpoint
+(`workflows/session-resilience.md`, "Checkpoint Contents"). An open `gate-proposed` row that Phase 1 of
+`workflows/self-learning.md` reported for the same Skill is reused, not opened again. For a new Skill, the alignment
+summary also shows the cost estimate of its eval and the evaluation root; the approval is valid only when the user's
+quoted message names the path of that root and the budget ceiling, and the manifest lists that path as an external path
+that the user authorized (`evals/TEMPLATE.md`).
+
 For projects or features with user-facing text, decide localization early:
 whether more than one language is required, which locales, whether RTL is
 needed, and whether locale-aware date, number, or currency formatting applies.
@@ -570,6 +582,11 @@ before Phase 10 until it is resolved.
 
 Implement on the requested branch and only within the target project.
 
+**A Skill is written only after its approval (M-138).** Do not create, change, or remove a file under `skills/` until
+the approval of Phase 5 is recorded in the `Gate` field. A task that reaches this phase without a recorded approval
+for a Skill path stops and asks. A new Skill is written, as a candidate, only in the evaluation root by task A, and task B
+copies it, byte for byte, into `skills/<name>/` after an eval passed.
+
 **Show the phase checklist.** Detect the concrete steps of this phase from
 the **task plan** and the File Responsibility Map, never from the phase
 plan, and carry the checklist in every status update, leading the update and
@@ -816,9 +833,10 @@ Phase 13. It is mandatory; only the capture of a lesson is conditional, on a
 real gap found in the system's own artifacts.
 
 1. **Apply.** For each store entry of the project and global scopes that is
-   marked enforced, run its check on the change set. A passing check removes
+   marked `enforced` or `repetido`, run its check on the change set. A passing check removes
    that item from the audit scope, so it is not audited again. A failing check
-   is a repetition: a defect of this task, fixed before continuing.
+   is a repetition (an `enforced` or `repetido` entry whose check failed on this change): a defect of this task,
+   fixed before continuing, and a finding of class Repetition for step 3.
 2. **Audit.** Start `external-auditor` as a fresh subagent with the minimal
    contract in `agents/external-auditor.md` ("Learning-Cycle Invocation"):
    requirement, artifact root, scope, the IDs of the enforced checks to skip,
@@ -832,8 +850,10 @@ real gap found in the system's own artifacts.
    reads `references/audit-pass-criteria.md` in full, as Phase 5 of
    `workflows/code-audit.md` requires. When the scope is empty, because every
    criterion is reused or gate-verified, the auditor is not started. The M-122
-   record then states `auditor not started: empty scope`, with the list of reused
-   records and the gate evidence that covers each criterion. Each skip is
+   record block then holds `auditor not started: empty scope`
+   (`workflows/session-resilience.md`, "Learning-cycle record block"), and the
+   checkpoint lists above it the reused records and the gate evidence that
+   covers each criterion. Each skip is
    decided by `audit_memory_check` in `workflows/self-learning.md` ("Audit
    Memory"), which prints `REUSE` or `AUDIT`; a `NOT VERIFIED` is audited. The
    caller computes the criteria version and passes it to the decision. The
@@ -846,25 +866,36 @@ real gap found in the system's own artifacts.
    change set, the user did not ask for an audit, and step 1 found no
    repetition. Steps 1, 3, 4, and 5 still run. A real run that the user
    accepted as not executable (M-137) is left out of the audit scope, with the
-   quote of that acceptance, the same way a reused record is. The record states
-   `auditor not started: rigor R1, AUDIT-SKIP-001 SKIP-OK, repeats: 0` with the
-   Phase 12 gate commands and their exit codes and the sweep result. A High or
+   quote of that acceptance, the same way a reused record is. The record block
+   holds `auditor not started: rigor R1, AUDIT-SKIP-001 SKIP-OK, repeats: 0`,
+   and the checkpoint states above it the Phase 12 gate commands, their exit
+   codes, and the sweep result. A High or
    Critical task, or any `ESCALATE` line, starts the auditor.
-3. **Classify.** Each returned finding is classified with the table in
+3. **Classify.** Each returned finding, and each failing check of step 1, is classified with the table in
    `workflows/self-learning.md` ("Evaluate Findings"). The caller then writes
    the audit-memory rows of the audited units from the auditor's `PASS` lines,
    each with the SHA-256 of the content it audited, and a `FAIL` or
    `NOT VERIFIED` for the record only, never reused (M-125). A repetition
-   (an enforced entry whose check failed on this change) writes the `REPEAT`
+   (an `enforced` or `repetido` entry whose check failed on this change) writes the `REPEAT`
    row of its criterion and version, with `unit` = `*`. The same write removes
    that row only when a full audit run of the criterion passes.
-4. **Close.** Defects of the task are fixed in the task. System gaps and
-   unenforced learnings go to the gap closure of `workflows/self-learning.md`
-   Phase 4. Nothing is committed here.
-5. **Report.** The applied entries, the auditor run (one line that names
-   `external-auditor` and its `round: N of 3`, the form `audit_skip_record_check`
-   reads; `workflows/session-resilience.md`), the findings by class, and
-   the gaps pending closure. Read the store index first, and open an entry only
+4. **Close.** Defects of the task are fixed in the task. System gaps, unenforced
+   learnings, and repetitions go to the gap closure of `workflows/self-learning.md`
+   Phase 4, through the Skill Gate. The cycle converts the `Gate` field of the
+   checkpoint into a gate file and an index row with the functions of the Skill
+   Gate (`gate_key`, `gate_next_nn`, `gate_id_valid`, `gate_r`), before it appends
+   the record block; a `Gate` field of `none` writes nothing. A proposal that the
+   cycle raised and that is still `gate-proposed` is reported as open and does not
+   block the commit text; a pending approval of a Skill that the user requested is
+   an unfinished requirement and does. A pending eval of a Skill that the user requested is also an unfinished
+   requirement: it is recorded `NOT DONE` in the checkpoint, and the task is not reported as complete until the user
+   accepts in writing, quoted, that the Skill stays pending.
+   Nothing is committed here.
+5. **Report.** The applied entries, the auditor run with its round, the findings
+   by class, and the gaps pending closure. The record block is appended last,
+   after the conversion of step 4. The checkpoint ends with the record
+   block that `audit_skip_record_check` reads
+   (`workflows/session-resilience.md`, "Learning-cycle record block"). Read the store index first, and open an entry only
    when it applies, to keep token use low. Record this report in the task
    checkpoint as the learning-cycle record: the commit gate reads it, and a
    missing record blocks the proposal (M-122).

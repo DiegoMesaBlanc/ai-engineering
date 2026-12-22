@@ -1487,12 +1487,11 @@ sweep_source_paths() {
   grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' | grep -vE '\.d\.ts$'
 }
 
-# Run from the project root. Falls back to find when the project is not a git repository.
-# $1 (optional): a file listing the paths to scan, one per line, relative to the root. When given,
-# the sweep runs the same detectors over that change set only. The commit gate and the change-set
-# review MUST pass the change set here (workflows/commit.md Phase 2), so a detector that reads a
-# changed file is never skipped because only the whole-project sweep was run. Typed-class
-# detection (ERR-001) still reads the whole project.
+# Run from the project root. Falls back to find when the project is not a git repository. Every detector runs through
+# sweep_run ("Reporting a failing detector" below), so one that writes to stderr is NOT VERIFIED and never silent.
+# $1 (optional): a file listing the paths to scan, one per line, relative to the root. When given, the sweep runs the same
+# detectors over that change set only. The commit gate and the change-set review MUST pass the change set here
+# (workflows/commit.md Phase 2), so no changed file is skipped because only the whole-project sweep was run. ERR-001 still reads the whole project.
 project_safety_sweep() {
   # The detectors pass lists unquoted and rely on POSIX word splitting. zsh does not split
   # them, so every detector would receive one argument and check nothing while reporting
@@ -1501,6 +1500,7 @@ project_safety_sweep() {
     echo "NOT VERIFIED SWEEP: run under POSIX sh, not zsh (word splitting differs; a sweep under zsh checks nothing). Invoke: sh -c '. <detectors> && project_safety_sweep <list>'"
     return 1
   fi
+  command -v sweep_run >/dev/null 2>&1 || { echo "NOT VERIFIED SWEEP: sweep_run is not loaded (see 'Reporting a failing detector')"; return 1; }
   if [ -n "${1:-}" ]; then
     files=$(cat "$1")
   else
@@ -1520,88 +1520,88 @@ project_safety_sweep() {
   tests=$(printf '%s\n' "$files" | grep -E '(\.test\.|\.spec\.|(^|/)(tests?|__tests__)/)')
   echo "SWEEP scanned: $(printf '%s\n' "$src" | sed '/^$/d' | wc -l | tr -d ' ') source files, $(printf '%s\n' "$shells" | sed '/^$/d' | wc -l | tr -d ' ') shell scripts, $(printf '%s\n' "$manifests" | sed '/^$/d' | wc -l | tr -d ' ') build manifests"
   echo "SWEEP excluded: node_modules, dist, build, .next, coverage, .git, and declaration files (*.d.ts)"
-  safe_timeout_check . $src
-  safe_cleartext_check . $src $shells $workflows
-  safe_bound_check . $shells $workflows
-  safe_endpoint_check . $src $shells
-  url_scheme_check . $src
-  id_encoding_check . $src
-  cache_partition_check . $src
-  signout_clear_check . $src
-  rejected_credential_check . $src
-  identity_source_check . $src
-  cors_debug_check . $src
-  upload_write_check . $src
-  backup_check . $manifests
-  dead_export_check . $nonbarrel
-  i18n_default_locale_check . $src
-  i18n_direction_check . $src
-  i18n_rtl_test_check . $src
-  i18n_copy_check . $src
-  a11y_live_region_check . $src
-  a11y_android_path_check . $src
-  platform_side_effect_check . $src
-  for f in $src; do dip_concrete_check . "$f"; done
-  artifact_path_check . $mds
-  evidence_claim_check . $mds
-  precondition_check . $mds
-  ci_presence_check .
-  node_drift_check .
-  dep_range_check .
-  decision_record_check . $decisions
-  decision_citation_check . $decisions
-  claim_check . $mds $src
-  gate_claim_check . $mds
-  comment_claim_check . $src
-  comment_name_check . $src
-  client_identity_literal_check . $src
-  guarantee_entry_check . $mds
-  git_claim_check . "${BASE:-main}" $mds
-  consistency_check . $mds
-  error_model_check . $src
-  error_outcome_check . $src -- $tests -- $contracts
-  entry_point_check . $src -- $tests
-  runtime_floor_check . $src
-  decision_deviation_check . $decisions
-  for d in $decisions; do decision_field_check . "$d"; done
+  sweep_run safe_timeout_check . $src
+  sweep_run safe_cleartext_check . $src $shells $workflows
+  sweep_run safe_bound_check . $shells $workflows
+  sweep_run safe_endpoint_check . $src $shells
+  sweep_run url_scheme_check . $src
+  sweep_run id_encoding_check . $src
+  sweep_run cache_partition_check . $src
+  sweep_run signout_clear_check . $src
+  sweep_run rejected_credential_check . $src
+  sweep_run identity_source_check . $src
+  sweep_run cors_debug_check . $src
+  sweep_run upload_write_check . $src
+  sweep_run backup_check . $manifests
+  sweep_run dead_export_check . $nonbarrel
+  sweep_run i18n_default_locale_check . $src
+  sweep_run i18n_direction_check . $src
+  sweep_run i18n_rtl_test_check . $src
+  sweep_run i18n_copy_check . $src
+  sweep_run a11y_live_region_check . $src
+  sweep_run a11y_android_path_check . $src
+  sweep_run platform_side_effect_check . $src
+  for f in $src; do sweep_run dip_concrete_check . "$f"; done
+  sweep_run artifact_path_check . $mds
+  sweep_run evidence_claim_check . $mds
+  sweep_run precondition_check . $mds
+  sweep_run ci_presence_check .
+  sweep_run node_drift_check .
+  sweep_run dep_range_check .
+  sweep_run decision_record_check . $decisions
+  sweep_run decision_citation_check . $decisions
+  sweep_run claim_check . $mds $src
+  sweep_run gate_claim_check . $mds
+  sweep_run comment_claim_check . $src
+  sweep_run comment_name_check . $src
+  sweep_run client_identity_literal_check . $src
+  sweep_run guarantee_entry_check . $mds
+  sweep_run git_claim_check . "${BASE:-main}" $mds
+  sweep_run consistency_check . $mds
+  sweep_run error_model_check . $src
+  sweep_run error_outcome_check . $src -- $tests -- $contracts
+  sweep_run entry_point_check . $src -- $tests
+  sweep_run runtime_floor_check . $src
+  sweep_run decision_deviation_check . $decisions
+  for d in $decisions; do sweep_run decision_field_check . "$d"; done
   for d in $decisions; do
     paths="$(grep -oE '`[^`]+`' "$d" | tr -d '`' |
         grep -E '^[A-Za-z0-9_./-]+\.(ts|tsx|js|jsx|mjs|cjs|md|sql|ya?ml|sh)$' | sort -u)"
-    if [ -z "$paths" ]; then decision_order_check . "$d" ""; fi
-    for p in $paths; do decision_order_check . "$d" "$p"; done
+    if [ -z "$paths" ]; then sweep_run decision_order_check . "$d" ""; fi
+    for p in $paths; do sweep_run decision_order_check . "$d" "$p"; done
   done
   # FUNC-001 and TYPE-001 are run by the sweep, not only standalone (learning-cycle audit).
-  func001_scan "${BASE:-main}"
-  changed_paths="$src" type001_scan
+  sweep_run func001_scan "${BASE:-main}"
+  changed_paths="$src" sweep_run type001_scan
   for g in $(if [ -n "$mds" ]; then grep -l '\.\./' $mds 2>/dev/null; fi | grep -E '(^|/)guias/|guide|scenario'); do
-    fixture_deviation_check . "$g" "${REPORT:-}"
+    sweep_run fixture_deviation_check . "$g" "${REPORT:-}"
   done
-  validation_order_check . $src
-  read_transaction_check . $src
-  db_runtime_ddl_check . $src
-  db_deploy_order_check . $migrations -- $tests
-  db_visibility_check . $migrations -- $tests
-  cache_decision_check . $src
-  db_schema_state_check . $src
-  index_coverage_check . $src $migrations
-  timer_hold_check . $tests
-  test_presence_check . $src -- $tests
-  bound_test_check . $src -- $tests
-  destructive_path_check . $src
-  parse_dereference_check . $src
-  srp_unit_check . $src
-  srp_workflow_check . $workflows
-  for d in $decisions; do srp_claim_check . "$d" $src $workflows; done
-  dup_helper_check . -- $src
-  dup_block_check . -- $shells $workflows
-  guard_test_check . $shells $workflows -- $tests
-  approval_citation_check . $mds
-  approval_binding_check . $workflows
-  artifact_ref_check . $workflows
-  import_effect_check . $src
-  exec_claim_check . $mds
-  gate_swallow_check . $workflows $shells
-  redaction_claim_check . $mds
+  sweep_run validation_order_check . $src
+  sweep_run read_transaction_check . $src
+  sweep_run db_runtime_ddl_check . $src
+  sweep_run db_deploy_order_check . $migrations -- $tests
+  sweep_run db_visibility_check . $migrations -- $tests
+  sweep_run cache_decision_check . $src
+  sweep_run db_schema_state_check . $src
+  sweep_run index_coverage_check . $src $migrations
+  sweep_run timer_hold_check . $tests
+  sweep_run test_presence_check . $src -- $tests
+  sweep_run bound_test_check . $src -- $tests
+  sweep_run destructive_path_check . $src
+  sweep_run parse_dereference_check . $src
+  sweep_run srp_unit_check . $src
+  sweep_run srp_workflow_check . $workflows
+  for d in $decisions; do sweep_run srp_claim_check . "$d" $src $workflows; done
+  sweep_run dup_helper_check . -- $src
+  sweep_run dup_block_check . -- $shells $workflows
+  sweep_run guard_test_check . $shells $workflows -- $tests
+  sweep_run approval_citation_check . $mds
+  sweep_run approval_binding_check . $workflows
+  sweep_run artifact_ref_check . $workflows
+  sweep_run import_effect_check . $src
+  sweep_run exec_claim_check . $mds
+  sweep_run gate_swallow_check . $workflows $shells
+  sweep_run redaction_claim_check . $mds
   [ -n "$catalogs" ] && echo "NOT VERIFIED TRACE-001: a catalog is tracked; run trace_check . <catalog> <prefix> $mds with the catalog's requirement prefix" ||
     echo "NOT VERIFIED TRACE-001: no catalog is tracked, so no document-catalog link was checked"
   [ -n "$manifests" ] || echo "NOT VERIFIED M-61: no build manifest or app configuration is tracked, so backup is not verified"
@@ -1843,7 +1843,7 @@ decision_record_check() {
       echo "FAIL DEC-001: $f: the SRP row cites no file:line for its unit (M-78)"
     fi
     # M-78: every pattern row names at least two consumers with file:line.
-    awk '/^\| *Pattern *\|/{on=1; next} on && /^\|[-| :]*\|$/{next} on && /^\|/{print NR": "$0; next} {on=0}' "$root/$f" 2>/dev/null |
+    awk '/^\| *Pattern *\|/{on=1; next} on && /^\|[-| :]*\|$/{next} on && /^\|/{print NR": "$0; next} {on=0}' "$root/$f" |
     while IFS= read -r prow; do
       refs="$(printf '%s\n' "$prow" | grep -oE '[A-Za-z0-9_./-]+\.[A-Za-z0-9]+:[0-9]+' | wc -l | tr -d ' ')"
       [ "$refs" -ge 2 ] ||
@@ -1888,8 +1888,8 @@ M-65 extends the same rule to two claims the check cannot decide from text: a
 measurement of the named query, and a **technical property** (`covering index`,
 `index-only`, `constant time`) needs the query plan or the code that decides it. Both
 are `NOT VERIFIED` with their line until the evidence is cited. The sweep reads the
-source comments as well as the documents, so a claim in a `.ts` comment is not
-skipped (`project_safety_sweep` passes `$src` to `claim_check`).
+source comments as well as the documents (`project_safety_sweep` passes `$src` to
+`claim_check`). A name such as `EVIDENCE-001` or `x_evidence` is no cited artifact.
 
 ```sh
 # $1 = repository root; $2... = documents or source files, relative to it.
@@ -1910,7 +1910,7 @@ claim_check() {
     case "$f" in *.md|*.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.sh) ;; *) continue ;; esac
     claim_text "$root/$f" | grep -Ei "(^|[^A-Za-z])(only|every|each|all|always|never|solo|todos|todas|cada|único|unico|siempre|nunca)([^A-Za-z]|$)" |
       sed "s#^#NOT VERIFIED CLAIM-001: $f:#; s#\$#  (universal or exclusive claim: enumerate its scope before keeping it, M-68)#"
-    claim_text "$root/$f" | grep -Ei "capturas?|screenshots?|\.png|\.jpe?g|\.gif|evidence|evidencia" |
+    claim_text "$root/$f" | grep -Ei "capturas?|screenshots?|\.png|\.jpe?g|\.gif|(^|[^A-Za-z0-9_])(evidence|evidencia)(\$|[^A-Za-z0-9_-]|-(\$|[^0-9]))" |
       sed "s#^#NOT VERIFIED CLAIM-001: $f:#; s#\$#  (claim that cites an artifact: confirm the artifact is in the repository, M-68)#"
     claim_text "$root/$f" | grep -Ei "order-safe|order safe|either order|any deployment order|both directions|ambas direcciones|cualquier orden|en ambos sentidos|keeps working|still (works|serves|reads)|(previous|old|older|prior|legacy) (release|version|instance|build|schema)[^.]*(keeps|continues|still)[[:space:]]+(working|serving|reading|running)|(versi[oó]n|release) anterior[^.]*sigue[[:space:]]+(funcionando|operando|sirviendo|leyendo)|sigue funcionando" |
       sed "s#^#NOT VERIFIED CLAIM-001: $f:#; s#\$#  (compatibility claim: keep it only with a test that executes each deployment order, M-69)#"
@@ -2062,6 +2062,10 @@ error_outcome_check() {
   printf '%s\n' "$documented" | while IFS= read -r d; do
     [ -n "$d" ] || continue
     c="${d##*:}"
+    case "$c" in
+      NO_ACTION|USE_EXISTING) [ -f "$root/workflows/self-learning.md" ] && continue ;; # Skill Gate outputs
+      AI_ENGINEERING_*) continue ;; # environment variables of this system
+    esac
     printf '%s\n' "$tested" | grep -qx "$c" ||
       echo "FAIL ERR-002: ${d%:*}: documented error code $c has no executing test (M-77)"
   done
@@ -2578,27 +2582,42 @@ Load the `sh` blocks of the `AUDIT-SKIP-001`, `AUTH-002`, and whole-project swee
 together. `audit_skip_check` prints `ESCALATE <detector> helpers-missing` when a helper is not
 defined, so a partial load escalates instead of passing.
 
-`audit_skip_record_check` is the commit gate's check of every learning-cycle record (M-122). It
-reads the record of the checkpoint:
+`audit_skip_record_check` is the commit gate's check of every learning-cycle record (M-122).
+The record is the end of the checkpoint. `audit_record_line` reads its last three non-blank
+lines, ignoring CRLF and trailing spaces: three backticks and `audit-record`, one record line,
+and three backticks. Nothing before them is read as the record, so the latest record wins, and
+anything written after the block fails. The record line has one of three exact forms:
 
-- `auditor not started: rigor R1`: it checks a `rigor: R1 (approved: turn <T>)` line with a
-  numeric `<T>` and no `rigor:` line of another level; an approval line for turn `<T>` in the form that `workflows/session-resilience.md`
+- `external-auditor round: <n> of 3, verdict <V>, open P0: 0, open P1: 0`, where `<V>` is
+  `PASS`, `PASS WITH FINDINGS`, `FAIL`, `BLOCKED`, or `NOT VERIFIED (M-137 accepted)`, whose
+  condition is in `workflows/session-resilience.md`: a `PASS`. A verdict does not block by
+  itself; an open P0 or P1 does (M-135). `<n>` may exceed 3, because the user may authorize one
+  more round.
+- `auditor not started: empty scope`: the M-125 skip, which this check does not judge.
+- `auditor not started: rigor R1, AUDIT-SKIP-001 SKIP-OK, repeats: 0`: the M-136 skip. It checks
+  a `rigor: R1 (approved: turn <T>)` line with a numeric `<T>` and no `rigor:` line of another
+  level; an approval line for turn `<T>` in the form that `workflows/session-resilience.md`
   defines (it starts with `User` or `Usuario` after any bullet, then a comma, colon, or space,
   and holds the verbatim message in straight or typographic double quotes and `turn <T>` or
-  `turno <T>`); exactly one `repeats: <N>` on the skip line, equal to `repeats: 0`, which
-  step 2 of the learning cycle writes there from the repetitions step 1 found; and that `audit_skip_scan` prints
-  `SKIP-OK` and no `ESCALATE`: a scan that prints neither is a `FAIL`. A change list that git cannot produce is a `FAIL`, never a pass.
-- `auditor not started: empty scope`: the M-125 skip, which this check does not judge.
-- any other wording that says the auditor itself was skipped, not started, not run, or
-  omitted (`auditor skipped`, `skipped the auditor`): a `FAIL`, because only the two phrases
-  above are records of a skip. A skip of another step on the same line is not read as one.
-- no skip: a `PASS` only when a line names `external-auditor` with its `round: <N> of 3`
-  (M-135), the form of the learning-cycle audit record in `workflows/session-resilience.md`.
+  `turno <T>`); no R1 skip line anywhere in the checkpoint with a `repeats:` value other than
+  `0`, which step 2 of the learning cycle writes there from the repetitions step 1 found; and
+  that `audit_skip_scan` prints `SKIP-OK` and no `ESCALATE`: a scan that prints neither is a
+  `FAIL`. A change list that git cannot produce is a `FAIL`, never a pass.
 
-Each missing element prints `FAIL AUDIT-SKIP-001` and blocks the proposal. The ordering of the
-rigor line before the first write is not provable from the checkpoint; the binding to the quoted
-user line is the control (`docs/decisions/0011-risk-proportional-flow.md`). Limit: the check
-reads who a line attributes the message to, not who wrote the line.
+Each missing element prints `FAIL AUDIT-SKIP-001` and blocks the proposal. The writing rules of
+the record are in `workflows/session-resilience.md`. The ordering of the rigor line before the
+first write is not provable from the checkpoint; the binding to the quoted user line is the
+control (`docs/decisions/0011-risk-proportional-flow.md`).
+
+Limits: the record is self-reported, so the check guards against an accidental misread, not a
+constructed one. It cannot verify that the audit ran, that the counts are true, or that the
+writing rules were followed. An example, or a tail inside an unclosed fence or HTML comment, is
+read as the record. A run that starts without appending its entry leaves the earlier record at
+the end. A `FAIL` or `BLOCKED` record with no open P0 or P1 does not show whether its P2
+findings, a failed acceptance criterion, or a failed dimension were fixed. A skip record written
+after a record with an open P0 or P1 passes; only a writing rule forbids it. The empty-scope line
+passes without the evidence M-122 requires. The approval line of the R1 skip is read from the
+whole file, and the check reads who a line attributes the message to, not who wrote the line.
 
 ```sh
 # $1 = lowercased path. True when the path is a dependency manifest or lockfile: a pip requirements folder
@@ -2701,23 +2720,36 @@ audit_skip_scan() {
   )
 }
 
+# $1 = task checkpoint. Prints the record line, and exits 3 when the checkpoint does not end with a record: its last
+# three non-blank lines are three backticks and audit-record, the record line, and three backticks. Nothing else is parsed.
+audit_record_line() {
+  LC_ALL=C awk '
+    { sub(/\r$/, ""); sub(/[ \t]+$/, "") }
+    $0 != "" { first = middle; middle = final; final = $0 }
+    END { if (first != "```audit-record" || final != "```") exit 3; print middle }' < "$1" # stdin, so a file named name=value is not an awk assignment
+}
+
 # $1 = task checkpoint, $2 = base revision. Run from the repository root. Prints FAIL lines, or one PASS line.
 # Every variable carries the asr_ prefix, so the caller's variables are not overwritten.
 audit_skip_record_check() {
   asr_cp="$1"; asr_base="$2"; asr_bad=0; asr_turn=""
   [ -f "$asr_cp" ] || { echo "FAIL AUDIT-SKIP-001: no checkpoint at $asr_cp, so the learning-cycle record cannot be read (M-122)"; return 0; }
-  if ! grep -q 'auditor not started: rigor R1' "$asr_cp"; then
-    if grep -q 'auditor not started: empty scope' "$asr_cp"; then
-      echo "PASS AUDIT-SKIP-001: the record is the empty-scope skip (M-125), not an R1 skip"
-    elif grep -qiE 'auditor (was |is )?(not started|skipped|not run|omitted)|(skipped|omitted) (the )?(external-)?auditor' "$asr_cp"; then
-      echo "FAIL AUDIT-SKIP-001: the record skips the auditor without 'auditor not started: rigor R1' or 'auditor not started: empty scope' (M-122, M-136)"
-    elif grep 'external-auditor' "$asr_cp" | grep -qE 'round: [1-9][0-9]* of 3'; then
-      echo "PASS AUDIT-SKIP-001: the learning-cycle record names an external-auditor run with its round"
-    else
-      echo "FAIL AUDIT-SKIP-001: the record names neither an external-auditor run with its 'round: <N> of 3' nor a skip (M-122, M-135)"
-    fi
+  asr_line=$(audit_record_line "$asr_cp") || {
+    echo 'FAIL AUDIT-SKIP-001: the checkpoint must end with its record: three backticks and audit-record, one record line, and three backticks (M-122); see workflows/session-resilience.md'
     return 0
-  fi
+  }
+  case "$asr_line" in
+    'auditor not started: empty scope')
+      echo "PASS AUDIT-SKIP-001: the record is the empty-scope skip (M-125), not an R1 skip"; return 0 ;;
+    'auditor not started: rigor R1, AUDIT-SKIP-001 SKIP-OK, repeats: 0') : ;;
+    *)
+      if printf '%s\n' "$asr_line" | LC_ALL=C grep -qE '^external-auditor round: [1-9][0-9]* of 3, verdict (PASS|PASS WITH FINDINGS|FAIL|BLOCKED|NOT VERIFIED \(M-137 accepted\)), open P0: 0, open P1: 0$'; then
+        echo "PASS AUDIT-SKIP-001: the record is an external-auditor run with no open P0 or P1"
+      else
+        echo "FAIL AUDIT-SKIP-001: the record line is not an accepted form, so the audit is open or the skip is not valid (M-122, M-135, M-136)"
+      fi
+      return 0 ;;
+  esac
   asr_rl=$(grep -E 'rigor: R1 \(approved: turn [0-9]+\)' "$asr_cp" | head -n 1)
   if grep -E 'rigor: [A-Za-z0-9]' "$asr_cp" | grep -qvE 'rigor: R1 \('; then
     echo "FAIL AUDIT-SKIP-001: the checkpoint records a rigor other than R1, so the R1 skip does not hold (M-136)"; asr_bad=1
@@ -2730,9 +2762,9 @@ audit_skip_record_check() {
       | grep -qiE '^[[:space:]>*-]*(user|usuario)([,:[:space:]][^"]*)?("|“)[^"]+("|”)' \
       || { echo "FAIL AUDIT-SKIP-001: no line for turn $asr_turn attributes a quoted message to the user (M-92, M-136)"; asr_bad=1; }
   fi
-  asr_rep=$(grep 'auditor not started: rigor R1' "$asr_cp" | grep -oE 'repeats: [0-9]+')
-  [ "$asr_rep" = "repeats: 0" ] \
-    || { echo "FAIL AUDIT-SKIP-001: the skip does not record exactly one 'repeats: 0'; a repetition requires the audit (M-125, M-136)"; asr_bad=1; }
+  asr_rep=$(grep 'auditor not started: rigor R1' "$asr_cp" | grep -oE 'repeats: [0-9]+' | grep -vx 'repeats: 0')
+  [ -z "$asr_rep" ] \
+    || { echo "FAIL AUDIT-SKIP-001: the checkpoint records a repetition for the skip, which requires the audit (M-125, M-136)"; asr_bad=1; }
   asr_scan=$(audit_skip_scan "$asr_base" 2>/dev/null)
   asr_esc=$(printf '%s\n' "$asr_scan" | grep '^ESCALATE ')
   if [ -n "$asr_esc" ]; then
@@ -2794,36 +2826,60 @@ M-79: a changed value of existing behavior (a timeout, a limit, a retry budget, 
 a pool size, or a threshold) is outside the approved scope unless
 the approved requirement names it. `SCOPE-001` checks files; it does not see a changed
 number inside an approved file, so a timeout that moves from 5000 to 500 passes it. This
-detector reads the diff of the change set: a removed line whose numbers do not all
-reappear in the added lines of the same file is a **candidate** changed value, reported
-with its file and base-revision line. A candidate is a `FAIL` unless the manifest names
-the file and the old value on one line (`<path> <old value> => <new value>`). It is a
-candidate, not a verdict: a renamed identifier or a reformatted number also surfaces, and
-the reviewer confirms each one. The reviewer never clears a candidate by reading the
-diff alone; the manifest line is the evidence.
+detector reads the diff of the change set one hunk at a time: each number of a removed
+line that no added line of the same hunk carries is a **candidate** changed value, reported
+with its file and base-revision line, one line for each number. A candidate is a `FAIL`
+unless the manifest names the exact path and the old value on one line
+(`<path> <old value> => <new value>`); the value after `=>` never clears a candidate. It is
+a candidate, not a verdict: a reformatted number surfaces, and so does a value that moves to
+another hunk of the same file (the hunk is the scope, a stated limit), and the reviewer
+confirms each one. The reviewer never clears a candidate by reading the diff alone; the
+manifest line is the evidence. A missing manifest, or a `git diff` that fails, prints
+`NOT VERIFIED SCOPE-002:` and clears nothing.
 
 ```sh
+# $1 = repository root; $2 = base revision (default HEAD). Prints "file:line: number" for each number of a removed line that
+# no added line of the same hunk carries; line is the base-revision line. Returns 1 when git diff fails.
+changed_value_candidates() {
+  cvc_root="$1"; cvc_base="${2:-HEAD}"
+  cvc_diff=$(bounded git -C "$cvc_root" diff -U0 "$cvc_base" -- .) || return 1
+  printf '%s\n' "$cvc_diff" | awk '
+    function flush(   k, i, n, p) {
+      for (k = 1; k <= nrem; k++) {
+        n = split(remtxt[k], p, /[^0-9]+/)
+        for (i = 1; i <= n; i++) if (p[i] != "" && !(p[i] in addset)) print f ":" remln[k] ": " p[i]
+      }
+      nrem = 0
+      split("", addset)
+    }
+    /^diff --git /{ flush(); inh = 0; next }
+    !inh && /^--- /{ old = substr($0, 5); sub(/^a\//, "", old); next }
+    !inh && /^\+\+\+ /{ f = substr($0, 5); sub(/^b\//, "", f); if (f == "/dev/null") f = old; next }
+    /^@@/{ flush(); inh = 1; split($2, a, ","); oldln = substr(a[1], 2) + 0; next }
+    !inh { next }
+    /^\+/{ n = split(substr($0, 2), p, /[^0-9]+/); for (i = 1; i <= n; i++) if (p[i] != "") addset[p[i]] = 1; next }
+    /^-/{ nrem++; remtxt[nrem] = substr($0, 2); remln[nrem] = oldln++; next }
+    END { flush() }'
+}
+
 # $1 = repository root; $2 = scope manifest file; $3 = base revision (default HEAD).
 changed_value_check() {
   root="$1"; manifest="$2"; base="${3:-HEAD}"
-  git -C "$root" diff -U0 "$base" -- . 2>/dev/null | awk '
-    /^\+\+\+ /{ f = substr($0, 7); sub(/^b\//, "", f); next }
-    /^--- /{ next }
-    /^@@/{ split($2, a, ","); oldln = substr(a[1], 2) + 0; next }
-    /^\+/{ n = split(substr($0, 2), p, /[^0-9]+/); for (i = 1; i <= n; i++) if (p[i] != "") added[f SUBSEP p[i]] = 1; next }
-    /^-/{
-      n = split(substr($0, 2), p, /[^0-9]+/)
-      for (i = 1; i <= n; i++) if (p[i] != "" && !((f SUBSEP p[i]) in added)) {
-        print f ":" oldln ": " p[i]
-        break
-      }
-      oldln++; next
-    }' |
-  while IFS= read -r cand; do
+  [ -f "$manifest" ] || { echo "NOT VERIFIED SCOPE-002: the scope manifest $manifest does not exist, so no changed value can be cleared (M-79)"; return 0; }
+  cvc_out=$(changed_value_candidates "$root" "$base") ||
+    { echo "NOT VERIFIED SCOPE-002: git diff against $base failed, so the changed values are not checked (M-79)"; return 0; }
+  printf '%s\n' "$cvc_out" | while IFS= read -r cand; do
+    [ -n "$cand" ] || continue
     file="${cand%%:*}"; rest="${cand#*:}"; line="${rest%%:*}"; num="${rest##*: }"
-    if grep -qE "^$file .*(^|[^0-9])$num([^0-9]|$)" "$manifest" 2>/dev/null; then
-      continue
-    fi
+    # The manifest names the exact path, then the old value before "=>": the new value never clears a candidate.
+    awk -v f="$file" -v n="$num" '
+      index($0, f " ") == 1 {
+        r = substr($0, length(f) + 2)
+        k = index(r, "=>"); if (k) r = substr(r, 1, k - 1)
+        c = split(r, t, /[^0-9]+/)
+        for (i = 1; i <= c; i++) if ((t[i] "") == (n "")) found = 1
+      }
+      END { exit found ? 0 : 1 }' "$manifest" && continue
     echo "FAIL SCOPE-002: $file:$line: candidate changed value $num is not named in the scope manifest (M-79)"
   done
 }
@@ -4278,7 +4334,7 @@ srp_claim_check() {
     # A row names the unit by its file, its stem, or the key of one of its workflow jobs
     # ("deploy job ... deploys only" names the job deploy of promote.yml).
     jobs="$(awk '/^jobs:/ { j = 1; next } j && /^[^ #]/ { j = 0 }
-      j && /^  [A-Za-z0-9_-]+:[ \t]*$/ { sub(/^  /, ""); sub(/:[ \t]*$/, ""); printf "%s ", $0 }' "$root/$f" 2>/dev/null)"
+      j && /^  [A-Za-z0-9_-]+:[ \t]*$/ { sub(/^  /, ""); sub(/:[ \t]*$/, ""); printf "%s ", $0 }' "$root/$f")"
     for nm in $b $stem $jobs; do
       grep -nE "(^|[^A-Za-z0-9_-])$nm([^A-Za-z0-9_-]|\$)" "$root/$record" 2>/dev/null |
         grep -iE '(^|[^a-z])(only|solo|single|(u|ú)nica|(u|ú)nico|una sola|un solo|sola responsabilidad|one responsibility)([^a-z]|$)' |
@@ -4975,6 +5031,7 @@ fixture_deviation_check() {
 | `COMMIT-002` | commits in `base..HEAD` against the approved scope manifest | a commit proposal is prepared or a commit text is delivered (M-87) |
 | `SCOPE-001` | change set, tracked and untracked, against the approved manifest | any change set exists; a missing manifest is a `FAIL` (M-90, M-91) |
 | `SCOPE-002` | change set diff against the approved manifest | a source, configuration, or test file is modified |
+| `SKILL-EVAL-001` to `SKILL-EVAL-004` | `evals/registry.md` against `skills/` and the constant commit, for the list of scoped paths | this repository, and the change set names a path under `skills/` or `evals/` (M-138); not part of the sweep |
 | `APPROVAL-001` | reports, decision records, checkpoints, and proposals in the change set, and every Markdown document of the sweep (M-92, M-111) | such a file claims a human approval (M-92) |
 | `EVIDENCE-001` | documents in the change set and the sweep | a document claims a time window, counts a set, or says a tool covers files without the tool's file resolution (M-109) |
 | `PRECOND-001` | documents in the change set and the sweep | a document declares an initial state or a precondition (M-108) |
@@ -5306,6 +5363,214 @@ guarantee_entry_check() {
         }
       }' "$root/$f"
   done
+}
+```
+
+### Reporting a failing detector (sweep_run)
+
+A detector fails in two ways. It prints a finding, or it fails inside (an `awk` that is missing or has a syntax error)
+and prints nothing, which the sweep would read as a clean result. `sweep_run` makes the second way visible: it runs one
+detector in the current shell, because detectors share the sweep's variables, and prints a `NOT VERIFIED SWEEP:` line
+that names the detector when it wrote to stderr. The exit status is ignored, because many detectors end with a failing
+`grep` when they find nothing and `audit_record_line` exits 3 on purpose. `project_safety_sweep` runs every detector
+through it and refuses to start when it is not loaded.
+
+A detector run alone is run through `sweep_run` under POSIX sh (`sh -c '. <detectors> && sweep_run <detector> <args>'`).
+A `NOT VERIFIED SWEEP:` line means the detector did not complete, so its scope is `NOT VERIFIED` and the commit gate does
+not pass it (`workflows/commit.md`, Phase 2).
+
+Limits: the wrapper reads stderr only, so a detector that silences its own stderr stays silent (`verify_gen_check` and
+the `perl ... 2>/dev/null` calls of I18N-001 do). It makes one temporary file per call and removes it before the call
+returns; an interrupted sweep can leave one behind. It shows the first line of stderr only.
+
+```sh
+# $1... = a detector and its arguments. Prints a NOT VERIFIED line when the detector wrote to stderr.
+sweep_run() {
+  if [ -n "${ZSH_VERSION:-}" ]; then
+    echo "NOT VERIFIED SWEEP: run under POSIX sh, not zsh (word splitting differs; a sweep under zsh checks nothing)"
+    return 1
+  fi
+  sr_name="$1"
+  if ! sr_err=$(mktemp "${TMPDIR:-/tmp}/sweep-run.XXXXXX" 2>/dev/null); then
+    echo "NOT VERIFIED SWEEP: sweep_run could not create a temporary file, so $sr_name ran unwrapped"
+    "$@"; return 0
+  fi
+  "$@" 2> "$sr_err"
+  if [ -s "$sr_err" ]; then
+    echo "NOT VERIFIED SWEEP: $sr_name wrote to stderr, so its silence is not a pass: $(head -n 1 "$sr_err")"
+  fi
+  rm -f "$sr_err"
+  return 0
+}
+```
+
+### SKILL-EVAL-001 to SKILL-EVAL-004 — A new Skill has a passed eval before it reaches skills/
+
+Skill Gate before any Skill write (M-138): a new Skill is a directory `skills/<name>/` that does not exist at the
+constant commit `a4cd839ff7449474f48e59543c3901659fea72f1`. It reaches `skills/` only after its eval passed, and its
+row in `evals/registry.md` is `passed` with its specification `evals/skills/<name>.md`. This detector compares the
+registry with `skills/` and the legacy rule. It applies when the root is this repository (it holds `AGENTS.md` and
+`references/mandatory-rules.md`) and the list of scoped paths names a path under `skills/` or `evals/`; elsewhere it
+prints nothing. It is not part of `project_safety_sweep`: the commit gate runs it with the list of its Phase 1
+(`workflows/commit.md`). A list that cannot be read, an empty `skills/`, and a git that cannot resolve the constant
+commit are `NOT VERIFIED SKILL-EVAL-001`, never an empty result.
+
+| Code | Reports |
+|---|---|
+| `SKILL-EVAL-001` | A wrong header, a row that does not have 7 cells, a duplicate row, a Skill with no row, or a row with no Skill |
+| `SKILL-EVAL-002` | A status outside `unmeasured`, `passed`, and `failed`; a `legacy` or `since` value that breaks the registry; a `spec`, `result`, or `date` that breaks it |
+| `SKILL-EVAL-003` | A row that is not legacy and is not `passed`; a `passed` row whose specification file does not exist |
+| `SKILL-EVAL-004` | A legacy row for a Skill that does not exist at the constant commit; a Skill that exists at the constant commit and has no legacy mark |
+
+The detector proves that the registry and `skills/` agree, that a legacy row names a Skill that existed at the constant
+commit, and that a `passed` row has its specification file. It does not prove that an eval ran or that its result is
+real, because the results live outside the repository. A Skill that someone writes by hand in `skills/` without a
+commit is linked by `workflows/bootstrap.md` at the next first-run; this detector sees it at the next commit proposal.
+
+```sh
+# $1 = repository root, $2 = the file of scoped paths. Exit 0 when the check applies: the root holds AGENTS.md and
+# references/mandatory-rules.md, and the list names a path under skills/ or evals/.
+skill_eval_applies() {
+  [ -f "$1/AGENTS.md" ] && [ -f "$1/references/mandatory-rules.md" ] || return 1
+  grep -qE '^(skills|evals)/' "$2" 2> /dev/null
+}
+
+# $1 = a date YYYY-MM-DD. Exit 0 when it is a valid calendar date, with month lengths and leap years.
+skill_eval_date() {
+  case "$1" in
+    [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+    *) return 1 ;;
+  esac
+  awk -v d="$1" '
+    BEGIN {
+      split(d, p, "-")
+      y = p[1] + 0; m = p[2] + 0; dd = p[3] + 0
+      if (m < 1 || m > 12 || dd < 1) exit 1
+      dim = 31
+      if (m == 4 || m == 6 || m == 9 || m == 11) dim = 30
+      if (m == 2) dim = ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0) ? 29 : 28
+      if (dd > dim) exit 1
+      exit 0
+    }'
+}
+
+# $1 = repository root. Prints each row of the table of evals/registry.md as "line<TAB>cell1<TAB>...", the cells trimmed and an
+# empty cell written <empty>; the header and the separator are skipped. Prints nothing when the file does not exist.
+skill_eval_table() {
+  [ -f "$1/evals/registry.md" ] || return 0
+  awk '
+    /^\|/ {
+      n++
+      if (n <= 2) next
+      row = $0
+      sub(/^\| */, "", row)
+      sub(/ *\|[ \t]*$/, "", row)
+      cells = split(row, c, / *\| */)
+      out = NR
+      for (i = 1; i <= cells; i++) out = out "\t" (c[i] == "" ? "<empty>" : c[i])
+      print out
+    }
+  ' "$1/evals/registry.md"
+}
+
+# $1 = repository root, $2 = the constant commit. Prints FAIL SKILL-EVAL-001, -002, and -003 lines for the header, the cells,
+# the duplicates, and the formats of the registry.
+skill_eval_rows() {
+  sr_root=$1; sr_commit=$2; sr_tab=$(printf '\t')
+  [ -f "$sr_root/evals/registry.md" ] || {
+    echo "NOT VERIFIED SKILL-EVAL-001: evals/registry.md does not exist, so the rows are not checked"
+    return 0
+  }
+  sr_head=$(awk '/^\|/ { print; exit }' "$sr_root/evals/registry.md")
+  sr_hl=$(awk '/^\|/ { print NR; exit }' "$sr_root/evals/registry.md")
+  [ "$sr_head" = "| skill | status | legacy | since | spec | result | date |" ] ||
+    echo "FAIL SKILL-EVAL-001: evals/registry.md:${sr_hl:-1}: the header is not the seven columns of the registry"
+  sr_seen=" "
+  skill_eval_table "$sr_root" | while IFS="$sr_tab" read -r sr_ln sr_name sr_st sr_lg sr_sn sr_sp sr_rs sr_dt sr_extra; do
+    if [ -n "$sr_extra" ] || [ -z "$sr_dt" ]; then
+      echo "FAIL SKILL-EVAL-001: evals/registry.md:$sr_ln: the row does not have 7 cells"
+      continue
+    fi
+    case "$sr_seen" in *" $sr_name "*) echo "FAIL SKILL-EVAL-001: evals/registry.md:$sr_ln: a duplicate row for $sr_name" ;; esac
+    sr_seen="$sr_seen$sr_name "
+    printf '%s' "$sr_name" | grep -qE '^[a-z0-9][a-z0-9-]*$' ||
+      echo "FAIL SKILL-EVAL-002: evals/registry.md:$sr_ln: the skill cell is not a Skill name"
+    case "$sr_st" in unmeasured|passed|failed) ;; *) echo "FAIL SKILL-EVAL-002: evals/registry.md:$sr_ln: the status of $sr_name is not unmeasured, passed, or failed" ;; esac
+    case "$sr_lg" in
+      yes) [ "$sr_sn" = "$sr_commit" ] || echo "FAIL SKILL-EVAL-002: evals/registry.md:$sr_ln: since is not the constant commit" ;;
+      -)
+        [ "$sr_sn" = - ] || echo "FAIL SKILL-EVAL-002: evals/registry.md:$sr_ln: since is not - for a row that is not legacy"
+        [ "$sr_st" = passed ] || echo "FAIL SKILL-EVAL-003: evals/registry.md:$sr_ln: the row of $sr_name is not legacy and is not passed" ;;
+      *) echo "FAIL SKILL-EVAL-002: evals/registry.md:$sr_ln: legacy is not yes or -" ;;
+    esac
+    if [ "$sr_st" = unmeasured ]; then
+      [ "$sr_sp$sr_rs$sr_dt" = "---" ] || echo "FAIL SKILL-EVAL-002: evals/registry.md:$sr_ln: an unmeasured row has - in spec, result, and date"
+    else
+      [ "$sr_sp" = "evals/skills/$sr_name.md" ] || echo "FAIL SKILL-EVAL-002: evals/registry.md:$sr_ln: spec is not evals/skills/$sr_name.md"
+      printf '%s' "$sr_rs" | grep -qE '^[A-Za-z0-9][A-Za-z0-9-]*$' ||
+        echo "FAIL SKILL-EVAL-002: evals/registry.md:$sr_ln: result is not an id"
+      skill_eval_date "$sr_dt" || echo "FAIL SKILL-EVAL-002: evals/registry.md:$sr_ln: date is not a valid YYYY-MM-DD"
+    fi
+  done
+  return 0
+}
+
+# $1 = repository root, $2 = the constant commit. Prints FAIL SKILL-EVAL-001, -003, and -004 lines for the Skills of skills/ against the
+# rows and the commit, and NOT VERIFIED SKILL-EVAL-001 when git cannot resolve the commit.
+skill_eval_legacy() {
+  sl_root=$1; sl_commit=$2; sl_tab=$(printf '\t')
+  bounded git -C "$sl_root" cat-file -e "$sl_commit^{commit}" 2> /dev/null || {
+    echo "NOT VERIFIED SKILL-EVAL-001: git cannot resolve the constant commit, so the legacy rule is not checked"
+    return 0
+  }
+  sl_rows=$(skill_eval_table "$sl_root")
+  for sl_dir in "$sl_root"/skills/*/; do
+    [ -f "${sl_dir}SKILL.md" ] || continue
+    sl_name=${sl_dir%/}; sl_name=${sl_name##*/}
+    sl_row=$(printf '%s\n' "$sl_rows" | awk -F"$sl_tab" -v n="$sl_name" '$2 == n { print; exit }')
+    if [ -z "$sl_row" ]; then
+      echo "FAIL SKILL-EVAL-001: skills/$sl_name/SKILL.md:1: the Skill has no row in evals/registry.md"
+      continue
+    fi
+    sl_ln=$(printf '%s\n' "$sl_row" | awk -F"$sl_tab" '{ print $1 }')
+    sl_st=$(printf '%s\n' "$sl_row" | awk -F"$sl_tab" '{ print $3 }')
+    sl_lg=$(printf '%s\n' "$sl_row" | awk -F"$sl_tab" '{ print $4 }')
+    if bounded git -C "$sl_root" cat-file -e "$sl_commit:skills/$sl_name/SKILL.md" 2> /dev/null; then
+      [ "$sl_lg" = yes ] || echo "FAIL SKILL-EVAL-004: evals/registry.md:$sl_ln: $sl_name exists at the constant commit and has no legacy mark"
+    else
+      [ "$sl_lg" != yes ] || echo "FAIL SKILL-EVAL-004: evals/registry.md:$sl_ln: a legacy row for $sl_name, which does not exist at the constant commit"
+    fi
+    if [ "$sl_st" = passed ] && [ ! -f "$sl_root/evals/skills/$sl_name.md" ]; then
+      echo "FAIL SKILL-EVAL-003: evals/registry.md:$sl_ln: the row of $sl_name is passed and evals/skills/$sl_name.md does not exist"
+    fi
+  done
+  printf '%s\n' "$sl_rows" | awk -F"$sl_tab" '$2 != "" { print $1 "\t" $2 }' | while IFS="$sl_tab" read -r sl_ln sl_name; do
+    [ -f "$sl_root/skills/$sl_name/SKILL.md" ] || echo "FAIL SKILL-EVAL-001: evals/registry.md:$sl_ln: the row of $sl_name has no Skill in skills/"
+  done
+  return 0
+}
+
+# $1 = repository root, $2 = the file of scoped paths (one path per line), $3 = the constant commit (optional, for tests).
+# Prints nothing outside this repository or when no path under skills/ or evals/ changed.
+skill_eval_check() {
+  [ "$#" -ge 2 ] || {
+    echo "NOT VERIFIED SKILL-EVAL-001: skill_eval_check needs a root and the file of scoped paths"
+    return 0
+  }
+  sk_commit=${3:-a4cd839ff7449474f48e59543c3901659fea72f1}
+  [ -f "$1/AGENTS.md" ] && [ -f "$1/references/mandatory-rules.md" ] || return 0
+  if [ ! -f "$2" ] || [ ! -r "$2" ]; then
+    echo "NOT VERIFIED SKILL-EVAL-001: the file of scoped paths cannot be read, so the Skill evals are not checked"
+    return 0
+  fi
+  skill_eval_applies "$1" "$2" || return 0
+  ls "$1"/skills/*/SKILL.md > /dev/null 2>&1 || {
+    echo "NOT VERIFIED SKILL-EVAL-001: skills/ holds no Skill, so nothing is compared"
+    return 0
+  }
+  skill_eval_rows "$1" "$sk_commit"
+  skill_eval_legacy "$1" "$sk_commit"
+  return 0
 }
 ```
 
