@@ -1,11 +1,10 @@
 # 0011. Risk-proportional flow: bounded rounds, risk-based audit, recorded delegation, real execution
 
-**Status:** proposed; not yet committed. The offline validation blocks of each
+**Status:** accepted; committed in `d0d14d4` and `9345061`. The offline validation blocks of each
 stage passed. The live runs (the behavioral scenario of the real-execution rule
 with its removal control, and the measurement against `evals/f0-baseline.md`)
-run only at the end of all adjustments, when the user says so; the commit text
-of this change waits for the behavioral scenario, and this record is completed
-with its results.
+have no result in this record and stay `NOT VERIFIED`; they run only when the
+user says so, and this record is completed with their results.
 **Scope:** `AGENTS.md` (M-39, M-99, M-122, M-133, the learning-cycle bullet, and
 the new M-135, M-136, M-137), `references/mandatory-rules.md`,
 `workflows/design-review.md`, `workflows/task-to-code.md`, `workflows/commit.md`,

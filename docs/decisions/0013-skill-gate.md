@@ -1,6 +1,6 @@
 # 0013. The Skill Gate: no Skill is written before its proposal is approved
 
-**Status:** proposed; not yet committed. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.41. The behavioral scenario is `NOT VERIFIED` until its live runs.
+**Status:** accepted; committed in `9345061`. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.41. The behavioral scenario is `NOT VERIFIED` until its live runs.
 **Scope:** `workflows/self-learning.md` (the section "Skill Gate (M-138)", the statuses, "Evaluate Findings", Phase 1, Phase 4, Safety), `workflows/task-to-code.md` (Phase 5, Phase 10, Learning Cycle steps 1, 3, 4, and 5), `workflows/session-resilience.md` (the `Gate` field), `AGENTS.md`, `references/mandatory-rules.md` (row M-138 and two superseded wordings), `README.md`, `agents/orchestrator.md`, `integrations/skill-catalog.md`, `workflows/system-validation.md` (V3.41 and its index line), `references/system-workflow-regression-matrix.md` (rows R-37 and R-225), and this record.
 **Base:** `a4cd839` on `main`, stacked on two uncommitted changes (the record reader and the sweep wrapper). Four of these files hold hunks of them, so the commit text names hunks. The eval machinery (an eval template, a Skill registry, a judge, and the rule that a new Skill needs an eval) is a later change, F5b.
 

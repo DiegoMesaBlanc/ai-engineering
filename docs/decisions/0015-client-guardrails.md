@@ -1,6 +1,6 @@
 # 0015. Client guardrails: an opt-in guard for the PreToolUse hook, and three platform notes
 
-**Status:** proposed; not yet committed. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.43, which runs the guard script on fixtures. Live headless sessions ran the hook the same day ("Live sessions" below); its behavior in an interactive session is `NOT VERIFIED`.
+**Status:** accepted; committed in `9345061`. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.43, which runs the guard script on fixtures. Live headless sessions ran the hook the same day ("Live sessions" below); its behavior in an interactive session is `NOT VERIFIED`.
 **Scope:** `references/client-guardrails.md` (new); `README.md` (the sections "Aider setup" and "Client guardrails (Claude Code)"); `references/portability.md`, `references/subagent-projection.md`, and `references/official-documentation.md`; `workflows/system-validation.md` (V3.43, its index line, and the inventory entry); `references/system-workflow-regression-matrix.md` (row R-227); and this record.
 **Base:** `a4cd839` on `main`, stacked on uncommitted changes of earlier tasks. Five of these files hold hunks of them, so the commit text names hunks.
 

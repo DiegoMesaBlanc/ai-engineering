@@ -1,6 +1,6 @@
 # 0014. The Skill evals: a new Skill proves itself before it reaches skills/
 
-**Status:** proposed; not yet committed. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.42. The agent eval is `NOT VERIFIED` until its live runs.
+**Status:** accepted; committed in `9345061`. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.42. The agent eval is `NOT VERIFIED` until its live runs.
 **Scope:** `evals/TEMPLATE.md`, `evals/registry.md`, `evals/judge.md`, and `evals/external-auditor-model.md` (new); `workflows/output-compliance.md` (the section `SKILL-EVAL-001` to `SKILL-EVAL-004`), `workflows/commit.md`, `workflows/self-learning.md`, `workflows/task-to-code.md`, `workflows/session-resilience.md`, `integrations/skill-catalog.md`, `AGENTS.md`, and `references/mandatory-rules.md` (the extension of M-138); `workflows/system-validation.md` (V3.42 and its index line); `references/system-workflow-regression-matrix.md` (row R-226); the citations of `docs/decisions/0012-sweep-run-wrapper.md` and `docs/decisions/0013-skill-gate.md`; and this record.
 **Base:** `a4cd839` on `main`, stacked on three uncommitted changes (the record reader, the sweep wrapper, and the Skill Gate). Ten of these files hold hunks of them, so the commit text names hunks. The planted artifacts and the live runs are a later change.
 

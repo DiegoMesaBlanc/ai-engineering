@@ -1,6 +1,6 @@
 # 0012. A failing detector is never silent: the sweep wrapper, the changed-value detector, and the claim-name boundary
 
-**Status:** proposed; not yet committed. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.38, V3.39, V3.40,
+**Status:** accepted; committed in `9345061`. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.38, V3.39, V3.40,
 V3.04, and V2.78. The sweep over the change set ran the same day: every `FAIL` it printed is on a line or a condition of the
 base revision.
 **Scope:** `workflows/output-compliance.md` (the new `sweep_run` section, `project_safety_sweep`, `changed_value_candidates`,
