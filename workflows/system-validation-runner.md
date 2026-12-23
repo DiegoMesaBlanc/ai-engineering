@@ -180,6 +180,13 @@ limited() {
   return 1
 }
 
+# $1 = block number. Prints each identifier whose `<ID> PASS` line the block declares and did not print.
+missing_result() {
+  sed -n 's/.*echo "\(V[0-9][0-9.]*\) PASS.*/\1/p' "$run/b$1.sh" | sort -u | while IFS= read -r id; do
+    grep -q "^$id PASS" "$run/b$1.out" || printf '%s\n' "$id"
+  done
+}
+
 # $1 = block number, $2 = exit status. Prints the verdict of the block (the §6.0 rule, in this order).
 verdict() {
   out="$run/b$1.out"
@@ -190,7 +197,7 @@ verdict() {
     while IFS= read -r line; do limited "$line" || all=0; done <<EOF
 $(grep '^NOT VERIFIED' "$out")
 EOF
-    if [ "$all" -eq 1 ] && [ "$2" -eq 0 ]; then echo LIMIT; else echo 'NOT VERIFIED'; fi
+    if [ "$all" -eq 1 ] && [ "$2" -eq 0 ] && [ -z "$(missing_result "$1")" ]; then echo LIMIT; else echo 'NOT VERIFIED'; fi
     return
   fi
   case "$2" in
@@ -198,6 +205,7 @@ EOF
     126|127) echo 'NOT VERIFIED'; return ;;
     *) echo FAIL; return ;;
   esac
+  [ -z "$(missing_result "$1")" ] || { echo FAIL; return; }
   if [ "$(sed -n 1p "$run/b$1.sh")" = '# runner: review' ]; then echo REVIEW; else echo PASS; fi
 }
 
@@ -217,6 +225,7 @@ run_blocks() {
         bad=1
         grep -E '^(FAIL|NOT VERIFIED)|command not found|: not found$' "$run/b$n.out" | sed 's/^/  /'
         [ "$v" = FAIL ] && ! grep -q '^FAIL' "$run/b$n.out" && echo "  exited $status with no verdict line"
+        grep -q '^FAIL' "$run/b$n.out" || for id in $(missing_result "$n"); do echo "  no '$id PASS' line: the block ended before its result"; done
         [ "$v" = 'NOT VERIFIED' ] && [ "$status" -ge 126 ] && [ "$status" -le 127 ] && echo "  a command was not found (exit $status)"
         ;;
     esac

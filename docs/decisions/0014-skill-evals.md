@@ -80,7 +80,7 @@ Count: 0 selected. Design forces inspected: a fixed set of statuses, one determi
 - The order for a new Skill in two tasks: `workflows/self-learning.md:346`.
 - The blocker of the commit proposal: `workflows/commit.md:76`.
 - The agent eval states its arms and runs, how the arms differ, and its decision rule: `evals/external-auditor-model.md:15`, `evals/external-auditor-model.md:22`, and `evals/external-auditor-model.md:33`.
-- The block V3.42 holds the fixtures and the 40 mutations: `workflows/system-validation.md:15347`.
+- The block V3.42 holds the fixtures and the 40 mutations: `workflows/system-validation.md:15384`.
 
 ## Deviations
 

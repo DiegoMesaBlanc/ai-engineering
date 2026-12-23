@@ -584,7 +584,10 @@ its exit status, in this order (a verdict line starts at column 0):
    the Known limits block of `workflows/system-validation-runner.md` **and**
    the block exits 0;
 4. exit 126 or 127 → `NOT VERIFIED` (a command was not found);
-5. any other non-zero exit → `FAIL`;
+5. any other non-zero exit → `FAIL`; and so is a block whose source holds
+   `echo "<ID> PASS` for a V identifier and whose output has no line beginning
+   with `<ID> PASS`: it ended before its result, even with exit 0. Such a block
+   is never `LIMIT` either; with a declared limit it is `NOT VERIFIED`;
 6. a block whose first source line is `# runner: review` → `REVIEW`: a
    judgment a human reads; it is never a `PASS` and never a failure of the run;
 7. otherwise `PASS`. Informational lines do not change it, so **a check that
@@ -1249,7 +1252,7 @@ Return:
 - V3.30 the project creation rule states on each of its surfaces that the signal is the command typed by the user, and a surface without that wording is reported (M-17)
 - V3.31 the Brain functions of `workflows/project-brain.md` in temporary projects under `sh`, `bash`, and zsh: states, git
   safety, creation, notes, heads, time limit, signals, races, secret forms, and the text of M-134 and its surfaces, with broken copies that must be detected (M-134, R-213)
-- V3.32 the runner of `workflows/system-validation-runner.md` over fixture repositories under `sh`, `dash`, `bash`, and zsh: every item of the §6.0 verdict rule, declared and stale limits, the repository snapshot, `TMPDIR`, usage errors, the 6.1 offline branch, the §6.3 `FAIL` prefix, and an interruption; a malformed limit, a workflow with no block, and each of 38 mutants of the runner are reported (R-214).
+- V3.32 the runner of `workflows/system-validation-runner.md` over fixture repositories under `sh`, `dash`, `bash`, and zsh: every item of the §6.0 verdict rule, declared and stale limits, the repository snapshot, `TMPDIR`, usage errors, the 6.1 offline branch, the §6.3 `FAIL` prefix, a declared result that is not printed, a block of this file that ends with its failure count and declares no result, and an interruption; a malformed limit, a workflow with no block, and each of 41 mutants of the runner are reported (R-214).
 - V3.33 a read-only agent claims no gate it cannot run: the `readOnly: true` canonical agents, the team execution protocol, and the Skill seniority manifest name no gate result, gate execution, or green gate as their own work; each wording removed by F1 is reported, and a sentence that says what the agent does not own is exempt (R-215)
 - V3.34 the agent classes of `schemas/subagent-contract.md`: the class gate of the bootstrap block accepts each canonical agent of the catalog, accepts one fixture per class, rejects each fixture that breaks a rule of the closed class table (a tool outside the class, a missing required tool, `readOnly`, `scope`, `editSurface`, an unknown class), and each of eight mutations of the gate is reported; the contract names the four classes, the edit surface, and the three reasons (R-216)
 - V3.35 the routing data and the client sets: registry, seniority and Skill count agree with `skills/` in both directions, a registry target and a trigger delegate exist, the `load` set of a trigger is inside its delegate's `context.skills` ceiling, `triggerCount` and the order of `tdd` before `testing` hold, the client sets derived from the classes are 11 (Claude), 9 (OpenCode) and the 5 readers (Codex), the new agents are named by their id, and the reasons `partial`, `blocked` and `needs-surface` agree across the contract, the protocol and the agents, the dispatch rules are stated in the protocol and both dispatching surfaces, a test-first unit whose RED run passes ends `DETENIDO` with `reason: blocked`, the catalog table marks the four main agents, and the dispatching surfaces record the delegation reason with the five named reasons; 23 controls, one defect each, are reported (R-217)
@@ -1845,7 +1848,7 @@ if grep -qE '\-\-commit|\-\-range' commands/code-audit.md workflows/code-audit.m
   echo "FAIL V2.22: a third scope mode was added"
   failures=1
 fi
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.22 PASS"; exit "$failures"
 ```
 
 ## V2.23 Regression — Folder Architecture, Dependency Direction, and Type/Contract Ownership
@@ -2088,7 +2091,7 @@ for f in AGENTS.md skills/implementation-recipes/SKILL.md \
     failures=1
   fi
 done
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.31 PASS"; exit "$failures"
 ```
 
 ## V2.32 Regression — Mandatory Rule Reachability
@@ -2648,7 +2651,7 @@ for f in AGENTS.md workflows/session-resilience.md workflows/task-to-code.md \
     failures=1
   fi
 done
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.47 PASS"; exit "$failures"
 ```
 
 ## V2.48 Regression — Feature Responsibility Folders
@@ -2860,7 +2863,7 @@ for f in commands/task.md agents/orchestrator.md; do
 done
 grep -q "The Single Question" workflows/engineering-baseline.md ||
   { echo "FAIL V2.51: the canonical question is missing"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.51 PASS"; exit "$failures"
 ```
 
 ## V2.52 Regression — Design Quality and Dependency Direction
@@ -2888,7 +2891,7 @@ failures=0
 grep -qi "Staff bar" AGENTS.md || { echo "FAIL V2.52: AGENTS.md has no design bar"; failures=1; }
 grep -qi "SOLID" skills/engineering-review/SKILL.md || { echo "FAIL V2.52: no SOLID criteria"; failures=1; }
 grep -qi "LAYER-001" workflows/code-audit.md workflows/output-compliance.md || { echo "FAIL V2.52: no LAYER-001"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.52 PASS"; exit "$failures"
 ```
 
 ## V2.53 Regression — Clean Architecture Mapping and Unit Style
@@ -2915,7 +2918,7 @@ grep -q "Clean Architecture mapping" references/folder-architectures.md || { ech
 grep -q "Hexagonal / Clean, per ecosystem" references/folder-architectures.md || { echo "FAIL V2.53: no per-ecosystem table"; failures=1; }
 grep -q "Unit style: functions or classes" skills/implementation-recipes/SKILL.md || { echo "FAIL V2.53: no unit-style table"; failures=1; }
 grep -q "same dependency rule" skills/architecture-advisor/SKILL.md || { echo "FAIL V2.53: no equivalence statement"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.53 PASS"; exit "$failures"
 ```
 
 ## V2.54 Regression — Live Phase Checklist and Native Task Surface
@@ -2953,7 +2956,7 @@ grep -q "R-76" references/system-workflow-regression-matrix.md || { echo "FAIL V
 grep -q "Encoding in the flat list" workflows/session-resilience.md || { echo "FAIL V2.54: no flat-list encoding rule"; failures=1; }
 grep -q "step never uses a phase label" workflows/session-resilience.md || { echo "FAIL V2.54: no ban on phase labels as step prefixes"; failures=1; }
 grep -q "Cadence of the mirror" workflows/session-resilience.md || { echo "FAIL V2.54: no per-step mirror cadence"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.54 PASS"; exit "$failures"
 ```
 
 ## V2.55 Regression — Entry-Point Independence and Operating Contract
@@ -2986,7 +2989,7 @@ grep -q "Re-emit the phase plan and the current checklist" workflows/session-res
 grep -q "independent of the entry point" commands/task.md || { echo "FAIL V2.55: task adapter does not restate the rule"; failures=1; }
 grep -q "M-36" references/mandatory-rules.md || { echo "FAIL V2.55: no M-36"; failures=1; }
 grep -q "R-77" references/system-workflow-regression-matrix.md || { echo "FAIL V2.55: no R-77"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.55 PASS"; exit "$failures"
 ```
 
 ## V2.56 Regression — Arrow Function Scope and Legacy Code
@@ -3030,7 +3033,7 @@ elif func001_scoped "$func001_mutant"; then echo "FAIL V2.56: the scope check pa
 grep -q "finding, not a gate failure" workflows/project-validation.md || { echo "FAIL V2.56: gate does not exempt pre-existing"; failures=1; }
 grep -q "M-01" references/mandatory-rules.md || { echo "FAIL V2.56: no M-01"; failures=1; }
 grep -q "R-78" references/system-workflow-regression-matrix.md || { echo "FAIL V2.56: no R-78"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.56 PASS"; exit "$failures"
 ```
 
 ## V2.57 Regression — Delegated Work Mirrored Into the Delegating Panel
@@ -3064,7 +3067,7 @@ grep -qi "the delegating agent mirrors" workflows/task-to-code.md || { echo "FAI
 grep -qi "the delegating agent mirrors" agents/orchestrator.md || { echo "FAIL V2.57: no delegation instruction in orchestrator.md"; failures=1; }
 grep -q "M-38" references/mandatory-rules.md || { echo "FAIL V2.57: no M-38"; failures=1; }
 grep -q "R-79" references/system-workflow-regression-matrix.md || { echo "FAIL V2.57: no R-79"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.57 PASS"; exit "$failures"
 ```
 
 ## V2.58 Regression — New Task Starts a New List
@@ -3098,7 +3101,7 @@ grep -q "Task boundary and reset" workflows/task-to-code.md || { echo "FAIL V2.5
 grep -q "A new task starts a new list" agents/orchestrator.md || { echo "FAIL V2.58: no reset instruction in orchestrator.md"; failures=1; }
 grep -q "M-40" references/mandatory-rules.md || { echo "FAIL V2.58: no M-40"; failures=1; }
 grep -q "R-80" references/system-workflow-regression-matrix.md || { echo "FAIL V2.58: no R-80"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.58 PASS"; exit "$failures"
 ```
 
 ## V2.59 Regression — Discipline Reinforcement Requires a Behavioral Scenario
@@ -3136,7 +3139,7 @@ grep -q "^## Responding to Review Feedback" "$root/skills/pull-request/SKILL.md"
 grep -q "one question at a time" "$root/workflows/task-to-code.md" || { echo "FAIL V2.59: no one-question rule in task-to-code.md"; failures=1; }
 grep -q "^| M-42 |" "$root/references/mandatory-rules.md" || { echo "FAIL V2.59: no M-42 row"; failures=1; }
 grep -q "^| R-81 |" "$root/references/system-workflow-regression-matrix.md" || { echo "FAIL V2.59: no R-81 row"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.59 PASS"; exit "$failures"
 ```
 
 ## V2.60 Regression — Audit Criteria, Implementation Rules, and Decision Record Agree
@@ -3179,7 +3182,7 @@ grep -q "Allowed artifact (decision record)" "$root/$ca" || { echo "FAIL V2.60: 
 grep -q "decision note in the change set" "$root/$tc" || { echo "FAIL V2.60: $tc does not require the decision note"; failures=1; }
 grep -q "AI_ENGINEERING_STATE_HOME" "$root/$ea" || { echo "FAIL V2.60: $ea does not deny the state directory"; failures=1; }
 grep -q "^| R-82 |" "$root/references/system-workflow-regression-matrix.md" || { echo "FAIL V2.60: no R-82 row"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.60 PASS"; exit "$failures"
 ```
 
 ## V2.61 Regression — Selected Pattern Presentation and SOLID Coverage
@@ -3228,7 +3231,7 @@ for f in workflows/task-to-code.md workflows/task-planning.md commands/task.md a
 done
 grep -q "^| M-45 |" "$root/references/mandatory-rules.md" || { echo "FAIL V2.61: no M-45 row"; failures=1; }
 grep -q "^| R-84 |" "$root/references/system-workflow-regression-matrix.md" || { echo "FAIL V2.61: no R-84 row"; failures=1; }
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.61 PASS"; exit "$failures"
 ```
 
 ## V2.62 Regression — Stage Is One Concern
@@ -3297,7 +3300,7 @@ else
   [ "$m" -ge 2 ] || { echo "FAIL V2.62: several directories of one unit are not detected (lines=$m)"; failures=1; }
   [ "$u" -eq 2 ] || { echo "FAIL V2.62: two units are not reported as two units (units=$u)"; failures=1; }
 fi
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.62 PASS"; exit "$failures"
 ```
 
 ## V2.63 Regression — Styling Approach by Framework and Timing
@@ -3426,7 +3429,7 @@ phases "$fx/init-no-2b.md" >/dev/null 2>&1 && { echo "FAIL V2.63: an initializat
 phases "$pi" >/dev/null || { echo "FAIL V2.63: the canonical initialization is rejected"; failures=1; }
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.63 PASS"; exit "$failures"
 ```
 
 ## V2.64 Regression — Audit Criteria Read Gate and Platform Criteria
@@ -3488,7 +3491,7 @@ section=$(grep -n "^### 9. Accessibility" "$fx/$ap" | cut -d: -f1)
 echo "V2.64 probe detected: $fx/$ap section 9 starts at line ${section:-unknown}"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.64 PASS"; exit "$failures"
 ```
 
 ## V2.65 Regression — Test API Imports and the Test Case Form
@@ -3570,7 +3573,7 @@ grep -q "^test_api_check() {" "$fx/check.sh" || { echo "FAIL V2.65: test_api_che
 echo "V2.65 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.65 PASS"; exit "$failures"
 ```
 
 ## V2.66 Regression — Unwired Controls, Dead Exports, Decision Records, and Modified-Test Scope
@@ -3718,7 +3721,7 @@ fi
 echo "V2.66 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.66 PASS"; exit "$failures"
 ```
 
 ## V2.67 Regression — Contract Duplication, Scan Coverage, Probe Isolation, and Comment Accuracy
@@ -3821,7 +3824,7 @@ grep -q "^duplicate_contract_check() {" "$fx/check.sh" || { echo "FAIL V2.67: du
 echo "V2.67 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.67 PASS"; exit "$failures"
 ```
 
 ## V2.68 Regression — Identity, Health Probe, and Audit Signals
@@ -3929,7 +3932,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.68 probe: fixture in $fx was checked and is removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.68 PASS"; exit "$failures"
 ```
 
 ## V2.69 Regression — Delivery Safety: Timeouts, Cleartext, Client Cache, Downgrade, Hardcoded Endpoints
@@ -4086,7 +4089,7 @@ TS
 echo "V2.69 probe: fixture in $fx was checked and is removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.69 PASS"; exit "$failures"
 ```
 
 ## V2.70 Regression — Path Encoding, Rejected Credentials, Backup, and the Whole-Project Sweep
@@ -4324,7 +4327,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.70 probe: fixture in $fx was checked and is removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.70 PASS"; exit "$failures"
 ```
 
 ## V2.71 Regression — Cross-Origin, Development Tools, Owner-Only Writes, and Absence Claims
@@ -4492,7 +4495,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.71 probe: fixture in $fx was checked and is removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.71 PASS"; exit "$failures"
 ```
 
 ## V2.72 Regression — Visible Failures, Verified Claims, Test Consumers, and Entry Identity
@@ -4624,7 +4627,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.72 probe: fixture in $fx was checked and is removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.72 PASS"; exit "$failures"
 ```
 
 ## V2.73 Regression — Direction, Locale, Consumed Code, Claims, Records, and Platform Gaps
@@ -4815,7 +4818,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.73 probe: fixture in $fx was checked and is removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.73 PASS"; exit "$failures"
 ```
 
 ## V2.74 Regression — Deploy Order, Application-Side Schema Ownership, and Scope Manifest
@@ -4989,7 +4992,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.74 probe: fixture in $fx was checked and is removed"
 rm -rf "$fx" "${fx}.approved"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.74 PASS"; exit "$failures"
 ```
 
 ## V2.75 Regression — Inventory Enumeration, Repository State, and Unexecuted Steps
@@ -5140,7 +5143,7 @@ snap="$(mktemp -d "${TMPDIR:-/tmp}/v275snap.XXXXXX")"
 echo "V2.75 probe: fixtures in $fx and $snap were checked and are removed"
 rm -rf "$fx" "$snap"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.75 PASS"; exit "$failures"
 ```
 
 ## V2.76 Regression — Performance Claims, Technical-Property Claims, and Sweep Coverage
@@ -5252,7 +5255,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.76 probe: fixture in $fx was checked and is removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.76 PASS"; exit "$failures"
 ```
 
 ## V2.77 Regression — Detector Coverage, Open Ambiguity, and Propagated Corrections
@@ -5355,7 +5358,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.77 probe: fixture in $fx was checked and is removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.77 PASS"; exit "$failures"
 ```
 
 ## V2.78 Regression — Controlled Clocks, Edge and Error Coverage, Design Claims, and Scope Values
@@ -5513,7 +5516,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.78 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.78 PASS"; exit "$failures"
 ```
 
 ## V2.79 Regression — Commit Group Closure, Bound Tests, Comment Claims, and Citation Resolution
@@ -5663,7 +5666,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.79 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.79 PASS"; exit "$failures"
 ```
 
 ## V2.80 Regression — Verdict Matrix Consistency, Legacy Records, and Runtime Equivalence
@@ -5804,7 +5807,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.80 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.80 PASS"; exit "$failures"
 ```
 
 ## V2.81 Regression — Typed Errors, Universal and Cost Claims, and the Detectors' Coverage
@@ -5932,7 +5935,7 @@ grep -qF 'error_model_check . $src' "$fx/sweep-removed.md" \
 echo "V2.81 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.81 PASS"; exit "$failures"
 ```
 
 ## V2.82 Regression — Project-Wide Error Model, Error Codes in Both Directions, Entry Points, Validation Order, Read Transactions, and Retry Budgets
@@ -6169,7 +6172,7 @@ grep -qF 'error_outcome_check . $src -- $tests -- $contracts' "$fx/sweep-removed
 echo "V2.82 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.82 PASS"; exit "$failures"
 ```
 
 ## V2.83 Regression — Commit Gate, Pre-existing Findings, Consumer Groups, Citations, Index Coverage, Permission Grants, Commit Scope, Performance Metrics, and Teardown
@@ -6444,7 +6447,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.83 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.83 PASS"; exit "$failures"
 ```
 
 ## V2.84 Regression — Scope Manifest, Analysis-Only Requests, Approval Quotes, Teardown Gate, and Verdict Statuses
@@ -6610,7 +6613,7 @@ trap 'rm -rf "$fx"' EXIT
 echo "V2.84 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
 
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.84 PASS"; exit "$failures"
 ```
 
 ## V2.85 Regression — Native Task Mirror at Stage Level
@@ -6742,7 +6745,7 @@ cp "$fx/ok.txt" "$fx/mixed.txt"; printf '%s\n' 'pending 3.2 Write the rollback n
 
 echo "V2.85 probe: fixtures in $fx were checked and are removed"
 rm -rf "$fx"
-exit "$failures"
+[ "$failures" -eq 0 ] && echo "V2.85 PASS"; exit "$failures"
 ```
 
 ## V2.86 Regression — Concrete Imports, Cited Artifacts, Removed Test Cases, Preflight State, PASS Evidence, Teardown Targets, and node:test
@@ -8532,9 +8535,18 @@ command -v awk >/dev/null 2>&1 && command -v git >/dev/null 2>&1 || { echo "NOT 
 fx="$(mktemp -d "${TMPDIR:-/tmp}/v295-XXXXXX")"
 trap 'rm -rf "$fx"' EXIT
 awk '/^```sh$/{on=1; n++; f=fx "/blk" n ".sh"; next} /^```$/{ if(on){close(f)}; on=0} on{print > f}' fx="$fx" "$root/$oc"
+# Only the functions and the constants of each block are loaded: some blocks also run commands at their top level, and
+# an `exit` there would end this block before its fixtures.
 : > "$fx/detectors.sh"
-for b in "$fx"/blk*.sh; do sh -n "$b" 2>/dev/null && cat "$b" >> "$fx/detectors.sh"; done
+for b in "$fx"/blk*.sh; do
+  awk '!f && /^[A-Z_]+_RE=/ {print; next} !f && /^[A-Za-z0-9_]+\(\) *\{/ {f = 1} f {print} f && /^}/ {f = 0} f && /^[A-Za-z0-9_]+\(\) *\{.*\}$/ {f = 0}' "$b" > "$fx/part.sh"
+  sh -n "$fx/part.sh" 2>/dev/null || { echo "FAIL V2.95: the functions of a detector block do not parse: $(sed -n 1p "$fx/part.sh")"; failures=1; continue; }
+  cat "$fx/part.sh" >> "$fx/detectors.sh"
+done
 . "$fx/detectors.sh" || { echo "FAIL V2.95: the detector blocks do not load"; rm -rf "$fx"; exit 1; }
+for fn in url_scheme_check safe_cleartext_check error_model_check report_matrix_check project_safety_sweep sweep_run; do
+  grep -q "^$fn() {" "$fx/detectors.sh" || { echo "FAIL V2.95: $fn is not loaded from its section"; failures=1; }
+done
 
 # Defect 1 (F1): a protocol allowlist naming http: must not be silent.
 mkdir -p "$fx/d/src/config"
@@ -8567,6 +8579,7 @@ printf '%s\n' "$e1" | grep -qF 'FAIL ERR-001: src/payments/pay.ts:1:' || { echo 
 printf 'src/config/allow.ts\nsrc/config/starts.ts\n.github/workflows/promote.yml\nsrc/payments/pay.ts\n' > "$fx/changed.txt"
 w="$(sh -c ". '$fx/detectors.sh' && project_safety_sweep '$fx/changed.txt'" 2>/dev/null)"
 printf '%s\n' "$w" | grep -qF 'FAIL ERR-001: src/payments/pay.ts:1:' || { echo "FAIL V2.95: the change-set sweep does not run ERR-001: $w"; failures=1; }
+printf '%s\n' "$w" | grep -q '^NOT VERIFIED SWEEP' && { echo "FAIL V2.95: the change-set sweep ran without one of its detectors: $w"; failures=1; }
 cp "$fx/report.md" "$fx/d/report.md"
 r="$(report_matrix_check . report.md)"
 printf '%s\n' "$r" | grep -qF 'FAIL REPORT-001: report.md:3: NOT VERIFIED reason is an unexecuted review' || { echo "FAIL V2.95: REPORT-001 did not hold the unexecuted review: $r"; failures=1; }
@@ -13596,7 +13609,8 @@ printf 'V3.31 probe: failures=%s controls detected=%s of %s\n' "$failures" "$det
   rule 2 (the bash, dash, and zsh forms of a missing command, a real missing command
   on stderr, a "not found" inside a line), rule 3 (unmatched, `any`, operating-system,
   and mode limits, a stale limit, a limited line with a non-zero exit), rule 4 (exit
-  127), rule 5 (exit 3), rule 6 (`# runner: review`), rule 7 (informational output),
+  127), rule 5 (exit 3, and a declared `PASS` line that is missing, indented, or
+  hidden by a limit), rule 6 (`# runner: review`), rule 7 (informational output),
   precedence (FAIL with NOT VERIFIED, FAIL with exit 127, one limited and one
   unlimited line), malformed limits, a workflow with no block, the repository
   snapshot (files, a commit, a tag, a config change, a reflog-only change, a hook
@@ -13698,6 +13712,15 @@ c_stale()      { one_block_limits stale 'echo ok' PASS 1 online 'limit any any N
 c_prec_limits() { one_block_limits prec3 'echo "NOT VERIFIED disk: a"; echo "NOT VERIFIED other"' 'NOT VERIFIED' 1 online 'limit any any NOT VERIFIED disk:'; }
 c_limit_exit() { one_block_limits lexit1 'echo "NOT VERIFIED disk: a"; exit 1' 'NOT VERIFIED' 1 online 'limit any any NOT VERIFIED disk:' &&
                  one_block_limits lexit127 'echo "NOT VERIFIED disk: a"; exit 127' 'NOT VERIFIED' 1 online 'limit any any NOT VERIFIED disk:'; }
+# A block that declares its PASS line and ends before it. The text is built here, so this block declares only its own.
+declared='[ 1 -eq 1 ] && echo "V9.9 '"PASS"'"'
+c_declared()   { one_block decl1 "exit 0
+$declared" FAIL 1 && has 'V9.9 PASS' && one_block decl2 "$declared" PASS 0 && one_block decl3 "echo '  V9.9 PASS'; exit 0
+$declared" FAIL 1; }
+c_declared_limit() { one_block_limits decl4 "echo 'NOT VERIFIED disk: a'; exit 0
+$declared" 'NOT VERIFIED' 1 online 'limit any any NOT VERIFIED disk:' &&
+                 one_block_limits decl5 "echo 'NOT VERIFIED disk: a'
+$declared" LIMIT 0 online 'limit any any NOT VERIFIED disk:'; }
 c_tmpdir()     { one_block tmpdir 'echo x > "$TMPDIR/left-behind"' PASS 0; }
 # A malformed limit entry fails the run: an empty prefix would otherwise waive every NOT VERIFIED line.
 c_limit_malformed() {
@@ -13817,7 +13840,7 @@ sed 's/FAIL portability: /  /' "$fx/b63.sh" > "$fx/b63-mutant.sh"
 if cmp -s "$fx/b63.sh" "$fx/b63-mutant.sh"; then fail_case "the §6.3 prefix mutation did not apply"
 elif portability_case "$fx/b63-mutant.sh"; then fail_case "the §6.3 check without its FAIL prefix was not detected"; fi
 
-cases='c_pass c_fail c_indented c_nv c_prec_fail_nv c_prec_fail_127 c_nf_bash c_nf_dash c_nf_zsh c_nf_real c_nf_mid c_silent127 c_silent3 c_review c_limit_any c_limit_os c_limit_mode c_stale c_prec_limits c_limit_exit c_tmpdir c_limit_malformed c_zero_blocks c_snapshot c_usage c_offline c_interrupt'
+cases='c_pass c_fail c_indented c_nv c_prec_fail_nv c_prec_fail_127 c_nf_bash c_nf_dash c_nf_zsh c_nf_real c_nf_mid c_silent127 c_silent3 c_review c_limit_any c_limit_os c_limit_mode c_stale c_prec_limits c_limit_exit c_declared c_declared_limit c_tmpdir c_limit_malformed c_zero_blocks c_snapshot c_usage c_offline c_interrupt'
 shells='sh'
 for s in dash bash zsh; do
   if command -v "$s" >/dev/null 2>&1; then shells="$shells $s"; else echo "NOT VERIFIED V3.32: $s is not available, its cases were not run"; fi
@@ -13826,6 +13849,17 @@ RUNNER_UNDER_TEST=$runner
 for SHELL_UNDER_TEST in $shells; do
   for c in $cases; do "$c" || fail_case "$c under $SHELL_UNDER_TEST: $(one_line "${out:-<no output>}") (exit ${rc:-?})"; done
 done
+
+# A block that ends with its failure count declares its PASS line, so the runner sees it when it ends early.
+undeclared_blocks() {
+  awk -v f="$fence" '$0 == f "sh" {b = 1; start = NR; said = 0; next}
+    b && $0 == f {b = 0; if (last ~ /exit "\$failures"$/ && !said) print start; next}
+    b {last = $0; if ($0 ~ /echo "V[0-9][0-9.]* PASS/) said = 1}' "$1"
+}
+undeclared=$(undeclared_blocks "$root/workflows/system-validation.md")
+[ -z "$undeclared" ] || fail_case "blocks of system-validation.md with no declared result, at lines: $(one_line "$undeclared")"
+add_block "$fx/undeclared.md" silent 'exit "$failures"'; add_block "$fx/undeclared.md" spoken "$declared; exit \"\$failures\""
+[ "$(undeclared_blocks "$fx/undeclared.md")" = 2 ] || fail_case "undeclared_blocks did not report exactly the block with no result"
 
 # Mutants: each is a broken copy of the runner that the named case must report.
 SHELL_UNDER_TEST=sh
@@ -13845,6 +13879,9 @@ not-verified-rule c_nv s/if grep -q '^NOT VERIFIED' "\$out"; then/if false; then
 limit-exit c_limit_exit s/\[ "\$all" -eq 1 \] && \[ "\$2" -eq 0 \]/[ "$all" -eq 1 ]/
 exit-126-127 c_silent127 /126|127) echo 'NOT VERIFIED'; return ;;/d
 silent-exit c_silent3 s/\*) echo FAIL; return ;;/*) ;;/
+declared-rule c_declared /^  \[ -z "\$(missing_result "\$1")" \] || { echo FAIL; return; }$/d
+declared-anchor c_declared s/grep -q "^\$id PASS"/grep -q "$id PASS"/
+declared-limit c_declared_limit s/ && \[ -z "\$(missing_result "\$1")" \]; then echo LIMIT/; then echo LIMIT/
 reordered c_prec_fail_nv s/if grep -q '^FAIL' "\$out"; then echo FAIL;/if grep -q '^FAIL' "$out" \&\& ! grep -q '^NOT VERIFIED' "$out"; then echo FAIL;/
 review-as-pass c_review s/echo REVIEW; else/echo PASS; else/
 review-fails c_review s/REVIEW) sed 's\/^\/  | \/' "\$run\/b\$n.out" ;;/REVIEW) bad=1 ;;/
@@ -13878,7 +13915,7 @@ refs-line c_snapshot /git -C "\$root" for-each-ref/d
 head-lines c_snapshot /git -C "\$root" rev-parse HEAD 2>/d;/symbolic-ref -q --short HEAD/d;/git -C "\$root" for-each-ref/d;/git -C "\$root" reflog -n 3/d
 MUTANTS
 
-[ "$mutants" -eq 38 ] || fail_case "the mutant table holds $mutants mutants, not 38"
+[ "$mutants" -eq 41 ] || fail_case "the mutant table holds $mutants mutants, not 41"
 printf 'V3.32 probe: shells=%s mutants detected=%s of %s\n' "$shells" "$detected" "$mutants"
 [ "$failures" -eq 0 ] && echo "V3.32 PASS" || echo "V3.32 FAIL"
 [ "$failures" -eq 0 ]
