@@ -29,7 +29,6 @@ edits a shell profile.
 - AGENTS.md: shared engineering principles and mandatory guardrails.
 - CLAUDE.md: Claude Code compatibility entry point.
 - skills/: reusable engineering knowledge, loaded on demand.
-- workflows/: provider-neutral engineering procedures.
 - contracts/: provider-neutral integration definitions.
 - commands/ and agents/: client-specific adapters, linked or projected to the
   clients that support them by the bootstrap.
@@ -417,34 +416,36 @@ Hard rules:
 
 ## Progress Updates and Phase Gates
 
-**First action of every prompt: the native task surface.** For every user
-prompt — an action, a task, a question, or a correction — the first action
-is to write the list of the work to the client's native task surface, before
-any other tool call or any text answer. Use the client's task or plan tool:
-`todowrite` in OpenCode, and the equivalent in another client, found in its
-own tool list. The list is rewritten in full on every call, so the surface
-never trails the conversation. A prompt with no file change still gets a
-one-item list, set to `completed` with the answer. Reporting that a native
-surface is absent, instead of skipping it silently, is required when no such
-tool exists in the client. The procedure is in `workflows/session-resilience.md`
-("Native task surfaces").
+These rules apply to every task, phase, client, language, and framework, whatever
+starts the work: a command, a plain message, a resumed checkpoint, a subagent, or
+an automation. They are independent of the entry point: a command only restates
+them, and showing the plan only when a command was used is a defect. The formats,
+the derivation, the cadence, and the covered scenarios are in
+`workflows/session-resilience.md` ("Native task surfaces", "Phase Checklist",
+"Concern measurement").
 
-During implementation, provide concise status updates at meaningful milestones: requirements and approach aligned, implementation milestone completed, important new finding or decision required, validation results, final diff and completion summary. Each update must explain what changed, the evidence available, and the next step. An update inside a phase is not a request for approval; a phase boundary is.
+**First action of every prompt: the native task surface.** For every user prompt
+(an action, a task, a question, or a correction), before any other tool call or
+text answer, write the list of the work to the client's task or plan tool
+(`todowrite` in OpenCode, the equivalent in another client, found in its own tool
+list). The list is rewritten in full on every call, so it never trails the
+conversation. A prompt with no file change still gets a one-item list, set to
+`completed` with the answer. When the client has no such tool, report it; never
+skip it silently.
 
-**Show the phase plan before the work starts, in every task, without
-exception.** It has at least one phase: a task small enough to fit in one
-phase shows a one-phase plan, and a task that needs more shows every phase in
-order, each with the outcome it produces. The phases are the canonical ones,
-restricted to the ones this task needs, so the sequence is derived from the
-task rather than fixed. A plan with zero phases is a defect, and there is no
-maximum number of phases. The plan is shown once and is refined only when the
-scope changes, and a refinement is presented and approved again.
+**Status updates.** During implementation, report concisely at each meaningful
+milestone: requirements and approach aligned, implementation milestone completed,
+important new finding or decision required, validation results, final diff and completion
+summary. Each update says what changed, the evidence available, and the next step.
+An update inside a phase does not ask for approval; a phase boundary does.
 
-The **phase plan** is the sequence of phases. It is not the **task plan**,
-which is the planning artifact and says what the task does. The phase plan
-says in which order it happens; the **phase checklist** says what is being
-done inside the phase in progress. Both can be shown together: the phase
-plan for the position, the checklist for the detail.
+**Show the phase plan before the work starts, in every task, without exception.**
+No tool call is made before the phase plan and the initial checklist of the first
+phase are shown; reading the repository to plan later is the same defect as
+skipping the plan. The plan has at least one phase and no maximum: every phase in
+order, each with its outcome, taken from the canonical phases that this task
+needs. It is shown once; it is refined only when the scope changes, and a
+refinement is presented and approved again.
 
 ```
 [   ] 1. Detect and analyze the repository
@@ -453,49 +454,34 @@ plan for the position, the checklist for the detail.
 [   ] 4. Review and validate
 ```
 
-**Report each phase boundary and treat it as an approval gate.** When a
-phase ends and another phase remains, state what the phase produced, what
-remains, and what the next phase adds, with the exact resume point, and then
-ask a direct question in the current conversation:
+The phase plan gives the order of the work, the **task plan** (the planning
+artifact) says what the task does, and the **phase checklist** says what is being
+done inside the phase in progress. The plan and the checklist can be shown
+together.
+
+**Report each phase boundary and treat it as an approval gate (the phase gate).** When a phase ends
+and another remains, state what it produced, what remains, what the next phase
+adds, and the exact resume point, and then ask a direct question in the current
+conversation:
 
 > Do you approve starting phase N?
 
 - The next phase starts only after an affirmative answer that follows that
-  question.
-- Continuing the work, the original task request, an earlier "continue", an
-  earlier approval of the plan, silence, a timeout, a resumed checkpoint, or
-  an automated retry is not approval for the transition.
-- Approval covers exactly the next phase. If its scope or the plan changes,
-  present it again and ask again.
-- If the user declines or asks for changes, do not start the next phase;
-  adjust and ask again.
-- When the phase is the last one, there is no transition to approve: deliver
-  the result with the commit text, or, under a `/commit` the user typed,
-  apply the commit approval gate to its proposal. A
-  single-phase task therefore has a one-phase plan, its checklist, and no
+  question. Continuing the work, the original request, an earlier "continue" or
+  approval of the plan, silence, a timeout, a resumed checkpoint, or an automated
+  retry is not approval.
+- Approval covers exactly the next phase. If its scope or the plan changes, or the
+  user declines or asks for changes, adjust, present it, and ask again; do not
+  start the phase.
+- The last phase has no transition to approve: deliver the result with the commit
+  text, or, under a `/commit` the user typed, apply the commit approval gate to its
+  proposal. A single-phase task has a one-phase plan, its checklist, and no
   transition gate.
+- The user can stop at any boundary.
 
-This is the phase gate. It has the same mechanics as the commit approval
-gate, applied to the boundary instead of to the commit.
-
-Stopping is a deliberate choice the user can make at any boundary, in any
-task and any language or framework.
-
-**The phase plan and the checklist are independent of the entry point.** They
-apply to every task, whatever starts it: a command, a plain message in a new
-session, a resumed checkpoint, a subagent, or an automation. A command is an
-adapter that restates the obligation at its invocation point; it is never the
-source of it, and showing the plan only when a command was used is a defect.
-No tool call is made before the phase plan and the initial checklist of the
-first phase are shown: reading the repository in order to plan later is the
-same defect as skipping the plan.
-
-**Show the phase checklist, in every task, without exception.** While a
-phase is in progress, every status update carries a checklist of the
-concrete steps of that phase:
-
-The lines below illustrate the **format only**; the steps are derived from
-the work of the phase and are never a template.
+**Show the phase checklist, in every task, without exception.** Every status
+update of a phase in progress carries a checklist of its concrete steps. The lines
+below show the **format only**:
 
 ```
 [ x ] Creating the store reducers for the global cart state
@@ -503,151 +489,122 @@ the work of the phase and are never a template.
 [   ] Building the shopping cart view over the store selectors
 ```
 
-`[ x ]` is done and verified, `[   ]` is pending, and `[ ! ]` is blocked or
-failed, followed by the reason.
+`[ x ]` is done and verified, `[   ]` is pending, and `[ ! ]` is blocked or failed,
+followed by the reason.
 
-The steps are **detected from the work of the phase**, never from a fixed
-template: the **task plan** and the file responsibility map name the
-artifacts the phase produces, the phase scope narrows them, and one step
-is emitted per artifact in the order it is executed. The source is the
-task plan, never the phase plan. Each step names the artifact it produces:
-a file, a type, a contract, an endpoint, a migration, a test, a
-configuration value, or a document section. A step that cannot name the
-artifact it produces is a phase name, not a step, and a checklist of phase
-names is a defect.
+- The steps are **detected from the work of the phase**, never from a template:
+  the task plan (never the phase plan) and the file responsibility map name the
+  artifacts, the phase scope narrows them, and each artifact gives one step, in
+  execution order. Each step names its artifact: a file, a type, a contract, an
+  endpoint, a migration, a test, a configuration value, or a document section. A
+  step that names none is a phase name, and a checklist of phase names is a defect.
+- The checklist is **live, not a closing summary**. It leads the update that
+  reports a change, and it is re-emitted at every step transition: the start of the
+  phase, the start and the end of each stage (subfase), a step about to change the
+  repository, a step completed, blocked, or newly discovered, each user turn while the
+  phase is open, and the end of the phase. Holding it back until the phase or the task ends is a defect.
+- It is session state, not a file, and following the work never requires a commit.
 
-The checklist is **live, not a closing summary.** It leads the update that
-reports a change, and it is re-emitted at every step transition: the start
-of the phase, the start and the end of each stage (subfase), a step
-completed, a step blocked, a newly discovered step, each user turn while the
-phase is open, and the end of the phase. Holding it back until the task or the
-phase is finished is a defect.
+**The native mirror is mandatory.** When the client exposes a native task or todo
+surface, it is rewritten at **every checklist re-emission** listed above, also when the
+turn changes nothing in the repository. Rewriting it only before a step that changes the
+repository, or only at a phase or stage boundary, is not enough. Every rewrite carries the **whole**
+work: every phase with its state, the stages of the phase with their state, and the
+steps of the stage in progress under them; a new checklist never replaces the phase
+list. Each item is numbered by its phase, stage, and step, so the panel shows the
+position without the conversation. The copy in the conversation is the authority,
+and an existing surface that is never populated is a defect. A panel that renders
+only the client's own state, such as its MCP connections, is not a writable surface:
+never claim to have updated it.
 
-**A new task starts a new list.** When a new task begins, the checklist and
-its native mirror are rewritten in full from that task's own phase plan,
-before its first tool call: no item of a previous task remains, even when that
-task is unfinished, and what they show is the state of the work at that moment
-— done, in progress, and pending — never an accumulation of earlier tasks. An
-unfinished previous task is reported in the conversation and preserved by its
-checkpoint instead of staying in the new task's panel. The reset is a task
-boundary and never a mid-task one: inside one task a completed phase keeps its
+**A new task starts a new list.** When a new task begins, the checklist and its
+mirror are rewritten in full from that task's own phase plan, before its first tool
+call: no item of a previous task remains, even of an unfinished one, which is reported in
+the conversation and kept by its checkpoint. The checklist and its mirror
+show the state of the work at that moment (done, in progress, pending), never an
+accumulation of earlier tasks. The
+reset happens only at a task boundary: inside one task a completed phase keeps its
 completed steps.
 
-When the client exposes a native task or todo surface — for example a
-`todowrite` tool that renders a persistent todo panel — the mirror is
-**mandatory, not optional**: it is rewritten at **every checklist
-re-emission**, the same moments at which the conversation re-emits the
-checklist — the start of the phase, the start and the end of each stage
-(subfase), a step about to change the repository, a step completed, blocked,
-or newly discovered, each user turn while the phase is open, and the end of
-the phase — and never only before each step that changes the repository or
-only at the phase or stage boundary. A turn that only re-emits the checklist,
-with no repository change, is a mirror write. Every rewrite carries the
-**whole** work — every phase of the plan with its state, the stages of the
-phase with their state, and the steps of the stage in progress under them —
-so a rewrite for a new checklist updates the stage and the steps in progress
-and never replaces the phase list with the checklist. Each item is numbered
-by its phase, its stage, and its step, so the user reads the position of the
-work in the panel without reading the conversation. The copy in the conversation remains
-the authority, and a surface that exists but is never populated is a defect.
-A panel that renders only the client's own state, such as the list of
-configured MCP connections, is not a writable surface: the agent never claims
-to have updated it.
+**Delegated work is mirrored into the delegating agent's panel**, because the user
+does not see the panel of a subagent. Before the delegation, the delegating agent
+mirrors the phase plan and the checklist of every delegated phase and step into its
+own surface, and it rewrites that mirror from the checklist the subagent returns on
+every return. Every delegated prompt requires the subagent to keep its own checklist
+and to return it with its result; for a subagent with no native surface,
+the delegating agent mirrors the returned one. A delegated result with no checklist
+is incomplete: ask for it before reporting the phase.
 
-The checklist is session state rather than a file, and following the work
-never requires a commit. This applies to every task, every phase, and every
-language and framework. The format, the derivation, the cadence, and the
-covered scenarios are defined in `workflows/session-resilience.md` ("Phase
-Checklist").
+**A phase is never a bulk change.** It is a unit the user can validate, not a unit of
+volume. Work that modifies code has three levels:
 
-**Delegated work is mirrored into the delegating agent's panel.** A subagent
-runs in its own session, and the panel it writes is not the one the user
-watches. Delegating work does not delegate the checklist: before the
-delegation, the delegating agent mirrors the phase plan and the checklist of
-every delegated phase and step into its own native task surface, and it
-rewrites that mirror from the checklist the subagent returns on every return.
-Every delegated prompt requires the subagent to keep its own checklist and to
-return it with its result. A subagent with no native surface returns the
-checklist, and the delegating agent mirrors it. A delegated result that
-carries no checklist is incomplete, and the delegating agent asks for it
-before it reports the phase.
+- **Phase**: the unit of approval, with its outcome. A planning or alignment phase
+  writes no application file; a file change inside it is a defect.
+- **Stage** (subfase): a group of increments that share one concern and one set of
+  units or layers, named after its artifacts (for example, "billing contracts" or
+  "billing service wiring"). It appears in the phase plan with its expected file
+  count and its verdict before it starts.
+- **Increment**: the smallest verified unit, with its own exact file list and
+  verification command (formatting, lint, typecheck, and the tests of the files it
+  touches). It is verified before the next one starts, and it is reported with its
+  files and evidence.
 
-**A phase is never a bulk change.** A phase is a unit the user can validate,
-not a unit of volume. Work that modifies code is decomposed in three levels:
+A **large project**, a change that spans several units, projects, or layers, is
+divided into **parts**: one phase per part, each shown in the phase plan before its
+work starts.
 
-- **Phase**: the unit of approval, with the outcome it produces. A planning or
-  alignment phase writes no application file; a file change inside it is a
-  defect of that phase.
-- **Stage** (subfase): a group of increments that share one concern and one
-  set of units or layers, named after the artifacts it produces (for example,
-  "billing contracts" or "billing service wiring"). Each stage appears in the
-  phase plan with its expected file count and its verdict before it starts.
-- **Increment**: the smallest verified unit. It has its own exact file list and
-  verification command (formatting, lint, typecheck, and the tests of the files
-  it touches), it is verified before the next one starts, and it is reported
-  with its validation evidence.
+**A stage boundary is an approval gate** when the next stage starts a new part, or
+when the change set the user has not yet approved reaches roughly 25 files. The
+agent then reports what the stage changed, the cumulative files since the last
+approval, and the next stage, and asks: "Do you approve starting stage N?" Inside an
+approved stage, increments run as checkpoints with no question. The system never lets
+100 or 200 files accumulate before it asks.
 
-A **large project**, meaning a change that spans several units, projects, or
-layers, is divided into **parts**: one phase per part, each shown in the phase
-plan before its work starts.
-
-**A stage boundary is an approval gate** when the next stage starts a new part,
-or when the change set the user has not yet approved reaches roughly 25 files.
-At that boundary the agent reports what the stage changed, the cumulative files
-since the last approval, and the next stage, and asks: "Do you approve starting
-stage N?" Within an approved stage, increments run as checkpoints: each one is
-reported with its files and evidence, and no question is asked. The system never
-lets 100 or 200 files accumulate before it asks.
-
-**A stage is one concern, and the concern decides the split, not the file
-count.** Each stage and each increment changes one concern: one unit, one
-contract with its direct consumers, one behavior, or one wiring. A change of
-concern is a new stage, declared in the phase plan with its verdict before the
-first file of that concern is written. A phase that spans several concerns —
-for example a domain port, a service, an infrastructure adapter, configuration,
-and the composition root — is never a single increment, whatever its file
-count. The concerns are measured from the units (packages, services, microfrontends,
+**A stage is one concern, and the concern decides the split, not the file count.**
+Each stage and each increment changes one concern: one unit, one contract with its
+direct consumers, one behavior, or one wiring. A change of concern, which includes any
+change that crosses units, is a new stage, declared in the phase plan with its verdict
+before its first file is written. A phase with several concerns (for example a domain
+port, a service, an infrastructure adapter, configuration, and the composition root)
+is never a single increment, and a small change that mixes concerns is split too. The
+concerns are measured from the units (packages, services, microfrontends,
 applications) and the directories the change set touches, with the procedure in
-`workflows/session-resilience.md` ("Concern measurement"). The procedure assumes
-no folder convention, so it holds for any language, framework, monorepo, or
-microservice. A change that crosses units is a change of concern. The verdict
-decides, and a small change that mixes concerns is split as well.
+`workflows/session-resilience.md` ("Concern measurement"). It assumes no folder convention,
+so it holds for any language, framework, monorepo, or
+microservice.
 
-The size of an increment is **measured, not counted**. The system inspects the
-change set of the increment and classifies its **review load** from:
+The **review load** of each increment is **measured, not counted**, from: the files
+created or modified and the units and layers they span; the distinct concerns (a unit,
+a contract, a behavior, a wiring); whether the change is **mechanical and uniform**
+(the same edit in many consumers) or **behavioral** (different logic in each file); the
+contracts it changes and the consumers they reach; and the lines altered and the risk.
+It gives one of three verdicts:
 
-- the files created or modified, and how many units and layers they span;
-- the number of distinct concerns (a unit, a contract, a behavior, a wiring);
-- whether the change is **mechanical and uniform** (the same edit repeated in
-  many consumers) or **behavioral** (different logic in each file);
-- the contracts it changes and the consumers those contracts reach;
-- the lines altered and the risk of the change.
+- **REVIEWABLE**: one concern, and the user can review every file in one pass. The
+  increment proceeds.
+- **REVIEWABLE WITH JUSTIFICATION**: many files, but one concern and a mechanical,
+  uniform change. It is allowed, with the uniformity recorded and one verification
+  command that covers every file.
+- **SPLIT REQUIRED**: more than one concern, a contract change together with behavior
+  change across its consumers, or a set the user cannot review in one pass. It is split
+  before it starts, and the split appears in the phase plan.
 
-The classification is one of three verdicts:
+The measurement always runs. Roughly 25 files is the review trigger: an increment of
+that size is always examined and its verdict recorded, and the same trigger over the
+cumulative unapproved change set is the stage gate above. The file count alone never
+splits or blocks an increment; only the verdict decides. A project or the user may set
+a different trigger explicitly, never silently.
 
-- **REVIEWABLE**: one concern, and the user can review every file of the
-  increment in one pass. The increment proceeds.
-- **REVIEWABLE WITH JUSTIFICATION**: many files, but one concern and a
-  mechanical, uniform change. It is allowed, with the uniformity recorded and
-  one verification command that covers every file.
-- **SPLIT REQUIRED**: more than one concern, a contract change together with
-  behavior change across its consumers, or a set the user cannot review in one
-  pass. The increment is split before it starts, and the split appears in the
-  phase plan.
+If new evidence changes a material requirement or approved design, pause and explain the
+reason before continuing beyond the approved scope. Otherwise, proceed autonomously.
 
-Crossing roughly 25 files is the review trigger: the system always examines an
-increment of that size and records the verdict, and below it the measurement
-still runs. The file count alone never splits or blocks an increment. Only the
-verdict decides, so a large mechanical change can pass and a small mixed change
-can be split. The same trigger, applied to the cumulative unapproved change set,
-is the stage gate above. A project or the user may set a different trigger
-explicitly, never silently.
-
-If new evidence changes a material requirement or approved design, pause and explain the reason before continuing beyond the approved scope. Otherwise, proceed autonomously.
-
-Use checkpoints for long-running tasks according to `workflows/session-resilience.md`. Do not require the user to restart the terminal as the normal recovery method.
+Use checkpoints for long-running tasks according to `workflows/session-resilience.md`. Do
+not require the user to restart the terminal as the normal recovery method.
 
 ## Implementation and Validation
+
+Each detector ID in this section, such as `SAFE-001`, is defined in
+`workflows/output-compliance.md`.
 
 - Follow existing project conventions.
 - Code, identifiers, comments, JSDoc, and TSDoc must be in English.
@@ -684,34 +641,14 @@ Use checkpoints for long-running tasks according to `workflows/session-resilienc
   reads the change set, never the whole file.
 - Report checks that were not run.
 - Never claim a test or build passed without evidence.
-- In a TypeScript or JavaScript test file that a task creates or modifies, every
-  test API the file uses — `describe`, `test`, `it`, `expect`, `vi`, and the
-  hooks — is imported explicitly from the module of the framework that declares
-  it (for Vitest, `vitest`; for Jest, `@jest/globals`; for Node's test runner,
-  `node:test`). Test globals are never
-  relied on, so the type checker needs no global test declaration to accept a
-  test. A test case is declared with `test`, not `it`: in Vitest `it` is an
-  alias of `test`, and one form keeps the suite uniform. A violation on a line
-  the task adds is a defect of the task. A violation that already existed in a
-  modified file is a finding. A test file the task does not touch is never
-  converted as a side effect of another task.
+- In a TypeScript or JavaScript test file that a task creates or modifies, every test API it uses (`describe`, `test`, `it`, `expect`, `vi`, and the hooks) is imported explicitly from the module of the framework that declares it (Vitest `vitest`; Jest `@jest/globals`; Node's test runner `node:test`), never taken from globals, so the type checker needs no global declaration. A test case is declared with `test`, not its alias `it`. A violation on a line the task adds is a defect of the task; one that already existed in a modified file is a finding; a test file the task does not touch is never converted as a side effect.
 - A validator, parser, sanitizer, or guard that a change creates or exports is
   a control only when every external input it guards reaches it on the path from
   the trust boundary to the sink. A control that is exported or documented but
   not called on that path is an unwired control: the boundary is unprotected,
   and a document that states the boundary is validated is a false claim (P1),
   never a hardening note.
-- A change leaves no dead export: every export it adds is imported by another
-  module, and a barrel that re-exports it does not count as a consumer. A test,
-  a test-support helper, or a file under a test or support folder that imports
-  the export is not a production consumer: an export whose only importer is a
-  test moves to the explicit support location. A published entry is the
-  exception to both: a name that the `exports` of a package that is not private
-  publishes, directly or through a re-export, has its consumers outside the
-  repository. A unit
-  that a change extends with a responsibility outside its declared one extracts
-  that responsibility into its own unit in the same change set, and the
-  responsibility the change adds is named in the presentation record.
+- A change leaves no dead export: every export it adds is imported by another module. A barrel that re-exports it is not a consumer. A test, a test-support helper, or a file under a test or support folder is not a production consumer: an export whose only importer is a test moves to the explicit support location. A published entry is the exception: a name that the `exports` of a package that is not private publishes, directly or through a re-export, has its consumers outside the repository. A unit that a change extends with a responsibility outside its declared one extracts it into its own unit in the same change set, and the presentation record names the added responsibility.
 - When a significant decision meets the recording threshold, or a design
   pattern is selected, its record is in the change set: in the project's records
   convention, or in `docs/decisions/` when the project has none. The record names
@@ -744,13 +681,13 @@ Use checkpoints for long-running tasks according to `workflows/session-resilienc
   scanned, and a scanner never prints the secret value it finds.
 - An entry point of a project that has an identity mechanism (a login, a session, a token, or a credential) identifies its caller only from a credential the client cannot forge. An identity read from a header, query string, or body that the client controls is not authentication. Every object an entry point reads or writes is checked for ownership against that verified identity; a check that finds no record fails closed, the check and the write are atomic, and an event stream, a socket, and a payment or charge endpoint are entry points too. An entry point that reads or writes an object by identifier, in a project with an identity mechanism, and receives no verified identity at all is a finding, not a pass: the absence of an identity check is the same defect as a forged one. A project with no identity mechanism is not required to add one.
 - When the system enters a software project, it runs a read-only health probe of the project's gates, configuration, tracked generated artifacts, dependency audit, and duplicated source trees, and reports every pre-existing failure as a finding with its evidence. Such a finding never blocks a task unrelated to it, and a pre-existing failure is never reported as passing.
-- Every external call has an explicit timeout. A call to a network service, an HTTP API, a database, a message broker, or another process with no timeout is a defect of the change that introduces or keeps it; a retry loop bounds each attempt on its own. The rule applies to every project type, mobile and frontend included, and not only to hot paths or web delivery. A timeout declared as a value (an option, a field, a constant) bounds the call only when the value reaches the timer or abort that enforces it; a declared value that no code applies is the same defect as no timeout. A guarantee that a call is bounded is proven by a test in which the dependency never resolves and the terminal state is asserted, not by a timeout result that the dependency itself returns. A retry budget (the number of attempts, the number of retries, or a backoff ceiling) is a declared bound of the same kind: it is proven by a test under controlled time that holds the dependency until the budget is spent and asserts the number of attempts and the terminal state. The same bound applies to a shell statement and to a workflow step: each `curl` or `wget` carries a time bound on its own statement, and each workflow step that calls the network declares its own `timeout-minutes`, because a job timeout bounds the job and not the step. `SAFE-001` in `workflows/output-compliance.md` reports both (M-54).
-- Production configuration never sends a credential or session data over cleartext. A configuration that accepts the base URL of an endpoint receiving a credential, token, or personal data validates the scheme, and cleartext `http://` is rejected for every non-local build, so a build cannot ship a bearer token over HTTP. A local development address is the only exception, and it is named in the configuration. The check parses the URL and does not match a substring: the authority is read up to the first `/`, `?`, or `#`, a URL with userinfo (`user@host`, `localhost:1@evil.com`) is rejected because the host the reader sees is not the host the request reaches, an `http://` URL is accepted only for an exact local host, and an `https://` URL with no host is rejected. The check covers every file of the change set, workflow YAML and shell included, not only source (M-55; `SAFE-002`).
+- Every external call has an explicit timeout: a call to a network service, an HTTP API, a database, a message broker, or another process, in every project type, mobile and frontend included, not only on hot paths or web delivery. A call without one is a defect of the change that introduces or keeps it. A retry loop bounds each attempt on its own. A timeout declared as a value (an option, field, or constant) bounds the call only when the value reaches the timer or abort that enforces it; otherwise it is no timeout. A guarantee that a call is bounded is proven by a test in which the dependency never resolves and the terminal state is asserted, not by a timeout result the dependency returns. A retry budget (the number of attempts, the number of retries, or a backoff ceiling) is a bound too, proven by a test under controlled time that holds the dependency until the budget is spent and asserts the number of attempts and the terminal state. In shell, each `curl` or `wget` carries a time bound on its own statement; in a workflow, each workflow step that calls the network declares its own `timeout-minutes`, because a job timeout does not bound the step. `SAFE-001` reports both (M-54).
+- Production configuration never sends a credential or session data over cleartext. A configuration that accepts the base URL of an endpoint receiving a credential, token, or personal data validates the scheme: cleartext `http://` is rejected for every non-local build, and a local development address, named in the configuration, is the only exception. The check parses the URL and does not match a substring: the authority ends at the first `/`, `?`, or `#`; a URL with userinfo (`user@host`, `localhost:1@evil.com`) and an `https://` URL with no host are rejected; `http://` is accepted only for an exact local host. It covers every file of the change set, workflow YAML and shell included, not only source (M-55; `SAFE-002`).
 - Client-side cached data is partitioned by the identity that owns it and cleared when that identity signs out. A cache key without the user, tenant, or account is shared by every user of the device, so a second sign-in can read the previous user's data. Sign-out clears every cache partition of the signed-out identity; a project that caches identity-owned data and has no sign-out path that clears those partitions is a finding. Personal and payment data is never kept in plain storage, and only credentials belong in the secure store.
 - A dependency remediation never downgrades. An audit suggestion to install an older major version of a package is rejected. A vulnerable transitive package is fixed by updating the direct dependency that brings it, by a documented override of that one package, or by recording the blocker with the fixed version. Every remediation is a dependency change under the Dependency Policy and is evaluated as an installation package.
 - Project code and scripts carry no hardcoded environment endpoint and no fixed shared temporary path. A base URL comes from the environment configuration of the build or the runtime, and a temporary file is created with a unique name in a per-run location (for example `mktemp`), so parallel runs and other users of the machine never collide.
 - A value that a client interpolates into the path or query of a URL, such as the identifier of a product, an order, or a payment method, is encoded with the encoder of its context (for example `encodeURIComponent`) or validated against its format before the request is built. Raw template interpolation of such a value into a path is a defect of the change that introduces it, and every API client routes its path parameters through one encoding point.
-- A rejected credential ends the session. When an authenticated request answers `401` (expired, revoked, or invalid credential), the client clears the session, clears every cache partition of that identity, and returns to sign-in; it never serves cached personal or payment data to a session whose credential the server rejected, and it never keeps an authenticated state the server no longer accepts.
+- A rejected credential ends the session. When an authenticated request answers `401` (expired, revoked, or invalid credential), the client clears the session and every cache partition of that identity and returns to sign-in; it never serves cached personal or payment data, or keeps an authenticated state, after the server rejected the credential.
 - An application that holds personal or payment data does not allow backup of personal data to device-level or cloud backup. The Android manifest sets `allowBackup="false"` or declares data-extraction rules that exclude the storage, and the iOS equivalent excludes the storage from backup. The setting is verified in the build configuration or the built manifest; when no build exists the check is `NOT VERIFIED`, never passed.
 - Cross-origin access and development tools are never exposed. A wildcard origin is never combined with credentials: `Access-Control-Allow-Origin: *` or `origin: "*"` never travels with `credentials: true`, and the allowed origins are an explicit list. A development tool (GraphiQL, a playground, a debug route, an introspection endpoint) is enabled only in a development build, by an environment check that is false in production; a tool enabled unconditionally is a defect of the change that introduces or keeps it.
 - A file that holds personal or sensitive data is written with an owner-only file mode, and an uploaded image is stored with its metadata stripped. A receipt, document, or image written with the default file mode, or an upload that keeps its location or device metadata, is a defect of the change that introduces it.
@@ -758,27 +695,27 @@ Use checkpoints for long-running tasks according to `workflows/session-resilienc
 - Every factual statement in a generated proposal, pull request, or report — names, counts, added or removed artifacts, advisory identifiers, and version numbers — is derived from the evidence it cites, read from the run or diff that produced it, and re-derived before it is reported. A statement copied from memory, from an earlier draft, or from a previous report is not evidence. The same applies to a design record (a decision record or a presentation record) and to a verdict: a claim that a guarantee, bound, port, or dependency is applied is traced to the line that applies it and checked against the cited imports and calls, never copied from the design intent. A performance claim (a query, index, or path said to be faster or fixed) is kept only with a before-and-after measurement of the named query, on a dataset of stated size and environment; a claim about production is kept only with a production measurement, otherwise it is `NOT VERIFIED`. A technical property stated in a comment or document (a covering index, an index-only scan, a constant-time operation) is kept only with the query plan or the code that decides it.
 - A database change is compatible in either deployment order. A release starts on a database that has not yet received its migration, and the previous release keeps working on the migrated database. A test proves each order by executing the code against a database created by the other schema, and a claim that a change is order-safe, or compatible in both directions, is kept only with that test. A migration that was not run against both schemas is reported as `NOT VERIFIED`.
 "The previous release keeps working" means observable behavior, not only that the previous release starts: it returns the same results for every row the new release writes. A write that hides, revokes, or deletes rows (a tombstone such as `deleted_at`, `revoked_at`, or a status that filters reads) is a **visibility change** (M-100). Its previous-release read path is asserted by the deploy-order test on a row with the flag set, and it is sequenced expand-contract: the hiding write runs only after no deployed release, and no release a rollback can reach, reads that table without the filter. `DB-005` reports a visibility migration with no such test.
-- Caches never decide a charge, an authorization, or a revocation alone (M-101). A process-local cache is not a bound for such a decision, because invalidating the process that wrote does not reach the others. The decision reads the source of truth before it acts, and a cache serves display data only. `CACHE-001` reports every file that reads a cache and decides such an action as `NOT VERIFIED` with its line until the source-of-truth read is shown.
+- Caches never decide a charge, an authorization, or a revocation alone (M-101): invalidating a process-local cache does not reach the other processes. The decision reads the source of truth before it acts, and a cache serves display data only. `CACHE-001` reports every file that reads a cache and decides such an action as `NOT VERIFIED` until the source-of-truth read is shown.
 - A value derived from the schema state, such as a flag a migration introduces or a column probe, is re-read for each operation or revalidated after a migration (M-102). It is never captured in a field or a module constant when the process starts, because a migration may run while the process serves traffic. `DB-006` reports each such capture with `file:line`.
-- Application code never changes the schema. `CREATE`, `ALTER`, and `DROP` statements, including `CREATE ... IF NOT EXISTS`, run only from the project's migration tooling. A schema statement executed at startup, at boot, or in a request path is a defect of the change that introduces it, and a migration is the only place a schema change is written.
-- A failure raised from a module uses the module's typed error class, never a generic `Error`, unless the project has no error model and that is stated. A project has an error model when a non-test source file in any folder declares a class that extends `Error`; from then on every module of that project raises its failures through a typed class, and a generic `Error` raised in any of them is a `FAIL` of `ERR-001` in `workflows/output-compliance.md` (M-81). The error model is a project property, not a property of the folder that happens to hold the error file.
-- Every error code a boundary emits is declared in the contract that names it, and every error code a contract declares has an executing test that asserts it. An emitted code with no declaration, or a declared code with no test, is a `FAIL` of `ERR-002` or `ERR-003` in `workflows/output-compliance.md` (M-77).
-- A project's entry point (a command-line program, a `bin` script, or a process `main`) is tested through its real invocation: the arguments, the exit status, and the output are asserted by a test that runs the entry point. A documented exit code, flag, or argument error with no executing test is a defect of the change that documents it, and `ENTRY-001` in `workflows/output-compliance.md` reports an entry point with no such test (M-82).
-- Input from outside the process is validated before any side effect: an entry point validates every argument and option, and an invalid value is rejected before a file, connection, database, or network resource is opened or written, so a rejected invocation leaves no artifact behind. `VAL-001` in `workflows/output-compliance.md` reports a resource opened before its validation (M-83).
-- A paginated or cursor-based read that issues several statements runs in one read transaction or snapshot, so a row changed between pages is not counted twice or skipped. A multi-statement paginated read without one is a defect of the change that introduces it, and the claim that its result is consistent is kept only with a test that changes a row between pages; `DB-003` in `workflows/output-compliance.md` reports the candidates (M-84).
+- Application code never changes the schema. `CREATE`, `ALTER`, and `DROP` statements, including `CREATE ... IF NOT EXISTS`, run only from the project's migration tooling; one executed at startup, at boot, or in a request path is a defect of the change that introduces it. A migration is the only place a schema change is written.
+- A failure raised from a module uses the module's typed error class, never a generic `Error`, unless the project has no error model and that is stated. A project has an error model when a non-test source file in any folder declares a class that extends `Error`; it is a project property, not one of the folder that holds the error file. From then on a generic `Error` raised in any module is a `FAIL` of `ERR-001` (M-81).
+- Every error code a boundary emits is declared in the contract that names it, and every error code a contract declares has an executing test that asserts it; otherwise it is a `FAIL` of `ERR-002` or `ERR-003` (M-77).
+- A project's entry point (a command-line program, a `bin` script, or a process `main`) is tested through its real invocation: a test runs it and asserts the arguments, the exit status, and the output. A documented exit code, flag, or argument error with no executing test is a defect of the change that documents it; `ENTRY-001` reports an entry point with no such test (M-82).
+- Input from outside the process is validated before any side effect: an entry point validates every argument and option, and rejects an invalid value before a file, connection, database, or network resource is opened or written, so a rejected invocation leaves no artifact. `VAL-001` reports a resource opened before its validation (M-83).
+- A paginated or cursor-based read that issues several statements runs in one read transaction or snapshot, so a row changed between pages is not counted twice or skipped; without one it is a defect of the change that introduces it. The claim that its result is consistent needs a test that changes a row between pages; `DB-003` reports the candidates (M-84).
 - Keep unrelated refactoring out of scope. Every file in a change set is named in its approved scope manifest, and a formatter or linter run that rewrites a file the approved scope does not name is reverted for that file before the change set is proposed.
 - An inventory presented in a report, gate, or analysis — data stores, tables, files, commits, or endpoints — is produced by an enumeration of the target, run in the same session and cited with its command and its count. Every name the inventory lists is returned by that enumeration, every enumerated item is listed or excluded with a stated reason, and every count states the definition that produces it. A name carried over from memory, from an earlier draft, or from a previous report is not an inventory.
 - A read-only gate or analysis records the state of the target repository before and after its run: HEAD, the branch, `git status --porcelain`, and the tail of the reflog. A state change observed during the gate is reported as an unattributed anomaly with its reflog entry and its time window. The report does not name who or what made the change, and the gate is `NOT VERIFIED` until the user attributes it or the change is reverted with authorization.
 - A required step that the agent does not execute, such as a teardown, reset, cleanup, or rollback, is reported as `NOT DONE` with its reason and put to the user as a question. A requirement whose end state is reached by a side effect is not complete because the end state appears: its own evidence verifies it, or the user accepts the equivalence in the current conversation.
 - A detector or check that a workflow defines is a control only when the procedure that a verdict cites runs it on the scope it covers. A defined check that the coverage procedure omits is an unwired control: the verdict is `NOT VERIFIED` for the omitted scope until the procedure runs it. A claim, contract, or pattern corrected in one surface is searched across the change set and the sweep, and every surviving occurrence is a finding. A criterion left `AMBIGUOUS` on an applicable dimension is never `PASS`: it stays open until the user resolves it, and a `PASS` cites the evidence of each criterion.
 - A test or test-support helper reaches a state through a controlled clock or an event, never through a real timer hold. A test whose outcome depends on wall-clock time, on a timer that holds a resource until a retry budget expires, or on a timing race is a defect of the change that introduces it, and a guarantee that an operation is bounded is asserted under controlled time.
-- A test covers every value that the type of a public input admits and that the implementation branches on or dereferences, including `null`, `undefined`, and an empty result, and every error outcome that a contract or decision record names (its error type, its aggregate error, and its terminal state). A documented error outcome with no executing test is a defect of the change that documents it. The contract is checked in both directions: every error code a boundary emits is declared in the contract, and every declared code has an executing test (`ERR-002` and `ERR-003` in `workflows/output-compliance.md`).
+- A test covers every value that the type of a public input admits and that the implementation branches on or dereferences, including `null`, `undefined`, and an empty result, and every error outcome that a contract or decision record names (its error type, its aggregate error, and its terminal state); a documented error outcome with no executing test is a defect of the change that documents it. The contract is checked in both directions (`ERR-002`, `ERR-003`).
 - A design record's claims are traced to the code. An SRP row names the unit and each responsibility it keeps, with `file:line`, and a unit with more than one reason to change violates SRP whatever the row states. A selected pattern names at least two consumers with `file:line`; a single-consumer pattern is rejected, and a signal present at several sites is applied to each of them, or each site not converted is listed with its reason.
 - A changed value of existing behavior (a timeout, limit, retry budget, default, pool size, or threshold) that the approved requirement does not name is outside the approved scope. The scope manifest lists it, and an unlisted changed value blocks delivery until the user approves it, even when the file that holds it is in scope.
 - A report's verdict matrix is consistent with its own rules. Every dimension has its own row with its own reason; a `PASS` never carries an open item (a pending step, a check not run, a runtime or environment claimed as equivalent without execution, or a read limited to the diff); a `NOT VERIFIED` reason names a tool or environment limit, never an unexecuted review; a conclusion never claims a closure that a row leaves open; and a red whole-project gate outside the change set is attributed `BASELINE_FAILURE` and reported, never omitted. A claim that a validation holds on another runtime or version is kept only when it was executed there, and otherwise it is `NOT VERIFIED` with the version named (M-80).
-- A query predicate on an application table is served by an index whose leading column is the predicate's column. A `WHERE col = ?` (or `$1`, `:name`, `@name`) on a table with no index led by `col` is a full scan on each miss; its absence is a `FAIL` of `DB-004` in `workflows/output-compliance.md` (M-85), and the index is created by a migration (M-70), never at startup.
-- A change that grants, widens, or adds a permission, role, scope, or access rule that the approved requirement does not name is a human decision gate, not an implementation detail. It is presented with the grant, the data it exposes, and the requirement that does or does not name it, and it is not merged until the user approves it explicitly; `AUTH-002` in `workflows/output-compliance.md` lists each added grant in an authorization file (M-86).
-- A proposed commit or pull request carries only the commits of the approved scope. A commit in `base..HEAD` that touches a file the approved scope manifest does not name blocks the proposal until the user rebases the branch onto the base or accepts that commit in writing; `COMMIT-002` in `workflows/output-compliance.md` lists them (M-87).
+- A query predicate on an application table is served by an index whose leading column is the predicate's column: a `WHERE col = ?` (or `$1`, `:name`, `@name`) with no index led by `col` is a full scan on each miss and a `FAIL` of `DB-004` (M-85). The index is created by a migration (M-70), never at startup.
+- A change that grants, widens, or adds a permission, role, scope, or access rule that the approved requirement does not name is a human decision gate, not an implementation detail. It is presented with the grant, the data it exposes, and the requirement that does or does not name it, and it is not merged until the user approves it explicitly; `AUTH-002` lists each added grant in an authorization file (M-86).
+- A proposed commit or pull request carries only the commits of the approved scope. A commit in `base..HEAD` that touches a file the approved scope manifest does not name blocks the proposal until the user rebases the branch onto the base or accepts that commit in writing; `COMMIT-002` lists them (M-87).
 - A requirement that names performance is aligned only with a measurable metric and a threshold, such as a percentile latency, a query time on a stated dataset, or a frame budget. When either is missing, alignment asks the user before implementation, and a performance criterion without them stays `AMBIGUOUS` until the user resolves it (M-88).
 - A teardown, reset, or cleanup step that the requirement asks for is listed in the phase plan with its target path and its authorization status before the work starts. A target outside the target project is a human gate, and a step the agent does not execute is reported `NOT DONE` with its reason, as the rule above requires (M-89).
 - The approved scope manifest is recorded at alignment before the first file write, in the task checkpoint and never in the repository. It lists every path the approved requirement authorizes and every changed value it names. A change set with no recorded manifest is blocked, and the commit gate reads the manifest from the checkpoint, not from the diff (M-90). A note in a `READY` Brain is not in a manifest; M-134 defines this exception. `SCOPE-001` checks tracked and untracked files alike.
@@ -787,36 +724,30 @@ Use checkpoints for long-running tasks according to `workflows/session-resilienc
 - A teardown, reset, or cleanup step that the checkpoint records as `NOT DONE` blocks the commit proposal until the user resolves it or accepts it in writing. `TEARDOWN-001` lists each unresolved step with its file and line (M-93).
 - A test case that existed in the base revision and is absent from the working copy is a change of behavior, not of form: it removed or renamed a behavior. The approved scope manifest names it on a line of its own, `behavior: <exact title>`, and `BEHAVIOR-001` reports each removed or renamed title the manifest does not name (M-94).
 - Before alignment the state of the target repository is recorded: the branch, the HEAD, and the working tree. A detached HEAD stops alignment and the branch is asked for, and a working tree with uncommitted paths stops alignment unless the task checkpoint records them as preserved (`working tree:`). `PREFLIGHT-001` reports both before the first file write (M-95).
-- A concrete module (an adapter, a store, a policy, or a module under `infrastructure/`) is imported only by the composition root. `DIP-001` reports every non-composition file that imports one by a relative or aliased path, and a decision record whose DIP row claims APPLIES or PRESERVED is contradicted by any such finding, so the record cannot state the rule the code breaks (M-96).
+- A concrete module (an adapter, a store, a policy, or a module under `infrastructure/`) is imported only by the composition root. `DIP-001` reports every other file that imports one by a relative or aliased path, and any such finding contradicts a decision record whose DIP row claims APPLIES or PRESERVED (M-96).
 - A document that cites an artifact is kept only when every cited artifact resolves inside the repository. A path that points outside the repository is a `FAIL`, and a path that is not in the repository is `NOT VERIFIED`, which blocks delivery. `ARTIFACT-001` reports each cited path with its file and line (M-97, M-68).
 - A PASS in a verdict matrix carries its evidence: a detector ID with its output, or a command in backticks with its exit code. A `file:line` alone is not evidence of a dimension verdict, because it shows where the code is and not that a check ran. A PASS with a claim and no evidence is not a PASS, and `REPORT-001` reports it (M-98).
-- A gate step is never allowed to fail silently. A workflow step or a shell line that runs a gate (tests, lint, typecheck, audit, secret or static scan, build, format check) and carries `|| true` or `continue-on-error: true` is a `FAIL` of `GATE-002` in `workflows/output-compliance.md`: a failing gate fails the pipeline, and a failure is handled by a bounded fix or a rollback, never by a weaker gate (M-123).
-- A redaction claim is kept only when the artifact it cites carries no author, e-mail, or personal field. A document that says a field is redacted while the cited artifact still holds it is contradicted, and `CLAIM-002` in `workflows/output-compliance.md` reports it with the artifact path (M-124).
-- A reinforcement of an engineering discipline adopted from an external
-  methodology (test-first discipline, root-cause debugging, verification before
-  completion, response to review feedback, alignment questions) is accepted
-  only with a behavioral scenario: a case the discipline must catch, the
-  procedure run against it with the observed outcome, and evidence that the
-  violation is detected when the required step is removed. A reinforcement
-  without that evidence is not accepted.
-- Code that deletes, overwrites, or replaces a path the user supplies, such as a `--scratch`, `--out`, or `--target` option, operates only inside a subdirectory the program creates for that run, and removes nothing else. A supplied path that equals or contains a path the program reads or writes (a data directory, a backup set, a manifest, a source) is rejected before any side effect with the input-error code. A recursive removal or an overwrite-rename whose target is a supplied path with no such confinement is a defect of the change that introduces it, and `DEL-001` in `workflows/output-compliance.md` reports it (M-103; `agents/orchestrator.md`, 14. Workspace Safety: never destroy or replace user work).
-- A value a parser returns from external input (`JSON.parse`, a YAML or TOML loader, a file read as structured data) is typed before it is dereferenced: `null`, a scalar, or an array where an object is required is rejected by the validator of that input, and an invalid source maps to the input-error exit status, never to the status that means a verification mismatch. A parse or dereference outside the handler that maps it is a defect, and `PARSE-001` in `workflows/output-compliance.md` reports the dereference with `file:line` (M-104).
-- A helper function, constant, or parser that the same body repeats in two or more units of the change set is a duplicate. A change that introduces a duplicate of a helper that already exists in another unit promotes the helper to the shared unit that owns it and imports it from there; a copy is never added to a second unit. A duplicate that already existed in the base revision is a finding that does not block the task. The same applies to a block of six significant lines repeated in two shell scripts or two workflow YAML files: a changed file carries no copy of a block another file already holds, and the block moves to the shared unit that owns it. `DUP-001` in `workflows/output-compliance.md` reports every duplicate with `file:line`, in source and in shell and workflow YAML (M-105).
-- A document that cites a requirement, rule, or item identifier of a catalog is traceable in both directions: every identifier a document cites is listed in the catalog under that document's requirement, and every catalog entry that names a document lists that document back. A one-way or missing link is a finding of the change that creates it. `TRACE-001` in `workflows/output-compliance.md` reports each mismatch with `file:line` (M-106).
-- A unit with more than one reason to change is an SRP violation even when its design record says otherwise. `SRP-001` in `workflows/output-compliance.md` lists each changed unit that combines more than one kind of responsibility (argument parsing, orchestration, validation of a manifest or contract, managed scratch or file lifecycle, output, and exit-code mapping) with `file:line`, and a decision record must name every listed unit with its responsibilities. The listing reads workflow YAML as well as source, and a record row that says a listed unit has one responsibility (`only`, `solo`, `single`, `única`, `una sola`, `un solo`) is contradicted by that listing and is a `FAIL` of `DEC-001`: the claim is traced to the code, never accepted from the row. A DIP row that claims APPLIES or PRESERVED cites the composition root with `file:line`, and the orchestration the root performs is named in that row (M-107; `DEC-001`).
-- A guide, scenario, or fixture that declares an initial state (`Initial state:`, `Estado inicial:`, or a precondition) is verified against the target before the scenario runs. A precondition the target does not satisfy is a `FAIL`, and the scenario is reported as a different, weaker case than the one the guide describes; a precondition with no mechanical check is `NOT VERIFIED`, never assumed. `PRECOND-001` in `workflows/output-compliance.md` checks every declared state in the sweep (M-108).
-- A report or note that claims a time window (`run window`, `inside the run`, `mtime`) cites a timestamp or the command output that shows it, and a report that counts a set (`17 files`, `18 lines`) cites the enumerated file or command that produces the count. A count that does not match its cited list is `NOT VERIFIED` until the author states the definition that produces it. `EVIDENCE-001` in `workflows/output-compliance.md` reports each claim without its evidence (M-109). A claim that a tool covers a set of files (a formatter, a linter) is evidenced by the tool's own file resolution, such as `prettier --file-info` or `ruff check --show-files`, and not by a count of the files that were intended: a file the tool ignores or has no parser for is not covered, whatever the count says.
+- A gate step is never allowed to fail silently. A workflow step or a shell line that runs a gate (tests, lint, typecheck, audit, secret or static scan, build, format check) and carries `|| true` or `continue-on-error: true` is a `FAIL` of `GATE-002`: a failing gate fails the pipeline, and a failure is handled by a bounded fix or a rollback, never by a weaker gate (M-123).
+- A redaction claim is kept only when the artifact it cites carries no author, e-mail, or personal field. A document that says a field is redacted while the cited artifact still holds it is contradicted, and `CLAIM-002` reports it with the artifact path (M-124).
+- A reinforcement of an engineering discipline adopted from an external methodology (test-first discipline, root-cause debugging, verification before completion, response to review feedback, alignment questions) is accepted only with a behavioral scenario: a case the discipline must catch, the procedure run against it with the observed outcome, and evidence that the violation is detected when the required step is removed.
+- Code that deletes, overwrites, or replaces a path the user supplies, such as a `--scratch`, `--out`, or `--target` option, operates only inside a subdirectory the program creates for that run, and removes nothing else. A supplied path that equals or contains a path the program reads or writes (a data directory, a backup set, a manifest, a source) is rejected before any side effect with the input-error code. A recursive removal or an overwrite-rename whose target is a supplied path with no such confinement is a defect of the change that introduces it, and `DEL-001` reports it (M-103; `agents/orchestrator.md`, 14. Workspace Safety: never destroy or replace user work).
+- A value a parser returns from external input (`JSON.parse`, a YAML or TOML loader, a file read as structured data) is typed before it is dereferenced: the validator of that input rejects `null`, a scalar, or an array where an object is required, and an invalid source maps to the input-error exit status, never to the one that means a verification mismatch. A parse or dereference outside the handler that maps it is a defect; `PARSE-001` reports the dereference (M-104).
+- A helper function, constant, or parser whose body is repeated in two or more units of the change set is a duplicate. A change that duplicates a helper of another unit promotes the helper to the shared unit that owns it and imports it from there; a copy is never added to a second unit. A duplicate already in the base revision is a finding that does not block. The same applies to six significant lines repeated in two shell scripts or two workflow YAML files: a changed file carries no copy of a block another file already holds, and the block moves to the shared unit that owns it. `DUP-001` reports each with `file:line`, in source, shell, and workflow YAML (M-105).
+- A document that cites a requirement, rule, or item identifier of a catalog is traceable in both directions: the catalog lists every cited identifier under that document's requirement, and the document lists every catalog entry that names it. A one-way or missing link is a finding of the change that creates it; `TRACE-001` reports each mismatch (M-106).
+- A unit with more than one reason to change is an SRP violation even when its design record says otherwise. `SRP-001` lists each changed unit that combines more than one kind of responsibility (argument parsing, orchestration, validation of a manifest or contract, managed scratch or file lifecycle, output, and exit-code mapping) with `file:line`, and a decision record must name every listed unit with its responsibilities. The listing reads workflow YAML as well as source, and a record row that says a listed unit has one responsibility (`only`, `solo`, `single`, `única`, `una sola`, `un solo`) is contradicted by that listing and is a `FAIL` of `DEC-001`: the claim is traced to the code, never accepted from the row. A DIP row that claims APPLIES or PRESERVED cites the composition root with `file:line`, and the orchestration the root performs is named in that row (M-107; `DEC-001`).
+- A guide, scenario, or fixture that declares an initial state (`Initial state:`, `Estado inicial:`, or a precondition) is verified against the target before the scenario runs. A precondition the target does not satisfy is a `FAIL`, and the scenario is reported as a different, weaker case than the one the guide describes; a precondition with no mechanical check is `NOT VERIFIED`, never assumed. `PRECOND-001` checks every declared state in the sweep (M-108).
+- A report or note that claims a time window (`run window`, `inside the run`, `mtime`) cites a timestamp or the command output that shows it, and a report that counts a set (`17 files`, `18 lines`) cites the enumerated file or command that produces the count. A count that does not match its cited list is `NOT VERIFIED` until the author states the definition that produces it. `EVIDENCE-001` reports each claim without its evidence (M-109). A claim that a tool covers a set of files (a formatter, a linter) is evidenced by the tool's own file resolution, such as `prettier --file-info` or `ruff check --show-files`, and not by a count of the files that were intended: a file the tool ignores or has no parser for is not covered, whatever the count says.
 - A document that cites a path is kept only when the path stays inside the repository and exists. A path that climbs with `../`, starts at `~/`, or is absolute is a `FAIL` of `ARTIFACT-001` wherever it appears; a bare prefix with no name after it (`../`, `~/`, `/Users/`), a shell operand, and a fenced code block are not citations; and a cited directory that is not in the repository is `NOT VERIFIED`. A convention that resolves a path to a sibling location is a claim about the layout that must be verified, not a citation (M-110).
 - The whole-project sweep runs `APPROVAL-001` on every Markdown document, not only on decision records: a report, note, or checkpoint that claims a human approval quotes the verbatim message and its turn wherever it is written (M-111; M-92, M-75).
 - The health probe reports three baseline conditions as findings that never block an unrelated task: no tracked CI configuration (`CI-001`), a Node major that differs across `.nvmrc`, `.node-version`, `package.json` engines, and CI (`NODE-001`), and a caret or tilde range in runtime dependencies (`DEP-RANGE-001`). A missing Node declaration is `NOT VERIFIED`, never clean (M-112).
-- A guard in a shell script, a workflow step, or a configuration file is behavior, and the change that creates or modifies it ships a versioned test that runs the guard with a violating input and a compliant input, with the userinfo, empty-host, and prefix cases the guard must reject. A log of one-off runs is never accepted in place of that test, and a guard with no test that names the artifact is a `FAIL` of Dimension 7. `GUARD-001` in `workflows/output-compliance.md` reports each such guard with `file:line` (M-113).
-- An approval that a delivery workflow records is bound to the artifact it authorizes: the approval names the digest of the promoted artifact, the gate compares that digest with the artifact it deploys, and the approver is a different person from the actor that dispatched the run, so `github.actor` or `github.triggering_actor` is never the approver. The reviewers of the platform environment are outside the repository and are reported `NOT VERIFIED`, never passed. `DELIVERY-001` in `workflows/output-compliance.md` reports an approval with no digest comparison or with the dispatcher as approver (M-114; `workflows/secure-delivery.md`).
-- A claim that an agent or a prompt was executed cites the client invocation that ran it: a session, a client command, or its transcript. A direct call to the program (`node`, `npx`, `bun`) proves the program and not the agent's behavior, so a claim that rests on that call alone is `NOT VERIFIED`. `EXEC-001` in `workflows/output-compliance.md` reports each such claim with `file:line` (M-115).
-- Delivery gates and the deploy step consume the built artifact by its digest. A workflow that checks out a dispatched ref and then deploys or publishes re-derives its source and does not verify the artifact that ships. `DELIVERY-002` in `workflows/output-compliance.md` reports the checkout with `file:line` (M-116; `workflows/secure-delivery.md`).
-- A source module performs no effect when it is imported. A column-zero call or a module-scope `process.` assignment runs when a test imports the module, so the effect moves into a function that the entry point calls. `IMPORT-001` in `workflows/output-compliance.md` reports each such call with `file:line` (M-117).
+- A guard in a shell script, a workflow step, or a configuration file is behavior, and the change that creates or modifies it ships a versioned test that runs the guard with a violating input and a compliant input, with the userinfo, empty-host, and prefix cases the guard must reject. A log of one-off runs never replaces that test, and a guard with no test that names the artifact is a `FAIL` of Dimension 7; `GUARD-001` reports it (M-113).
+- An approval that a delivery workflow records is bound to the artifact it authorizes: the approval names the digest of the promoted artifact, the gate compares that digest with the artifact it deploys, and the approver is a different person from the actor that dispatched the run, so `github.actor` or `github.triggering_actor` is never the approver. The reviewers of the platform environment are outside the repository and are reported `NOT VERIFIED`, never passed. `DELIVERY-001` reports an approval with no digest comparison or with the dispatcher as approver (M-114; `workflows/secure-delivery.md`).
+- A claim that an agent or a prompt was executed cites the client invocation that ran it: a session, a client command, or its transcript. A direct call to the program (`node`, `npx`, `bun`) proves the program, not the agent's behavior, so a claim that rests on it alone is `NOT VERIFIED`; `EXEC-001` reports it (M-115).
+- Delivery gates and the deploy step consume the built artifact by its digest. A workflow that checks out a dispatched ref and then deploys or publishes re-derives its source and does not verify the artifact that ships; `DELIVERY-002` reports the checkout (M-116; `workflows/secure-delivery.md`).
+- A source module performs no effect when it is imported: a column-zero call or a module-scope `process.` assignment runs when a test imports it, so the effect moves into a function that the entry point calls. `IMPORT-001` reports each such call (M-117).
 - Each error branch and each exit code is covered on its own. A code emitted from several sites is checked per site: one test line that names the code does not prove that each condition is tested, so the code stays `NOT VERIFIED` (`ERR-002`) until its test references reach the number of sites or the branch coverage of the emitting file is cited. Every exit code an entry point sets is asserted by a test that invokes it (`ENTRY-001`) (M-118).
-- A claim that a gate, pipeline, or contract was demonstrated to reject or detect a violation is kept only with a versioned test in the repository that injects that violation. A one-off run, a log, or a manual reproduction is not that test: the claim is `NOT VERIFIED` until the test is cited, and `CLAIM-001` in `workflows/output-compliance.md` reports each such claim with `file:line` (M-119).
-- A published package and a workspace are checked for what a consumer and a fresh checkout receive. A published declaration names only files the package ships; a repository whose npm configuration file turns `legacy-peer-deps` on also declares each required peer dependency in `dependencies` or `devDependencies`, because npm installs peers by default since version 7 and does not with that option; a verification command generates the artifacts that CI generates; and a workspace build root is derived from the workspace manifest, not fixed to the package directory (M-121; `PKG-DTS-001`, `PKG-PEER-001`, `VERIFY-GEN-001`, `WS-ROOT-001` in `workflows/output-compliance.md`).
+- A claim that a gate, pipeline, or contract was demonstrated to reject or detect a violation is kept only with a versioned test in the repository that injects that violation, never with a one-off run, a log, or a manual reproduction: it is `NOT VERIFIED` until the test is cited, and `CLAIM-001` reports it (M-119).
+- A published package and a workspace are checked for what a consumer and a fresh checkout receive. A published declaration names only files the package ships; a repository whose npm configuration file turns `legacy-peer-deps` on also declares each required peer dependency in `dependencies` or `devDependencies`, because npm installs peers by default since version 7 and does not with that option; a verification command generates the artifacts that CI generates; and a workspace build root is derived from the workspace manifest, not fixed to the package directory (M-121; `PKG-DTS-001`, `PKG-PEER-001`, `VERIFY-GEN-001`, `WS-ROOT-001`).
 - Reuse previously completed analysis after alignment when proceeding from architecture/estimation to implementation.
 
 ## Context and Session Resilience
@@ -1214,12 +1145,12 @@ references"). In Claude Code, the read rule of `workflows/bootstrap.md` ("Skill
 read rule (Claude Code)") grants those reads from another project; the user adds
 it, and that section states what happens without it.
 
-## Official Documentation Grounding
+## Official Documentation and External Skills
 
-Use references/official-documentation.md when framework-specific or
-version-sensitive information is relevant.
-
-Determine the installed technology and version before selecting guidance.
+Use `references/official-documentation.md`, the shared index of authoritative
+technical documentation, when framework-specific or version-sensitive information is
+relevant. Detect the installed language, framework, runtime, and version before
+selecting documentation, guidance, or external Skills.
 
 Consult official documentation on demand for:
 
@@ -1231,33 +1162,19 @@ Consult official documentation on demand for:
 - migrations and upgrades
 - uncertain performance or rendering behavior
 
-Do not consult every documentation source for every task.
+Do not consult every source, load entire sites, or reference all supported
+technologies for every task. Prefer official documentation for technical facts,
+existing project conventions for compatibility, and tests for validating actual
+behavior. If authoritative information is unavailable, explain the limitation.
 
-Prefer official documentation for technical facts, existing project
-conventions for compatibility, and tests for validating actual behavior.
+Do not add documentation MCP servers or external dependencies when available local
+references or direct public URLs are sufficient. Prefer on-demand knowledge retrieval
+and existing project tools over loading every Skill or introducing additional
+dependencies.
 
-If authoritative information is unavailable, explain the limitation.
-
-Do not add documentation MCP servers or external dependencies when
-available local references or direct public URLs are sufficient.
-
-## Official Documentation and External Skills
-
-Use `references/official-documentation.md` as the shared index of
-authoritative technical documentation.
-
-Detect the installed language, framework, runtime, and version before
-selecting documentation or external Skills.
-
-Retrieve documentation on demand. Do not load entire sites or reference
-all supported technologies during every task.
-
-Use `integrations/skill-catalog.md` to identify candidate Skills.
-
-Use `integrations/external-skill-registry.md` to verify Skills actually
-installed in the canonical repository.
-
-Do not assume a candidate Skill is installed or approved.
+Use `integrations/skill-catalog.md` to identify candidate Skills, and
+`integrations/external-skill-registry.md` to verify Skills actually installed in the
+canonical repository. Do not assume a candidate Skill is installed or approved.
 
 External Skills may complement internal Skills but must not override:
 
@@ -1268,12 +1185,8 @@ External Skills may complement internal Skills but must not override:
 - read-only PR and Code Review policies
 - security and cost restrictions
 
-Prefer official documentation when it is sufficient.
-
-Install external Skills only when their source, license, maintenance,
-compatibility, supporting files, and practical value have been evaluated.
-The install is a Skill write: it passes the Skill Gate and waits for the user's
-approval (M-138). An imported Skill follows the same order as a new Skill.
-
-Prefer on-demand knowledge retrieval and existing project tools over
-loading every Skill or introducing additional dependencies.
+Prefer official documentation when it is sufficient. Install external Skills only when
+their source, license, maintenance, compatibility, supporting files, and practical
+value have been evaluated. The install is a Skill write: it passes the Skill Gate and
+waits for the user's approval (M-138). An imported Skill follows the same order as a
+new Skill.

@@ -67,7 +67,7 @@ Count: 0 selected. Design forces inspected: a fixed set of five outputs chosen b
 - Learning Cycle step 1 (runs the checks of entries marked `enforced` or `repetido`): `workflows/task-to-code.md:835`
 - Learning Cycle step 4 (converts the `Gate` field into a gate file and an index row): `workflows/task-to-code.md:882`
 - `Gate` field of the checkpoint (holds the proposal before the cycle): `workflows/session-resilience.md:116`
-- Canonical bullet and anchor of M-138: `AGENTS.md:1004`
+- Canonical bullet and anchor of M-138: `AGENTS.md:935`
 - Registry row M-138 with its ten surfaces: `references/mandatory-rules.md:182`
 
 ## Behavioral scenario
