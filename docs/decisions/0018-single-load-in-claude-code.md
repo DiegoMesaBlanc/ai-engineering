@@ -1,6 +1,6 @@
 # 0018. Claude Code loads the shared instructions once
 
-**Status:** accepted; not committed.
+**Status:** accepted; committed in `dd3855d`.
 **Scope:** `workflows/bootstrap.md`, `commands/bootstrap.md`, `README.md`, `references/portability.md`,
 `references/mandatory-rules.md` (M-120), `references/system-workflow-regression-matrix.md` (R-193, R-212),
 `workflows/system-validation.md` (6.8, V3.29, their index, and V3.44), `workflows/advanced-quality.md` (the live run of its Limits), the
@@ -89,5 +89,5 @@ choice between three states, which is one `case` in one place. Rejected, no evid
 - The `NOTE` of a link that cannot be removed has no case in V3.29; the auditor observed it in a temporary HOME.
 - `AGENTS.md` still says that the root is the directory of the `AGENTS.md` that the global link points to. In Claude Code that link
   is now `CLAUDE.md`, in the same directory.
-- Linux and Windows were not tested. The copy made by `ln` is simulated with a shim in V3.29.
+- Linux: V3.29 passes in a container (2026-12-23, record 0008). Windows was not tested. The copy made by `ln` is simulated with a shim in V3.29.
 - One session was measured on each side, and the token count depends on the user's other configuration.

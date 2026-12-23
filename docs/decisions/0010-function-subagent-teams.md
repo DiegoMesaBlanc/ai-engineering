@@ -1,6 +1,6 @@
 # 0010. Function subagent teams over domain subagents
 
-**Status:** proposed; not yet committed. The full offline runner passed on this
+**Status:** proposed; committed in `01eef50`. The full offline runner passed on this
 change before the `.v5` bump. The live dispatch run on Claude Code and the
 OpenCode `writer-pr` probe run only at the end of all adjustments, when the user
 says so; this record is completed with their results.

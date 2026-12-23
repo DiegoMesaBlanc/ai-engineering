@@ -1,6 +1,6 @@
 # 0005. Client link bootstrap
 
-**Status:** proposed; not yet committed.
+**Status:** proposed; committed in `ba53483`.
 **Scope:** the bootstrap link set and its documentation, the client adapter
 validation and its tests, the portability reference, the `bootstrap`,
 `system-check`, `audit-e2e`, and `create-project` commands, the system audit

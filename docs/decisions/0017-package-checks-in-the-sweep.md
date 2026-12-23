@@ -1,6 +1,6 @@
 # 0017. Package checks: peer dependencies as npm installs them, published entries, and three checks in the sweep
 
-**Status:** accepted; not committed.
+**Status:** accepted; committed in `3165041`.
 **Scope:** `AGENTS.md` (M-49, M-121), `references/mandatory-rules.md` (the same rows), `references/audit-pass-criteria.md` (the
 dead-export criterion), `references/system-workflow-regression-matrix.md` (R-89, R-113, R-194, R-222),
 `workflows/output-compliance.md` (`DEAD-EXPORT-001`, the package checks, and `project_safety_sweep`),

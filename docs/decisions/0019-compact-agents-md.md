@@ -1,6 +1,6 @@
 # 0019. AGENTS.md is compacted in place
 
-**Status:** accepted; not committed.
+**Status:** accepted; committed in `74ea00e`.
 **Scope:** `AGENTS.md`, `references/mandatory-rules.md` (the anchor of M-10), the moved line citations of earlier records, and this
 record. No rule changes its meaning, and no rule moves to another file.
 **Base:** `2c304dc` on `main`.

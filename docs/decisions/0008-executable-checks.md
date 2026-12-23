@@ -1,6 +1,6 @@
 # 0008. Executable checks for this repository
 
-**Status:** accepted; not yet committed.
+**Status:** accepted; committed in `7b40f56`, with additions in `2c304dc` and `31afe2e`.
 **Scope:** the runner and its known limits in `workflows/system-validation-runner.md`;
 the verdict rule of `workflows/system-validation.md` §6.0; the nine block fixes, the
 §6.3 output prefix, the three review markers, V3.32, the index line, and the

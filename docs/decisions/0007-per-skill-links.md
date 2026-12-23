@@ -1,6 +1,6 @@
 # 0007. Per-Skill links in the Claude Code Skill directory
 
-**Status:** proposed; not yet committed.
+**Status:** proposed; committed in `1cea1b8`.
 **Scope:** the bootstrap block and its "Skill directory" section in
 `workflows/bootstrap.md`; the first-run line and its sentence in `AGENTS.md`; the
 record check; §6.8, V3.28, and V3.29 in `workflows/system-validation.md`; rows

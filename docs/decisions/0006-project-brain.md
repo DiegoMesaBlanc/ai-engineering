@@ -1,6 +1,6 @@
 # 0006. Project Brain
 
-**Status:** proposed; not yet committed.
+**Status:** proposed; committed in `1cea1b8`.
 **Scope:** the Brain workflow and its functions; rule M-134, its surfaces, and its
 note exception in M-90 and M-91; the M-91 wording on its surfaces, in rows M-91
 and R-152, and in the text of V2.84 and V3.19; the input that independent auditors
