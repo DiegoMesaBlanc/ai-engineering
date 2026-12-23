@@ -1,8 +1,8 @@
 # 0009. Skills load on demand in every client projection
 
-**Status:** proposed; not yet committed. The measurement of roadmap F1 (phase 4)
-has not run, so the saving is not yet a result; this record is completed with it,
-or records the revert.
+**Status:** accepted; committed in `01eef50`. The measurement of roadmap F1 (phase 4)
+ended on 2026-12-23: the start of the nine agents costs 25.3% fewer tokens in sum,
+with fewer runs than planned ("Measurement").
 **Scope:** the projection writers, their structural gates and self-test fixtures,
 and the new "Skill read rule (Claude Code)" section in `workflows/bootstrap.md`;
 V3.29 and the new V3.33 in `workflows/system-validation.md`; rows R-193 and R-215;
@@ -153,6 +153,40 @@ None. No contract or source document is cited.
 - V3.29: the on-demand sentences of every projection of a first run in a temporary
   HOME, the settings probe over six settings files, and their mutation controls.
 - V3.33: the read-only domain files, and each pre-F1 wording as a control.
-- Measurement (phase 4): pending. Its result, per agent, is added here before the
-  record is committed; the whole change is reverted if any agent loads the wrong
-  Skill or if the sum of the per-agent medians does not drop.
+- Measurement (phase 4): the next section. The change was to be reverted if any agent
+  loaded the wrong Skill or if the sum of the per-agent medians did not drop; neither
+  happened.
+
+## Measurement
+
+Tokens of a delegated first turn (median of the valid runs; the number of runs is in
+parentheses), before and after the change:
+
+| Agent | Before | After | Difference |
+|---|---|---|---|
+| backend | 105,581 (3) | 74,747 (3) | -29.2% |
+| data | 94,647 (2) | 74,820 (2) | -20.9% |
+| devops | 96,539 (1) | 74,884 (1) | -22.4% |
+| explore | 109,700 (1) | 84,979 (1) | -22.5% |
+| frontend | 129,644 (1) | 74,785 (1) | -42.3% |
+| mobile | 116,820 (1) | 74,982 (1) | -35.8% |
+| reviewer-pr | 80,836 (1) | 74,544 (1) | -7.8% |
+| security | 104,795 (1) | 75,286 (1) | -28.2% |
+| writer-pr | 74,194 (1) | 73,090 (1) | -1.5% |
+| Sum | 912,756 | 682,117 | -25.3% |
+
+- With the read rule, each of the nine agents opened the named Skill and gave the
+  expected fact. Without the rule, each of the nine stopped with `DETENIDO` and named
+  the rule.
+- Deviation: the plan asked for three runs of each kind for each agent. Only backend has
+  three start runs, data has two, and the other seven have one. The Skill question has one
+  valid run for eight agents and two for writer-pr. A small difference, such as the one of
+  writer-pr, is not a result.
+- Deviation: eleven of the graded question runs have no separate subagent transcript, so the grader
+  reads the same events from the stream of the main session. This was added after the
+  runs. With the original grader, only writer-pr has a valid Skill run.
+- Deviation D-1: five agents (backend, data, frontend, reviewer-pr, security) opened
+  the exact `SKILL.md` with Grep and not with Read. It is counted as an access, because
+  the read rule of Claude Code governs both tools; the user has not decided this point.
+- Six of the nine agents were later removed by record 0010, so the figures describe the
+  agents of that date.

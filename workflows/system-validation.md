@@ -3627,6 +3627,7 @@ command -v perl >/dev/null 2>&1 || { echo "NOT VERIFIED V2.66: perl is not avail
 fx=$(mktemp -d "${TMPDIR:-/tmp}/v266.XXXXXX")
 trap 'rm -rf "$fx"' EXIT
 awk '/^imports_name\(\) \{/{on=1} on{print} on && /^\}$/{exit}' "$root/$oc" > "$fx/check.sh"
+awk '/^published_name\(\) \{/{on=1} on{print} on && /^\}$/{exit}' "$root/$oc" >> "$fx/check.sh"
 awk '/^dead_export_check\(\) \{/{on=1} on{print} on && /^\}$/{exit}' "$root/$oc" >> "$fx/check.sh"
 awk '/^test_api_check\(\) \{/{on=1} on{print} on && /^\}$/{exit}' "$root/$oc" >> "$fx/check.sh"
 grep -q "^dead_export_check() {" "$fx/check.sh" || { echo "FAIL V2.66: dead_export_check is not defined in $oc"; failures=1; }
@@ -3645,6 +3646,59 @@ grep -q "^dead_export_check() {" "$fx/check.sh" || { echo "FAIL V2.66: dead_expo
   out=$(dead_export_check . src/parser.ts)
   [ -z "$out" ] || { echo "FAIL V2.66: an export imported by a module is still reported: $out"; exit 1; }
 ) || failures=1
+
+# A published name is not dead (M-49). Each case prints the names that $1 (the functions file) reports.
+if perl -MJSON::PP -e 1 2>/dev/null; then
+  mkdir -p "$fx/pub/src/deep" "$fx/pub/packages/a/src"
+  for n in entry star named hidden wild cond imp ns nsin space; do
+    printf "export const %s = 1;\n" "$n" > "$fx/pub/src/$n.ts"
+  done
+  printf "export const kept = 1;\nexport const via = 1;\nexport const dropped = 1;\nexport * as nsin from './nsin';\n" > "$fx/pub/src/named.ts"
+  printf "export const deep = 1;\n" > "$fx/pub/src/deep/deep.ts"
+  printf "export const nested = 1;\n" > "$fx/pub/packages/a/src/nested.ts"
+  printf "import { imp } from './imp';\nexport * from './star.js';\nexport {\n  kept as renamed, // first, second\n  via // last\n} from './named';\nexport { imp };\n// export * from './hidden';\nexport const glob = 'src/*'; import * as ns from './ns'; export { ns };\n/* end */\n" > "$fx/pub/src/index.ts"
+  printf '{ "name": "a", "exports": "./src/nested.ts" }\n' > "$fx/pub/packages/a/package.json"
+  printf '{ "type": "module" }\n' > "$fx/pub/src/deep/package.json"
+  manifest='{ "name": "p", %s "exports": { ".": "./src/index.ts", "./entry": "./src/entry.ts", "./c": { "node": ["./src/cond.ts"] }, "./w/*": "./src/wi*.ts", "./d/*": "./src/deep/*.ts" } }'
+  names() {
+    ( cd "$fx/pub" && . "$1" && dead_export_check . src/entry.ts src/star.ts src/named.ts src/hidden.ts src/wild.ts src/cond.ts src/imp.ts src/ns.ts src/nsin.ts src/deep/deep.ts packages/a/src/nested.ts 2>"$fx/pub.err" ) |
+      sed 's/ is exported.*//; s/.* //' | sort | tr '\n' ' '
+  }
+  expect() { [ "$2" = "$3" ] || { echo "FAIL V2.66: $1: expected '$3', reported '$2'"; failures=1; }; }
+  all="cond deep dropped entry hidden imp kept ns nsin star via wild "
+  # shellcheck disable=SC2059
+  printf "$manifest" "" > "$fx/pub/package.json"
+  dead="dropped hidden nsin "
+  expect "a published name is silent and the others are reported" "$(names "$fx/check.sh")" "$dead"
+  # Mutations: each one removes a branch, so the reported names must change.
+  mutate() {
+    sed "$2" "$fx/check.sh" > "$fx/mut.sh"
+    cmp -s "$fx/check.sh" "$fx/mut.sh" && { echo "FAIL V2.66: the mutation '$1' changed nothing"; failures=1; return; }
+    [ "$(names "$fx/mut.sh")" = "$dead" ] && { echo "FAIL V2.66: the mutation '$1' is not detected"; failures=1; }
+  }
+  mutate "no published exception" 's/published_name "$root" "$f" "$name"/false/'
+  mutate "no wildcard" 's/push @queue, \["$base$p", "\*"\] if/1 if/'
+  mutate "no star re-export" 's/push @queue, \[resolve($f, $src), /my @x = (/; s/defined $as ? "\*" : $want\];/1);/'
+  mutate "a namespace publishes what nobody asked for" 's/next if defined $as .*$//'
+  mutate "a namespace import is not followed" 's/{ $from{$1} = \[$2, "\*"\] }/{ }/'
+  mutate "no named re-export" 's/push @queue, \[resolve($f, $o->\[0\]), $o->\[1\]\] if $o;//'
+  mutate "no import then export" 's/: $from{$_->\[0\]};/: undef;/'
+  mutate "every name of a re-exported file" 's/($want eq "\*" || $want eq $name)/1/'
+  mutate "comments are read" 's/|\/\/\[^\\n\]\*}/}/'
+  mutate "comment marks inside a string are read" 's/{defined $1 ? $1 : " "}gse/{" "}gse/'
+  mutate "the nearest manifest without a name" 's/if (defined $j->{name}) {/if (1) {/'
+  mutate "no nested package" 's/last unless @dir;/@dir = (), next if @dir; last;/; s/my @dir = split m{\/}, $file; pop @dir;/my @dir;/'
+  # shellcheck disable=SC2059
+  printf "$manifest" '"private": true,' > "$fx/pub/package.json"
+  expect "a private package publishes nothing" "$(names "$fx/check.sh")" "$all"
+  sed 's/$pkg->{private} || //' "$fx/check.sh" > "$fx/mut.sh"
+  [ "$(names "$fx/mut.sh")" = "$all" ] && { echo "FAIL V2.66: the mutation 'private is ignored' is not detected"; failures=1; }
+  printf '{ "name": "p", \n' > "$fx/pub/package.json"
+  expect "an unreadable manifest gives no FAIL" "$(names "$fx/check.sh")" ""
+  grep -q 'package.json is not a readable JSON object' "$fx/pub.err" || { echo "FAIL V2.66: an unreadable manifest is silent on stderr"; failures=1; }
+else
+  echo "NOT VERIFIED V2.66: the perl module JSON::PP is not available, the published-entry cases were not run"; exit 2
+fi
 
 (
   . "$fx/check.sh" || exit 1
@@ -8724,7 +8778,7 @@ echo "V2.96 behavioral fixtures: $fx (removed on exit)"
 
 The first learnings of the project (`GF-04`, `shoplite-platform`) were four lessons that the repository did not
 enforce: a published declaration that names a `.ts` path the package does not ship, a peer dependency that npm does not
-install, a verification command that passes only where CI generated an artifact, and a workspace build root fixed to the
+install when `legacy-peer-deps` is on, a verification command that passes only where CI generated an artifact, and a workspace build root fixed to the
 package directory. The rule is M-121; the four detectors are `PKG-DTS-001`, `PKG-PEER-001`, `VERIFY-GEN-001`, and
 `WS-ROOT-001`. Each lesson is now a checked rule in `workflows/output-compliance.md`, so the learning store can move it
 from `aprendido` to `enforced`.
@@ -8735,9 +8789,9 @@ twin for each detector in a temporary directory outside the repository, verifies
 each twin is `PASS`, and removes the directory.
 
 The detectors are lexical. `PKG-DTS-001` reads the `.ts` specifier pattern and the two tsconfig options; a specifier built
-at run time is not seen. `PKG-PEER-001` reads the `dependencies` and `peerDependencies` blocks of a manifest that opens them
-on one line each. `VERIFY-GEN-001` compares the word `generate` in the `verify` script with the CI step, not the generator
-actually run. `WS-ROOT-001` reads `next.config.*` for a literal `__dirname` or `process.cwd()` as the root; a root computed
+at run time is not seen. `PKG-PEER-001` reads the manifest as JSON and the `.npmrc` that npm reads for it, and not the
+flags, the environment, or the user configuration. `VERIFY-GEN-001` compares the word `generate` in the commands that
+`verify` and the install hooks reach with the CI step, not the generator actually run. `WS-ROOT-001` reads `next.config.*` for a literal `__dirname` or `process.cwd()` as the root; a root computed
 by a function is the reviewer's to check.
 
 ```sh
@@ -8794,8 +8848,14 @@ printf '%s\n' "$d1" | grep -q 'FINDING PKG-DTS-001:.*tsconfig.json:1:' \
 d2="$(pkg_dts_check "$fx/dts-ok")"
 printf '%s\n' "$d2" | grep -q '^PASS PKG-DTS-001' || { echo "FAIL V2.97: PKG-DTS-001 twin is not PASS: $d2"; failures=1; }
 
-# PKG-PEER-001: zod is a peer only in the defective fixture; the twin also declares it as a dependency.
-put "$fx/peer-bad/package.json" <<'EOF'
+# The checks read manifests as JSON.
+perl -MJSON::PP -e 1 2>/dev/null || { echo "NOT VERIFIED V2.97: the perl module JSON::PP is not available"; exit 2; }
+
+is() { printf '%s\n' "$2" | grep -qE -- "$3" || { echo "FAIL V2.97: $1: $2"; failures=1; }; }
+only_pass() { [ "$(printf '%s\n' "$2" | grep -vc '^PASS')" = 0 ] || { echo "FAIL V2.97: $1: $2"; failures=1; }; is "$1" "$2" '^PASS'; }
+
+# PKG-PEER-001: zod is a peer only; the .npmrc decides whether npm installs it.
+put "$fx/peer/package.json" <<'EOF'
 {
   "name": "p",
   "exports": "./dist/index.js",
@@ -8804,23 +8864,51 @@ put "$fx/peer-bad/package.json" <<'EOF'
   }
 }
 EOF
-put "$fx/peer-ok/package.json" <<'EOF'
-{
-  "name": "p",
-  "exports": "./dist/index.js",
-  "dependencies": {
-    "zod": "^4.0.0"
-  },
-  "peerDependencies": {
-    "zod": "^4.0.0"
-  }
-}
-EOF
-p1="$(pkg_peer_check "$fx/peer-bad")"
-printf '%s\n' "$p1" | grep -q 'FINDING PKG-PEER-001: .*package.json:5: zod is only a peer dependency' \
-  || { echo "FAIL V2.97: PKG-PEER-001 did not report the peer-only dependency with file:line: $p1"; failures=1; }
-p2="$(pkg_peer_check "$fx/peer-ok")"
-printf '%s\n' "$p2" | grep -q '^PASS PKG-PEER-001' || { echo "FAIL V2.97: PKG-PEER-001 twin is not PASS: $p2"; failures=1; }
+only_pass "PKG-PEER-001 reports a peer that npm installs by default" "$(pkg_peer_check "$fx/peer")"
+for on in 'legacy-peer-deps=true' 'legacy-peer-deps' ' legacy-peer-deps = "true" # old' "$(printf 'legacy-peer-deps=false\nlegacy-peer-deps=true')"; do
+  printf '%s\n' "$on" > "$fx/peer/.npmrc"
+  is "PKG-PEER-001 did not report the peer with file:line under '$on'" "$(pkg_peer_check "$fx/peer")" 'FINDING PKG-PEER-001: .*/peer/package.json:5: zod is only a peer dependency'
+done
+for off in 'legacy-peer-deps=false' ';legacy-peer-deps=true' "$(printf 'legacy-peer-deps=true\nlegacy-peer-deps=false')" "$(printf '[x]\nlegacy-peer-deps=true')"; do
+  printf '%s\n' "$off" > "$fx/peer/.npmrc"
+  only_pass "PKG-PEER-001 reports a peer under '$off'" "$(pkg_peer_check "$fx/peer")"
+done
+echo 'legacy-peer-deps=true' > "$fx/peer/.npmrc"
+one() { printf '%s\n' "$1" > "$fx/peer/package.json"; pkg_peer_check "$fx/peer" 2>"$fx/peer.err"; }
+is "PKG-PEER-001 did not read a section on one line" "$(one '{ "name": "p", "exports": "./i.js", "peerDependencies": { "zod": "4" } }')" 'package.json:1: zod is only'
+only_pass "PKG-PEER-001 reports a peer that devDependencies declares" "$(one '{ "name": "p", "exports": "./i.js", "peerDependencies": { "zod": "4" }, "devDependencies": { "zod": "4" } }')"
+only_pass "PKG-PEER-001 reports a peer that dependencies declares" "$(one '{ "name": "p", "exports": "./i.js", "peerDependencies": { "zod": "4" }, "dependencies": { "zod": "4" } }')"
+only_pass "PKG-PEER-001 reports an optional peer" "$(one '{ "name": "p", "exports": "./i.js", "peerDependencies": { "zod": "4" }, "peerDependenciesMeta": { "zod": { "optional": true } } }')"
+[ -z "$(one '{ "name": "p", "exports": "./i.js", ')" ] && grep -q 'not a readable JSON object' "$fx/peer.err" \
+  || { echo "FAIL V2.97: PKG-PEER-001 does not report an unreadable manifest on stderr, or prints PASS with it"; failures=1; }
+
+# Workspace: npm reads the root .npmrc for a member and the adjacent one for any other package.
+lib='{ "name": "l", "exports": "./i.js", "peerDependencies": { "zod": "4" } }'
+printf '{ "name": "r", "private": true, "workspaces": ["packages/*", "!packages/out"] }\n' | put "$fx/ws/package.json"
+echo "$lib" | put "$fx/ws/packages/m/package.json"
+echo 'legacy-peer-deps=true' > "$fx/ws/packages/m/.npmrc"
+only_pass "PKG-PEER-001 reads the .npmrc of a workspace member, which npm ignores" "$(pkg_peer_check "$fx/ws")"
+rm "$fx/ws/packages/m/.npmrc"
+echo "$lib" | put "$fx/ws/tools/s/package.json"
+echo "$lib" | put "$fx/ws/packages/out/package.json"
+echo "$lib" | put "$fx/ws/packages/m/dist/package.json"
+echo 'legacy-peer-deps=true' > "$fx/ws/packages/m/dist/.npmrc"
+git init -q "$fx/ws" && echo '/packages/m/dist/' > "$fx/ws/.gitignore"
+echo 'legacy-peer-deps=true' > "$fx/ws/.npmrc"
+w="$(pkg_peer_check "$fx/ws")"
+is "PKG-PEER-001 did not report a member under the root .npmrc" "$w" 'ws/packages/m/package.json:1: zod'
+[ "$(printf '%s\n' "$w" | wc -l | tr -d ' ')" = 1 ] || { echo "FAIL V2.97: PKG-PEER-001 reports a package that does not inherit the root .npmrc, or build output: $w"; failures=1; }
+echo "$lib" | put "$fx/ws/packages/build/package.json"
+is "PKG-PEER-001 did not read a member in a folder named build" "$(pkg_peer_check "$fx/ws")" 'ws/packages/build/package.json:1: zod'
+rm -r "$fx/ws/packages/build"
+printf '{ "name": "r", "private": true, "workspaces": ["{apps,packages}/*"] }\n' > "$fx/ws/package.json"
+is "PKG-PEER-001 did not read a workspace pattern with braces" "$(pkg_peer_check "$fx/ws")" 'ws/packages/m/package.json:1: zod'
+echo 'legacy-peer-deps=true' > "$fx/ws/tools/s/.npmrc"
+is "PKG-PEER-001 did not read the .npmrc of a standalone package" "$(pkg_peer_check "$fx/ws")" 'ws/tools/s/package.json:1: zod'
+rm "$fx/ws/tools/s/.npmrc"
+printf '{ "name": "r", "private": true, "workspaces": { "packages": ["packages/*"] }, "devDependencies": { "zod": "4" } }\n' > "$fx/ws/package.json"
+rm -r "$fx/ws/packages/out"
+only_pass "PKG-PEER-001 reports a member peer that the root declares" "$(pkg_peer_check "$fx/ws")"
 
 # VERIFY-GEN-001: CI generates the client; the defective verify script does not, the twin does.
 put "$fx/ver-bad/.github/workflows/ci.yml" <<'EOF'
@@ -8857,6 +8945,26 @@ printf '%s\n' "$v1" | grep -q 'FINDING VERIFY-GEN-001: .*ci.yml:4:.*the verify s
 v2="$(verify_gen_check "$fx/ver-ok")"
 printf '%s\n' "$v2" | grep -q '^PASS VERIFY-GEN-001' || { echo "FAIL V2.97: VERIFY-GEN-001 twin is not PASS: $v2"; failures=1; }
 
+ci() { printf 'jobs:\n  t:\n    steps:\n      - run: %s\n' "$1" > "$fx/ver-bad/.github/workflows/ci.yml"; }
+ver() { printf '{ "name": "p", "scripts": { %s } }\n' "$1" > "$fx/ver-bad/package.json"; verify_gen_check "$fx/ver-bad" 2>"$fx/ver.err"; }
+only_pass "VERIFY-GEN-001 does not follow a called script" "$(ver '"verify": "npm run -s build", "build": "yarn codegen", "codegen": "prisma generate"')"
+only_pass "VERIFY-GEN-001 does not read the install hooks" "$(ver '"verify": "tsc", "postinstall": "prisma generate"')"
+only_pass "VERIFY-GEN-001 does not read a pre hook" "$(ver '"verify": "tsc", "preverify": "prisma generate"')"
+is "VERIFY-GEN-001 did not report scripts that call each other and generate nothing" "$(ver '"verify": "npm run a", "a": "npm run verify"')" '^FINDING'
+is "VERIFY-GEN-001 did not report a script that verify does not call" "$(ver '"verify": "tsc", "other": "prisma generate"')" '^FINDING'
+only_pass "VERIFY-GEN-001 reports a manifest with no verify script" "$(ver '"test": "vitest"')"
+[ -z "$(ver '"verify": ')" ] && grep -q 'not a readable JSON object' "$fx/ver.err" \
+  || { echo "FAIL V2.97: VERIFY-GEN-001 does not report an unreadable manifest on stderr"; failures=1; }
+ci 'npm run generate-docs'
+only_pass "VERIFY-GEN-001 reads generate-docs as generate" "$(ver '"verify": "tsc"')"
+for g in 'npm run generate:client' '(cd api && prisma generate)' 'node scripts/generate.mjs' './scripts/generate.sh' 'npm run generate-client' 'npm run db-generate' 'prisma generate>/dev/null'; do
+  ci "$g"
+  is "VERIFY-GEN-001 did not read '$g' in CI" "$(ver '"verify": "tsc"')" '^FINDING'
+  only_pass "VERIFY-GEN-001 did not read '$g' in the verify script" "$(ver "\"verify\": \"$g && tsc\"")"
+done
+rm "$fx/ver-bad/package.json"
+only_pass "VERIFY-GEN-001 reports a repository with no package.json" "$(verify_gen_check "$fx/ver-bad")"
+
 # WS-ROOT-001: a root fixed to __dirname in a workspace member; the twin derives it from a function.
 put "$fx/ws-bad/package.json" <<'EOF'
 { "name": "root", "workspaces": ["apps/*"] }
@@ -8875,6 +8983,72 @@ printf '%s\n' "$w1" | grep -q 'FINDING WS-ROOT-001: .*apps/web/next.config.mjs:1
   || { echo "FAIL V2.97: WS-ROOT-001 did not report the fixed build root with file:line: $w1"; failures=1; }
 w2="$(ws_root_check "$fx/ws-ok")"
 printf '%s\n' "$w2" | grep -q '^PASS WS-ROOT-001' || { echo "FAIL V2.97: WS-ROOT-001 twin is not PASS: $w2"; failures=1; }
+
+echo 'export default { root: __dirname };' > "$fx/ws-ok/next.config.mjs"
+only_pass "WS-ROOT-001 reports a config at the workspace root" "$(ws_root_check "$fx/ws-ok")"
+echo 'export default { root: __dirname + "/../.." };' > "$fx/ws-ok/apps/web/next.config.mjs"
+only_pass "WS-ROOT-001 reports a root that climbs from __dirname" "$(ws_root_check "$fx/ws-ok")"
+
+for e in '__dirname as string,' '__dirname!,' 'process.cwd() /* here */,' '__dirname ?? "x",' '__dirname'; do
+  printf 'export default { turbopack: { root: %s\n} };\n' "$e" > "$fx/ws-ok/apps/web/next.config.mjs"
+  is "WS-ROOT-001 did not report the fixed root '$e'" "$(ws_root_check "$fx/ws-ok")" '^FINDING WS-ROOT-001'
+done
+
+# The sweep runs the three connected checks and not PKG-DTS-001. Only these functions are loaded: V2.86 loads them all.
+fn() { awk -v n="$1" 'index($0, n "() {") == 1 { on = 1 } on { print } on && /^}$/ { exit }' "$root/$oc"; }
+for f in sweep_run sweep_kept_paths sweep_source_paths migration_paths pub_manifests pkg_dts_check pkg_peer_check verify_commands hide_doc_generators verify_gen_check ws_root_check project_safety_sweep; do fn "$f"; done > "$fx/sweep.sh"
+cp -R "$fx/ws-bad" "$fx/all"
+printf '{ "name": "r", "exports": "./i.js", "workspaces": ["apps/*"], "peerDependencies": { "zod": "4" }, "scripts": { "verify": "tsc" } }\n' > "$fx/all/package.json"
+echo 'legacy-peer-deps=true' > "$fx/all/.npmrc"
+printf '{ "compilerOptions": { "allowImportingTsExtensions": true } }\n' > "$fx/all/tsconfig.json"
+mkdir -p "$fx/all/.github/workflows"
+printf 'steps:\n  - run: prisma generate\n' > "$fx/all/.github/workflows/ci.yml"
+sweep="$(cd "$fx/all" && sh -c '. "$1"; project_safety_sweep' sh "$fx/sweep.sh" 2>/dev/null)"
+for id in PKG-PEER-001 VERIFY-GEN-001 WS-ROOT-001; do is "the sweep does not run $id" "$sweep" "^FINDING $id: "; done
+printf '%s\n' "$sweep" | grep -q 'PKG-DTS-001' && { echo "FAIL V2.97: the sweep runs PKG-DTS-001, which this file keeps as a reviewer check"; failures=1; }
+is "PKG-DTS-001 no longer reports the fixture, so the check above proves nothing" "$(pkg_dts_check "$fx/all")" '^FINDING PKG-DTS-001'
+
+# Mutations: each one removes a branch of a check, and the case that covers it must change.
+mut() { # $1 name, $2 function, $3 sed script, $4 fixture, $5 the first word the correct function prints
+  fn "$2" > "$fx/fn.sh"; sed "$3" "$fx/fn.sh" > "$fx/mut.sh"
+  cmp -s "$fx/fn.sh" "$fx/mut.sh" && { echo "FAIL V2.97: the mutation '$1' changed nothing"; failures=1; return; }
+  good="$( "$6" "$4" 2>/dev/null )"; bad="$( . "$fx/mut.sh"; "$6" "$4" 2>/dev/null )"
+  case "$good" in "$5"*) ;; *) echo "FAIL V2.97: the fixture of '$1' is not $5: $good"; failures=1 ;; esac
+  [ "$good" = "$bad" ] && { echo "FAIL V2.97: the mutation '$1' is not detected"; failures=1; }
+}
+m="$fx/m"; c=pkg_peer_check
+lone() { rm -rf "$m"; echo "$1" | put "$m/package.json"; printf '%s\n' "$2" > "$m/.npmrc"; }
+lone "$lib" ''
+mut "the option is ignored" $c 's/next unless legacy($rc);//' "$m" PASS $c
+lone "$lib" 'legacy-peer-deps'
+mut "a bare key is off" $c 's/: "true";/: "false";/' "$m" FINDING $c
+lone "$lib" "$(printf '[x]\nlegacy-peer-deps=true')"
+mut "a section is ignored" $c 's/last if .*\\\[.*$//' "$m" PASS $c
+lone '{ "name": "p", "exports": "./i.js", "peerDependencies": { "zod": "4" }, "devDependencies": { "zod": "4" } }' 'legacy-peer-deps=true'
+mut "devDependencies is ignored" $c 's/ devDependencies / /' "$m" PASS $c
+lone '{ "name": "p", "exports": "./i.js", "peerDependencies": { "zod": "4" }, "peerDependenciesMeta": { "zod": { "optional": true } } }' 'legacy-peer-deps=true'
+mut "an optional peer is required" $c 's/ || ($meta->{$n} \&\& $meta->{$n}{optional})//' "$m" PASS $c
+mut "the root manifest is ignored" $c 's/$member ? $top : ()/()/' "$fx/ws" PASS $c
+mut "build output is read" pub_manifests '/check-ignore/d' "$fx/ws" PASS $c
+printf '{ "name": "r", "private": true, "workspaces": ["packages/*", "!packages/m"] }\n' > "$fx/ws/package.json"
+mut "a negated workspace is a member" $c 's/$hit = $g !~ .* if/$hit = 1 if/' "$fx/ws" PASS $c
+mut "every package reads the root .npmrc" $c 's/$dir eq "" || $member ?/1 ?/' "$fx/ws" PASS $c
+v=verify_gen_check; ci 'npm run generate-docs'; ver '"verify": "tsc"' > /dev/null
+cp -R "$fx/ver-bad" "$fx/ver-docs"; ci 'prisma generate'
+ver '"verify": "npm run b", "b": "prisma generate"' > /dev/null
+mut "called scripts are not followed" verify_commands 's/push @queue, $1 while/1 while/' "$fx/ver-bad" PASS $v
+ver '"verify": "tsc", "prepare": "prisma generate"' > /dev/null
+mut "install hooks are not read" verify_commands 's/qw(install prepare verify)/qw(verify)/' "$fx/ver-bad" PASS $v
+ver '"test": "vitest"' > /dev/null
+mut "document generators are read" hide_doc_generators 's/sed -E .*/cat/' "$fx/ver-docs" PASS $v
+mut "no verify script is a violation" $v 's/^  if \[ "$rc" = 3 \].*$/  rc=0/' "$fx/ver-bad" PASS $v
+rm "$fx/ws-ok/apps/web/next.config.mjs"
+mut "the workspace root is read" ws_root_check '/dirname "$c"/d' "$fx/ws-ok" PASS ws_root_check
+for id in pkg_peer_check verify_gen_check ws_root_check; do
+  sed "/sweep_run $id \\./d" "$fx/sweep.sh" > "$fx/unwired.sh"
+  n="$(cd "$fx/all" && sh -c '. "$1"; project_safety_sweep' sh "$fx/unwired.sh" 2>/dev/null | grep -cE '^FINDING (PKG-PEER|VERIFY-GEN|WS-ROOT)-001')"
+  [ "$n" = 2 ] || { echo "FAIL V2.97: a sweep without $id is not detected ($n)"; failures=1; }
+done
 
 rm -rf "$fx"
 echo "V2.97 behavioral fixtures removed"

@@ -1,6 +1,6 @@
 # 0014. The Skill evals: a new Skill proves itself before it reaches skills/
 
-**Status:** accepted; committed in `9345061`. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.42. The agent eval is `NOT VERIFIED` until its live runs.
+**Status:** accepted; committed in `9345061`. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.42. The agent eval ran on 2026-12-22 and passed (`evals/external-auditor-model.md`, "Result").
 **Scope:** `evals/TEMPLATE.md`, `evals/registry.md`, `evals/judge.md`, and `evals/external-auditor-model.md` (new); `workflows/output-compliance.md` (the section `SKILL-EVAL-001` to `SKILL-EVAL-004`), `workflows/commit.md`, `workflows/self-learning.md`, `workflows/task-to-code.md`, `workflows/session-resilience.md`, `integrations/skill-catalog.md`, `AGENTS.md`, and `references/mandatory-rules.md` (the extension of M-138); `workflows/system-validation.md` (V3.42 and its index line); `references/system-workflow-regression-matrix.md` (row R-226); the citations of `docs/decisions/0012-sweep-run-wrapper.md` and `docs/decisions/0013-skill-gate.md`; and this record.
 **Base:** `a4cd839` on `main`, stacked on three uncommitted changes (the record reader, the sweep wrapper, and the Skill Gate). Ten of these files hold hunks of them, so the commit text names hunks. The planted artifacts and the live runs are a later change.
 
@@ -15,7 +15,7 @@ The current set of 34 Skills has no associated evaluation.
 1. Introduce a template `evals/TEMPLATE.md` that defines an agent shape and a skeleton for a Skill shape.
 2. Create a registry `evals/registry.md` with one row per Skill; the 34 existing Skills are marked `legacy` and `unmeasured`.
 3. Add a judge in `evals/judge.md` expressed as a Markdown block containing six `sh` functions.
-4. Provide an agent evaluation `evals/external-auditor-model.md` that compares `model: sonnet` with Opus on planted defects; this evaluation is not executed in the current change. `agents/external-auditor.md` already carries `model: sonnet`, an uncommitted change of an earlier task; it stays pending this evaluation.
+4. Provide an agent evaluation `evals/external-auditor-model.md` that compares `model: sonnet` with Opus on planted defects; this evaluation was not executed in that change; it ran later, on 2026-12-22. `agents/external-auditor.md` already carries `model: sonnet`, an uncommitted change of an earlier task; it stays pending this evaluation.
 5. Implement a detector `skill_eval_check` in `workflows/output-compliance.md` that the commit gate runs and that emits no output outside this repository.
 6. Require a new Skill to complete two tasks: a candidate placed in the evaluation root, followed by delivery into `skills/` after the evaluation passes.
 7. Extend the text of rule `M-138`, preserving its anchor and adding two additional surfaces.
@@ -50,15 +50,15 @@ Count: 0 selected. Design forces inspected: a fixed set of statuses, one determi
 | SRP | APPLIES | `eval_judge_score` computes the recall against a minimum | `evals/judge.md:91` |
 | SRP | APPLIES | `eval_pool` pools the runs of each arm | `evals/judge.md:136` |
 | SRP | APPLIES | `eval_compare` compares two arms by an integer rule | `evals/judge.md:162` |
-| SRP | APPLIES | `skill_eval_applies` decides whether the check applies to a root and a change set | `workflows/output-compliance.md:5433` |
-| SRP | APPLIES | `skill_eval_rows` checks the header, the cells, the duplicates, and the formats of the registry | `workflows/output-compliance.md:5478` |
-| SRP | APPLIES | `skill_eval_legacy` checks the Skills against the rows and the constant commit | `workflows/output-compliance.md:5520` |
+| SRP | APPLIES | `skill_eval_applies` decides whether the check applies to a root and a change set | `workflows/output-compliance.md:5631` |
+| SRP | APPLIES | `skill_eval_rows` checks the header, the cells, the duplicates, and the formats of the registry | `workflows/output-compliance.md:5676` |
+| SRP | APPLIES | `skill_eval_legacy` checks the Skills against the rows and the constant commit | `workflows/output-compliance.md:5718` |
 | SRP | APPLIES | the `Fields` section defines the fields of an eval | `evals/TEMPLATE.md:12` |
 | SRP | APPLIES | the `status` column states the status of each Skill | `evals/registry.md:7` |
-| SRP | APPLIES | `skill_eval_date` validates the date of a row | `workflows/output-compliance.md:5439` |
-| SRP | APPLIES | `skill_eval_table` reads the table of the registry | `workflows/output-compliance.md:5459` |
-| SRP | APPLIES | `skill_eval_check` orchestrates the check and prints its result | `workflows/output-compliance.md:5555` |
-| OCP | APPLIES | a new status is one more case in `skill_eval_rows`, and a new matching rule is a change of `eval_judge_score` with its own cases | `workflows/output-compliance.md:5478` |
+| SRP | APPLIES | `skill_eval_date` validates the date of a row | `workflows/output-compliance.md:5637` |
+| SRP | APPLIES | `skill_eval_table` reads the table of the registry | `workflows/output-compliance.md:5657` |
+| SRP | APPLIES | `skill_eval_check` orchestrates the check and prints its result | `workflows/output-compliance.md:5753` |
+| OCP | APPLIES | a new status is one more case in `skill_eval_rows`, and a new matching rule is a change of `eval_judge_score` with its own cases | `workflows/output-compliance.md:5676` |
 | LSP | `NOT APPLICABLE` | no subtypes | prose and shell functions |
 | ISP | `NOT APPLICABLE` | no interfaces | prose and shell functions |
 | DIP | `NOT APPLICABLE` | no module graph and no composition root; the invoking points are the commit gate for the detector and the run session for the judge | shell functions in Markdown blocks in one repository |
@@ -71,16 +71,16 @@ Count: 0 selected. Design forces inspected: a fixed set of statuses, one determi
 - `eval_judge_score` matches findings to planted defects and scores one run: `evals/judge.md:91`.
 - `eval_pool` adds the runs of each arm: `evals/judge.md:136`.
 - `eval_compare` compares two arms with integers and orders its exit statuses: `evals/judge.md:162`.
-- `skill_eval_applies` decides whether the detector applies: `workflows/output-compliance.md:5433`.
-- `skill_eval_date` validates a calendar date: `workflows/output-compliance.md:5439`.
-- `skill_eval_table` reads the rows of the registry: `workflows/output-compliance.md:5459`.
-- `skill_eval_rows` checks the header, the cells, the duplicates, and the formats: `workflows/output-compliance.md:5478`.
-- `skill_eval_legacy` compares `skills/` with the rows and the constant commit: `workflows/output-compliance.md:5520`.
-- `skill_eval_check` runs the parts in order for the commit gate: `workflows/output-compliance.md:5555`.
+- `skill_eval_applies` decides whether the detector applies: `workflows/output-compliance.md:5631`.
+- `skill_eval_date` validates a calendar date: `workflows/output-compliance.md:5637`.
+- `skill_eval_table` reads the rows of the registry: `workflows/output-compliance.md:5657`.
+- `skill_eval_rows` checks the header, the cells, the duplicates, and the formats: `workflows/output-compliance.md:5676`.
+- `skill_eval_legacy` compares `skills/` with the rows and the constant commit: `workflows/output-compliance.md:5718`.
+- `skill_eval_check` runs the parts in order for the commit gate: `workflows/output-compliance.md:5753`.
 - The order for a new Skill in two tasks: `workflows/self-learning.md:346`.
 - The blocker of the commit proposal: `workflows/commit.md:76`.
 - The agent eval states its arms and runs, how the arms differ, and its decision rule: `evals/external-auditor-model.md:15`, `evals/external-auditor-model.md:22`, and `evals/external-auditor-model.md:33`.
-- The block V3.42 holds the fixtures and the 40 mutations: `workflows/system-validation.md:15047`.
+- The block V3.42 holds the fixtures and the 40 mutations: `workflows/system-validation.md:15221`.
 
 ## Deviations
 
@@ -94,7 +94,7 @@ Count: 0 selected. Design forces inspected: a fixed set of statuses, one determi
 
 ## Limits and residual risks
 
-- The block V3.42, with the detector and the judge, passed in the offline runner of 2026-12-22 on fixtures; no eval has run. The user accepted in writing to deliver without the agent eval on 2026-12-22 (M-92): "Aprobado siempre y cuando sean mejoras para el proyecto y no dañe nada", in the turn after "¿Apruebas las 4 sesiones de prueba del hook en una carpeta temporal, con tope de US$4 en total, y aceptas por escrito entregar con G1, G2 y la evaluación F5b sin ejecutar?". Until it runs, nothing shows that `model: sonnet` audits as well as Opus.
+- The block V3.42, with the detector and the judge, passed in the offline runner of 2026-12-22 on fixtures; no eval had run at delivery. The user accepted in writing to deliver without the agent eval on 2026-12-22 (M-92): "Aprobado siempre y cuando sean mejoras para el proyecto y no dañe nada", in the turn after "¿Apruebas las 4 sesiones de prueba del hook en una carpeta temporal, con tope de US$4 en total, y aceptas por escrito entregar con G1, G2 y la evaluación F5b sin ejecutar?". The eval ran later that day, after the user's message "Si quedan mediciones, no hemos terminado. Termine": Sonnet and Opus each found 45 of 45 planted defects. Both reach the maximum, so a difference on harder defects is not excluded. No Skill eval has run.
 - The checks read text and test the functions on fixtures. They do not prove that an eval ran, that a result is real, that a candidate was written outside `skills/`, or that a Skill was not written by hand into `skills/`; the instructions require these.
 - A Skill written by hand in `skills/` without a commit is linked by `workflows/bootstrap.md` at the next first-run, and its file can be read by path before any commit. The detector sees it at the next commit proposal. A guard in bootstrap is future work.
 - A legacy Skill that is deleted and recreated keeps its legacy mark.

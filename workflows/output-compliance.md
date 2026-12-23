@@ -935,6 +935,17 @@ check does not read them. A dead export is
 a `FAIL` when the change set introduced it; an export that already existed in
 the base revision is a finding.
 
+**A published entry is not dead.** Its consumers are outside the repository, so
+the check skips a name that the nearest named `package.json` publishes: the
+manifest is not `private`, and a target of its `exports` is the file, or a file
+that re-exports the name through relative paths. A test may then be the only
+importer inside the repository. A manifest that cannot be read is reported on
+stderr, which the sweep prints as `NOT VERIFIED SWEEP:`, and the export gets no
+`FAIL`. Stated limits: a target in a build folder (`./dist/index.js`) is not
+mapped to its source, so its exports are still reported; a re-export through a
+path alias or a `#` import, or from a file of another package, is not followed; a `null` target is not read; and a package that
+declares only `main` or `types` has no published entry here.
+
 **Scope limit.** The check finds exports with no importer. It does not decide
 whether a consumer is a real control on the trust path. That is M-48, verified
 by `skills/security-review/SKILL.md` ("Control wiring").
@@ -947,6 +958,88 @@ imports_name() {
     open my $h, "<", $c or exit 1; my $s = <$h>; close $h;
     exit(($s =~ /import\s+(?:type\s+)?(?:\{[^}]*?\b\Q$n\E\b[^}]*\}|\Q$n\E\b)[^;]*?from\s*["\x27]/s) ? 0 : 1);
   ' "$1" "$2"
+}
+
+# Exit 0 when the package that owns the file $2 publishes its export $3 through `exports`, directly or through relative
+# re-exports; 1 when it does not; 2, with a message on stderr, when the manifest cannot be read. $1 = repository root.
+published_name() {
+  perl -MJSON::PP -MFile::Find -e '
+    my ($root, $file, $name) = @ARGV;
+    my @dir = split m{/}, $file; pop @dir;
+    my ($pkg, $base);
+    while (1) {
+      my $m = join "/", $root, @dir, "package.json";
+      if (-f $m) {
+        my $j = eval { my $t = slurp($m); $t =~ s/^\xEF\xBB\xBF//; decode_json($t) };
+        if (ref $j ne "HASH") { print STDERR "$m is not a readable JSON object\n"; exit 2 }
+        if (defined $j->{name}) { $pkg = $j; $base = join "", map { "$_/" } @dir; last }
+      }
+      last unless @dir;
+      pop @dir;
+    }
+    exit 1 if !$pkg || $pkg->{private} || !defined $pkg->{exports};
+    my @queue;
+    for my $t (targets($pkg->{exports})) {
+      $t =~ s{^\./}{};
+      if ($t !~ /\*/) { push @queue, ["$base$t", "*"]; next }
+      my $re = join ".*", map { quotemeta } split /\*/, $t, -1;
+      (my $top = "$root/$base$t") =~ s{/[^/]*\*.*}{}s;
+      next unless -d $top;
+      find({ no_chdir => 1, wanted => sub {
+        my $path = $_;
+        if (-d $path) { $File::Find::prune = 1 if $path =~ m{/(node_modules|dist|build|\.next|coverage|\.git)$}; return }
+        my $p = substr $path, length("$root/$base");
+        push @queue, ["$base$p", "*"] if $p =~ /^$re$/s;
+      } }, $top);
+    }
+    my %seen;
+    while (my $q = shift @queue) {
+      my ($f, $want) = @$q;
+      next if $seen{"$f\0$want"}++ || !-f "$root/$f";
+      exit 0 if $f eq $file && ($want eq "*" || $want eq $name);
+      next unless $f =~ /\.[mc]?[jt]sx?$/;
+      my $s = slurp("$root/$f");
+      $s =~ s{("(?:\\.|[^"\\\n])*"|\x27(?:\\.|[^\x27\\\n])*\x27|`(?:\\.|[^`\\])*`)|/\*.*?\*/|//[^\n]*}{defined $1 ? $1 : " "}gse;
+      my %from;
+      while ($s =~ /\bimport\s+(?:type\s+)?(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*["\x27]([^"\x27]+)/g) {
+        my ($list, $src) = ($1, $2);
+        for (names($list)) { $from{$_->[1]} = [$src, $_->[0]] }
+      }
+      while ($s =~ /\bimport\s+(?:type\s+)?(?:\w+\s*,\s*)?\*\s*as\s+(\w+)\s+from\s*["\x27]([^"\x27]+)/g) { $from{$1} = [$2, "*"] }
+      if (($want eq "*" || $want eq "default") && $s =~ /\bexport\s+default\s+(\w+)\s*(?:;|$)/m && $from{$1}) {
+        push @queue, [resolve($f, $from{$1}[0]), $from{$1}[1]];
+      }
+      while ($s =~ /\bexport\s+(?:type\s+)?\*\s*(?:as\s+(\w+)\s+)?from\s*["\x27]([^"\x27]+)/g) {
+        my ($as, $src) = ($1, $2);
+        next if defined $as && $want ne "*" && $want ne $as;
+        push @queue, [resolve($f, $src), defined $as ? "*" : $want];
+      }
+      while ($s =~ /\bexport\s+(?:type\s+)?\{([^}]*)\}(?:\s*from\s*["\x27]([^"\x27]+))?/g) {
+        my ($list, $src) = ($1, $2);
+        for (names($list)) {
+          next unless $want eq "*" || $want eq $_->[1];
+          my $o = defined $src ? [$src, $_->[0]] : $from{$_->[0]};
+          push @queue, [resolve($f, $o->[0]), $o->[1]] if $o;
+        }
+      }
+    }
+    exit 1;
+    sub slurp { open my $h, "<", $_[0] or die "cannot read $_[0]\n"; local $/; my $t = <$h>; return defined $t ? $t : "" }
+    sub targets { my $v = shift; return ref $v eq "HASH" ? map({ targets($_) } values %$v) : ref $v eq "ARRAY" ? map({ targets($_) } @$v) : defined $v && !ref $v ? ($v) : () }
+    sub names { return map { /^\s*(?:type\s+)?([\w\$]+)(?:\s+as\s+([\w\$]+))?\s*$/ ? [$1, defined $2 ? $2 : $1] : () } split /,/, $_[0] }
+    sub resolve {
+      my ($f, $rel) = @_;
+      return "" unless $rel =~ /^\./;
+      my @p = split m{/}, $f; pop @p;
+      for (split m{/}, $rel) { next if $_ eq "." || $_ eq ""; if ($_ eq "..") { pop @p } else { push @p, $_ } }
+      my $p = join "/", @p;
+      return $p if -f "$root/$p";
+      my @e = qw(ts tsx mts cts js jsx mjs cjs);
+      (my $b = $p) =~ s/\.[mc]?jsx?$//;
+      for my $c ((map { "$b.$_" } @e), (map { "$p.$_" } @e), (map { "$p/index.$_" } @e)) { return $c if -f "$root/$c" }
+      return "";
+    }
+  ' "$1" "$2" "$3"
 }
 
 # $1 = repository root (run from it with "."); $2... = changed non-barrel files, relative to it.
@@ -968,14 +1061,16 @@ dead_export_check() {
           esac
           imports_name "$name" "$c" && { echo used; break; }
         done | grep -q used && used=1
-      [ "$used" = 1 ] || echo "FAIL DEAD-EXPORT-001: $f:$line: $name is exported with no consumer outside a barrel"
+      [ "$used" = 1 ] && continue
+      published_name "$root" "$f" "$name"
+      if [ $? -eq 1 ]; then echo "FAIL DEAD-EXPORT-001: $f:$line: $name is exported with no consumer outside a barrel"; fi
     done
   done
 }
 ```
 
-The check uses `perl` and `grep`, present on macOS and Linux. Where `perl` is
-absent it is `NOT VERIFIED` with that reason. It does not detect a consumer that
+The check uses `perl`, with its core module `JSON::PP`, and `grep`, present on
+macOS and Linux. Where `perl` is absent it is `NOT VERIFIED` with that reason. It does not detect a consumer that
 imports the name through a dynamic `import()` or `require()`; such a file is
 reported for review.
 
@@ -1548,6 +1643,9 @@ project_safety_sweep() {
   sweep_run ci_presence_check .
   sweep_run node_drift_check .
   sweep_run dep_range_check .
+  sweep_run pkg_peer_check .
+  sweep_run verify_gen_check .
+  sweep_run ws_root_check .
   sweep_run decision_record_check . $decisions
   sweep_run decision_citation_check . $decisions
   sweep_run claim_check . $mds $src
@@ -4706,17 +4804,42 @@ report_matrix_check() {
 
 M-121: a published package and a workspace are checked for what a consumer and a fresh checkout receive. A
 published declaration names only files the package ships, so a relative import with a `.ts` specifier and a
-`rewriteRelativeImportExtensions` or `allowImportingTsExtensions` option are findings (`PKG-DTS-001`). A peer
-dependency is also a regular dependency, because npm does not install peers (`PKG-PEER-001`). A verification
+`rewriteRelativeImportExtensions` or `allowImportingTsExtensions` option are findings (`PKG-DTS-001`). A repository
+whose `.npmrc` turns `legacy-peer-deps` on also declares each required peer dependency in `dependencies` or
+`devDependencies`, because npm installs peers by default since version 7 and does not with that option
+(`PKG-PEER-001`). A verification
 command generates the artifacts that CI generates, so it passes on a fresh checkout (`VERIFY-GEN-001`). A build
 root in a workspace is derived from the workspace manifest, not fixed to the package directory (`WS-ROOT-001`).
 Each detector reports a compliant twin as `PASS`; a publishable package is one whose manifest is not `private` and
 declares `exports` or `types`.
 
+`PKG-PEER-001` protects a fresh checkout of the repository. It does not protect a consumer, because the `.npmrc` and
+the `devDependencies` of a library do not reach the project that installs it. It reads the `.npmrc` that npm reads:
+the root file for the root package and for a workspace member, and the adjacent file for any other package. For a
+member, a declaration in the root manifest is enough.
+
+The sweep runs `PKG-PEER-001`, `VERIFY-GEN-001`, and `WS-ROOT-001`. Their lines are `FINDING` whatever their age, so
+the origin is decided as M-126 requires, with `git show <base>:<file>`: a line the change set introduces blocks, and
+an older one does not. The sweep does not run `PKG-DTS-001`: with TypeScript 5.9.3 and `rewriteRelativeImportExtensions`,
+a consumer type-checked correctly against a declaration that names `./money.ts`. Other versions and
+`allowImportingTsExtensions` were not tested, so the reviewer runs it when its coverage row applies.
+
+Stated limits. `PKG-PEER-001` does not read the `--legacy-peer-deps` flag of a CI step or a Dockerfile, the variable
+`npm_config_legacy_peer_deps`, the user or global npm configuration, other package managers, a package that is private or
+declares neither `exports` nor `types`, a peer that only a sibling member declares, or an install with `--omit=dev`.
+`VERIFY-GEN-001` finds the word `generate` on the line of a `run:` key, and not a name such as `generate-docs`;
+it follows the install hooks and the scripts called through npm, pnpm, yarn, or bun, and not another runner (`turbo`,
+`npm-run-all`, a workspace flag, a script file) or a generator with another name. `WS-ROOT-001` reads one line and skips
+a config at the workspace root, where the fixed directory is correct, and an expression that continues with `+` or `.`. A
+tracked manifest that is broken on purpose, such as a test fixture, is `NOT VERIFIED SWEEP:` when it names `exports` or
+`types`.
+
 ```sh
-# A publishable package manifest, one path per line.
+# A publishable package manifest, one path per line. A manifest that git ignores (build output) is not read; the name of
+# its folder does not decide, because a workspace member can be called build or coverage.
 pub_manifests() {
   find "$1" -name package.json -not -path '*/node_modules/*' -not -path '*/.git/*' 2>/dev/null | while read -r p; do
+    git -C "$1" check-ignore -q "${p#"$1"/}" 2>/dev/null && continue
     if ! grep -q '"private"[[:space:]]*:[[:space:]]*true' "$p" && grep -qE '"(exports|types)"[[:space:]]*:' "$p"; then
       echo "$p"
     fi
@@ -4735,34 +4858,108 @@ pkg_dts_check() {
   if [ -n "$out" ]; then printf '%s\n' "$out"; else echo "PASS PKG-DTS-001: no published package declares a .ts specifier"; fi
 }
 
-# $1 = repository root. PKG-PEER-001: each peer dependency is also a regular dependency.
+# $1 = repository root. PKG-PEER-001: with legacy-peer-deps on, the repository also declares each required peer.
 pkg_peer_check() {
-  out=$(pub_manifests "$1" | while read -r p; do
-    awk -v f="$p" '
-      /"dependencies"[[:space:]]*:[[:space:]]*\{/ { sec = "d"; next }
-      /"peerDependencies"[[:space:]]*:[[:space:]]*\{/ { sec = "p"; next }
-      /^[[:space:]]*\}/ { sec = "" }
-      sec == "d" && /"[^"]+"[[:space:]]*:/ { split($0, a, "\""); deps[a[2]] = 1 }
-      sec == "p" && /"[^"]+"[[:space:]]*:/ { split($0, a, "\""); peers[a[2]] = NR }
-      END {
-        for (n in peers) if (!(n in deps))
-          print "FINDING PKG-PEER-001: " f ":" peers[n] ": " n " is only a peer dependency; npm does not install peers, so consumers fail with ERR_MODULE_NOT_FOUND (M-121)"
-      }' "$p"
-  done)
-  if [ -n "$out" ]; then printf '%s\n' "$out"; else echo "PASS PKG-PEER-001: every peer dependency is also a regular dependency"; fi
+  out=$(pub_manifests "$1" | perl -MJSON::PP -e '
+    my $root = shift;
+    my $bad = 0;
+    chomp(my @list = <STDIN>);
+    exit 0 unless @list;
+    my $top = -f "$root/package.json" ? manifest("$root/package.json") : undef;
+    my $ws = $top ? $top->{workspaces} : undef;
+    $ws = $ws->{packages} if ref $ws eq "HASH";
+    for my $p (@list) {
+      my $j = manifest($p) or next;
+      my $dir = substr $p, length("$root/");
+      $dir =~ s{/?package\.json$}{};
+      my $member = member($dir);
+      my $rc = $dir eq "" || $member ? "$root/.npmrc" : "$root/$dir/.npmrc";
+      next unless legacy($rc);
+      my %has;
+      for my $m ($j, $member ? $top : ()) {
+        for my $k (qw(dependencies devDependencies optionalDependencies)) { $has{$_} = 1 for keys %{ $m->{$k} || {} } }
+      }
+      my $meta = $j->{peerDependenciesMeta} || {};
+      my $text = slurp($p);
+      for my $n (sort keys %{ $j->{peerDependencies} || {} }) {
+        next if $has{$n} || ($meta->{$n} && $meta->{$n}{optional});
+        my $line = 1;
+        if ($text =~ /"peerDependencies"\s*:.*?"\Q$n\E"\s*:/s) { my $head = substr $text, 0, $+[0]; $line += $head =~ tr/\n//; }
+        print "FINDING PKG-PEER-001: $p:$line: $n is only a peer dependency and $rc turns legacy-peer-deps on, so npm does not install it in a fresh checkout (M-121)\n";
+      }
+    }
+    exit $bad;
+    sub slurp { open my $h, "<", $_[0] or return ""; local $/; my $t = <$h>; return defined $t ? $t : "" }
+    sub manifest {
+      my $t = slurp($_[0]); $t =~ s/^\xEF\xBB\xBF//;
+      my $j = eval { decode_json($t) };
+      return $j if ref $j eq "HASH";
+      print STDERR "$_[0] is not a readable JSON object\n"; $bad = 1; return undef;
+    }
+    sub member {
+      my $hit = 0;
+      for my $g (ref $ws eq "ARRAY" ? @$ws : ()) {
+        (my $re = $g) =~ s{^!}{}; $re =~ s{^\./|/$}{}g;
+        $re = quotemeta $re; $re =~ s{\\\{(.*?)\\\}}{my $o = $1; $o =~ s/\\,/|/g; "(?:$o)"}ge; $re =~ s{\\\*\\\*}{\0}g; $re =~ s{\\\*}{[^/]*}g; $re =~ s{\0}{.*}g;
+        $hit = $g !~ /^!/ if $_[0] =~ /^$re$/;
+      }
+      return $hit;
+    }
+    sub legacy {
+      my $on = 0;
+      for (split /\r?\n/, slurp($_[0])) {
+        last if /^\s*\[/;
+        next unless /^\s*legacy-peer-deps\s*(?:=\s*(.*?))?\s*$/;
+        my $v = defined $1 ? $1 : "true";
+        $v =~ s/\s*[;#].*//; $v =~ s/^(["\x27])(.*)\1$/$2/;
+        $on = $v eq "true";
+      }
+      return $on;
+    }
+  ' "$1")
+  rc=$?
+  if [ -n "$out" ]; then printf '%s\n' "$out"; elif [ "$rc" = 0 ]; then echo "PASS PKG-PEER-001: no required peer dependency is missing from a checkout that turns legacy-peer-deps on"; fi
+}
+
+# The commands that npm runs on install and for the verify script of the manifest $1, with the scripts they call.
+# Exit 3 when the manifest declares no verify script; 2, with a message on stderr, when it cannot be read.
+verify_commands() {
+  perl -MJSON::PP -e '
+    my $t = do { local $/; open my $h, "<", $ARGV[0] or die "cannot read $ARGV[0]\n"; <$h> };
+    $t =~ s/^\xEF\xBB\xBF//;
+    my $j = eval { decode_json($t) };
+    if (ref $j ne "HASH") { print STDERR "$ARGV[0] is not a readable JSON object\n"; exit 2 }
+    my $s = $j->{scripts} || {};
+    exit 3 unless defined $s->{verify};
+    my @queue = qw(install prepare verify);
+    my %seen;
+    while (defined(my $n = shift @queue)) {
+      next if $seen{$n}++;
+      for my $c (grep { defined } @$s{"pre$n", $n, "post$n"}) {
+        print "$c\n";
+        push @queue, $1 while $c =~ /\b(?:npm|pnpm|yarn|bun)\s+(?:run(?:-script)?\s+)?(?:-\S+\s+)*([\w:.\/-]+)/g;
+      }
+    }
+  ' "$1"
+}
+
+# Reads lines on stdin and hides the generators of documents, which no verify command needs.
+hide_doc_generators() {
+  sed -E 's/generate[-:](docs?|documentation|changelog|release-notes)/documents/g; s/(docs?|documentation|changelog|release-notes)[-:]generate/documents/g'
 }
 
 # $1 = repository root. VERIFY-GEN-001: a verify script generates what a CI step generates.
 verify_gen_check() {
-  gen=$(find "$1/.github/workflows" -type f \( -name '*.yml' -o -name '*.yaml' \) -exec grep -Hn -E 'run:.*generate' {} + 2>/dev/null | head -1)
+  edge='[^[:alnum:]_]'
+  gen=$(find "$1/.github/workflows" -type f \( -name '*.yml' -o -name '*.yaml' \) -exec grep -Hn -E 'run:.*generate' {} + 2>/dev/null |
+    hide_doc_generators | grep -E "run:(.*$edge)?generate($edge|\$)" | head -1)
   if [ -z "$gen" ]; then echo "PASS VERIFY-GEN-001: no CI step generates an artifact"; return 0; fi
-  script=$(awk -F'"' '/^[[:space:]]*"verify"[[:space:]]*:/ { print $4; exit }' "$1/package.json" 2>/dev/null)
-  if [ -z "$script" ]; then
-    echo "NOT VERIFIED VERIFY-GEN-001: CI generates an artifact ($gen) and package.json declares no verify script to compare (M-121)"
-    return 0
-  fi
-  if printf '%s' "$script" | grep -q 'generate'; then
-    echo "PASS VERIFY-GEN-001: the verify script generates the artifact that CI generates"
+  if [ ! -f "$1/package.json" ]; then echo "PASS VERIFY-GEN-001: not applicable, the root has no package.json"; return 0; fi
+  script=$(verify_commands "$1/package.json"); rc=$?
+  if [ "$rc" = 3 ]; then echo "PASS VERIFY-GEN-001: not applicable, package.json declares no verify script, so nothing was compared"; return 0; fi
+  [ "$rc" = 0 ] || return 0
+  if printf '%s\n' "$script" | hide_doc_generators | grep -qE "(^|$edge)generate($edge|\$)"; then
+    echo "PASS VERIFY-GEN-001: the verify script or an install hook generates the artifact that CI generates"
   else
     echo "FINDING VERIFY-GEN-001: $gen: the verify script does not generate that artifact, so it fails on a fresh checkout (M-121)"
   fi
@@ -4772,7 +4969,8 @@ verify_gen_check() {
 ws_root_check() {
   if ! grep -q '"workspaces"' "$1/package.json" 2>/dev/null; then echo "PASS WS-ROOT-001: not a workspace"; return 0; fi
   out=$(find "$1" -path '*/node_modules' -prune -o \( -name 'next.config.*' \) -type f -print 2>/dev/null | while read -r c; do
-    grep -HnE 'root[[:space:]]*:[[:space:]]*(__dirname|process[.]cwd[(][)])' "$c" \
+    [ "$(dirname "$c")" = "${1%/}" ] && continue
+    grep -HnE 'root[[:space:]]*:[[:space:]]*(__dirname|process[.]cwd[(][)])[[:space:]]*([^+.[:space:]]|$)' "$c" \
       | sed 's#$#  (npm hoists dependencies to the workspace root; derive the build root by walking up to the workspace manifest; M-121)#; s#^#FINDING WS-ROOT-001: #'
   done)
   if [ -n "$out" ]; then printf '%s\n' "$out"; else echo "PASS WS-ROOT-001: no build root is fixed to the package directory"; fi
@@ -5069,7 +5267,7 @@ fixture_deviation_check() {
 | `REPORT-001` | every delivered audit, review, or gate report that carries a verdict matrix | a report with a dimension matrix is delivered (M-80: a verdict matrix is consistent with its own rules) |
 | `CHECK-001`, `CHECK-002` | phase reports | the work reports phases or checklists |
 | `GATE-001` | installation proposals | a dependency or tooling installation is proposed |
-| `PKG-DTS-001`, `PKG-PEER-001`, `VERIFY-GEN-001`, `WS-ROOT-001` | publishable manifests, their tsconfig and `src` files, the CI workflows, and the Next.js configs of a workspace, in the change set and the sweep | a manifest, tsconfig, source, workflow, or build config is created or modified (M-121) |
+| `PKG-DTS-001`, `PKG-PEER-001`, `VERIFY-GEN-001`, `WS-ROOT-001` | publishable manifests, their tsconfig and `src` files, the CI workflows, and the Next.js configs of a workspace; the sweep runs the last three, and the reviewer runs `PKG-DTS-001` | a manifest, tsconfig, source, workflow, or build config is created or modified (M-121) |
 | Whole-project sweep | project, health probe | the health probe runs; the sweep is not a change-set check |
 
 ### ORIGIN-001 — A finding is pre-existing only when the base revision holds it (M-126)

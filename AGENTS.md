@@ -705,7 +705,10 @@ Use checkpoints for long-running tasks according to `workflows/session-resilienc
   module, and a barrel that re-exports it does not count as a consumer. A test,
   a test-support helper, or a file under a test or support folder that imports
   the export is not a production consumer: an export whose only importer is a
-  test moves to the explicit support location. A unit
+  test moves to the explicit support location. A published entry is the
+  exception to both: a name that the `exports` of a package that is not private
+  publishes, directly or through a re-export, has its consumers outside the
+  repository. A unit
   that a change extends with a responsibility outside its declared one extracts
   that responsibility into its own unit in the same change set, and the
   responsibility the change adds is named in the presentation record.
@@ -813,7 +816,7 @@ Use checkpoints for long-running tasks according to `workflows/session-resilienc
 - A source module performs no effect when it is imported. A column-zero call or a module-scope `process.` assignment runs when a test imports the module, so the effect moves into a function that the entry point calls. `IMPORT-001` in `workflows/output-compliance.md` reports each such call with `file:line` (M-117).
 - Each error branch and each exit code is covered on its own. A code emitted from several sites is checked per site: one test line that names the code does not prove that each condition is tested, so the code stays `NOT VERIFIED` (`ERR-002`) until its test references reach the number of sites or the branch coverage of the emitting file is cited. Every exit code an entry point sets is asserted by a test that invokes it (`ENTRY-001`) (M-118).
 - A claim that a gate, pipeline, or contract was demonstrated to reject or detect a violation is kept only with a versioned test in the repository that injects that violation. A one-off run, a log, or a manual reproduction is not that test: the claim is `NOT VERIFIED` until the test is cited, and `CLAIM-001` in `workflows/output-compliance.md` reports each such claim with `file:line` (M-119).
-- A published package and a workspace are checked for what a consumer and a fresh checkout receive. A published declaration names only files the package ships; a peer dependency is also a regular dependency, because npm does not install peers; a verification command generates the artifacts that CI generates; and a workspace build root is derived from the workspace manifest, not fixed to the package directory (M-121; `PKG-DTS-001`, `PKG-PEER-001`, `VERIFY-GEN-001`, `WS-ROOT-001` in `workflows/output-compliance.md`).
+- A published package and a workspace are checked for what a consumer and a fresh checkout receive. A published declaration names only files the package ships; a repository whose npm configuration file turns `legacy-peer-deps` on also declares each required peer dependency in `dependencies` or `devDependencies`, because npm installs peers by default since version 7 and does not with that option; a verification command generates the artifacts that CI generates; and a workspace build root is derived from the workspace manifest, not fixed to the package directory (M-121; `PKG-DTS-001`, `PKG-PEER-001`, `VERIFY-GEN-001`, `WS-ROOT-001` in `workflows/output-compliance.md`).
 - Reuse previously completed analysis after alignment when proceeding from architecture/estimation to implementation.
 
 ## Context and Session Resilience

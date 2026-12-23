@@ -219,7 +219,9 @@ dimension. A criterion is never presented as a framework standard.
 - No dead code, debug output, or unused exports. An export the change adds is
   imported by another module; a barrel that re-exports it is not a consumer. An
   export with no consumer is a `FAIL` with file and line (`DEAD-EXPORT-001` in
-  `workflows/output-compliance.md`, M-49).
+  `workflows/output-compliance.md`, M-49). A name that the `exports` of a package
+  that is not private publishes, directly or through a re-export, is not dead: its
+  consumers are outside the repository.
 - A unit that the change extends with a responsibility outside its declared one
   (for example, a root component that also decides routing, session, and banner
   wrapping) extracts that responsibility into its own unit in the same change

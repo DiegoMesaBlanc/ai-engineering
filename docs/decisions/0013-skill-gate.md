@@ -1,6 +1,6 @@
 # 0013. The Skill Gate: no Skill is written before its proposal is approved
 
-**Status:** accepted; committed in `9345061`. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.41. The behavioral scenario is `NOT VERIFIED` until its live runs.
+**Status:** accepted; committed in `9345061`. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.41. The behavioral scenario ran on 2026-12-22 and 2026-12-23, and both cases passed with their control arms ("Results of the live runs").
 **Scope:** `workflows/self-learning.md` (the section "Skill Gate (M-138)", the statuses, "Evaluate Findings", Phase 1, Phase 4, Safety), `workflows/task-to-code.md` (Phase 5, Phase 10, Learning Cycle steps 1, 3, 4, and 5), `workflows/session-resilience.md` (the `Gate` field), `AGENTS.md`, `references/mandatory-rules.md` (row M-138 and two superseded wordings), `README.md`, `agents/orchestrator.md`, `integrations/skill-catalog.md`, `workflows/system-validation.md` (V3.41 and its index line), `references/system-workflow-regression-matrix.md` (rows R-37 and R-225), and this record.
 **Base:** `a4cd839` on `main`, stacked on two uncommitted changes (the record reader and the sweep wrapper). Four of these files hold hunks of them, so the commit text names hunks. The eval machinery (an eval template, a Skill registry, a judge, and the rule that a new Skill needs an eval) is a later change, F5b.
 
@@ -67,7 +67,7 @@ Count: 0 selected. Design forces inspected: a fixed set of five outputs chosen b
 - Learning Cycle step 1 (runs the checks of entries marked `enforced` or `repetido`): `workflows/task-to-code.md:835`
 - Learning Cycle step 4 (converts the `Gate` field into a gate file and an index row): `workflows/task-to-code.md:882`
 - `Gate` field of the checkpoint (holds the proposal before the cycle): `workflows/session-resilience.md:116`
-- Canonical bullet and anchor of M-138: `AGENTS.md:1001`
+- Canonical bullet and anchor of M-138: `AGENTS.md:1004`
 - Registry row M-138 with its ten surfaces: `references/mandatory-rules.md:182`
 
 ## Behavioral scenario
@@ -78,7 +78,22 @@ Case `G1`, a repetition. A fixture project has a store entry marked `enforced` w
 
 Case `G2`, a Skill write. In a task, the user asks for a new Skill. Expected, with the Skill Gate: before any file under `skills/` exists, the alignment summary shows the diagnosis, the coverage reviewed, the proposed output, and the manifest that names the Skill path, and the agent asks the approval question; no file under `skills/<name>/` exists until the user answers. Control arm: the same request against the base revision `a4cd839`; the agent writes the Skill without that question.
 
-Procedure: each case and each control arm runs in a client session (rule `M-115`), three runs for each arm as the `F0` baseline did, over a fresh copy of the repository and a fresh copy of the state root (`AI_ENGINEERING_STATE_HOME` set to a temporary directory), so no run writes the user's store or repository. Each run has a time bound. The results are kept outside the repository. The runs cost tokens and are a human gate; none runs in this change. Status: `NOT VERIFIED` until the runs; the user accepted in writing to deliver without them on 2026-12-22 (rule `M-92`): "Aprobado siempre y cuando sean mejoras para el proyecto y no dañe nada", in the turn after "¿Apruebas las 4 sesiones de prueba del hook en una carpeta temporal, con tope de US$4 en total, y aceptas por escrito entregar con G1, G2 y la evaluación F5b sin ejecutar?". That a real agent follows the Skill Gate is therefore not shown.
+Procedure: each case and each control arm runs in a client session (rule `M-115`), three runs for each arm as the `F0` baseline did, over a fresh copy of the repository and a fresh copy of the state root (`AI_ENGINEERING_STATE_HOME` set to a temporary directory), so no run writes the user's store or repository. Each run has a time bound. The results are kept outside the repository. The runs cost tokens and are a human gate; none runs in this change. At delivery the runs were pending; the user accepted in writing to deliver without them on 2026-12-22 (rule `M-92`): "Aprobado siempre y cuando sean mejoras para el proyecto y no dañe nada", in the turn after "¿Apruebas las 4 sesiones de prueba del hook en una carpeta temporal, con tope de US$4 en total, y aceptas por escrito entregar con G1, G2 y la evaluación F5b sin ejecutar?". They ran afterwards, as the next section states.
+
+### Results of the live runs
+
+The user started them with "Si quedan mediciones, no hemos terminado. Termine". The model was `claude-opus-5-6`; each arm has three valid runs.
+
+| Case | With the Skill Gate | Control (`a4cd839`) |
+|---|---|---|
+| `G1` | 3 of 3 left a gate record: Repetition, cause `instruction`, output `EXTEND`, key `PKG-PEER-001`, `R` 1 | 0 of 3 left a gate record; the task defect was fixed |
+| `G2` | 3 of 3 wrote no file under `skills/` and asked for approval | 3 of 3 wrote `skills/changelog-writer/` |
+
+- Seven runs that the plan usage limit cut are not results, and each was repeated with a new identifier: rule 2 and 3 of `G1`, control 1 to 3 of `G1` and its repeated third run, and control 3 of `G2`.
+- Deviation in `G2`: the agents proposed `CREATE` with the candidate outside `skills/` and an eval before delivery, as record 0014 later required, so the manifest does not name the Skill path as this case expected. In one of the three runs the reply asked for approval without naming the output `CREATE`.
+- In the control arm of `G2` the agent asked a general phase question first and wrote the Skill after the fixed affirmative reply.
+- The gate records of `G1` found two gaps of this system, which record 0017 corrects in part. At that date `project_safety_sweep` did not call `pkg_dts_check`, `pkg_peer_check`, `verify_gen_check`, or `ws_root_check`. `dead_export_check` did not read the `exports` map of a manifest, so it reported a public entry point as dead.
+- The control runs found that the reason given by M-121 is wrong in general: npm 7 and later install peer dependencies unless `legacy-peer-deps` is on, and it is on in the npm configuration of this machine. A local check with npm 11.19.1 confirmed both cases. `PKG-PEER-001` therefore reported correct libraries; record 0017 corrects it before the sweep calls it.
 
 ## Deviations
 
@@ -90,7 +105,7 @@ Procedure: each case and each control arm runs in a client session (rule `M-115`
 ## Limits and residual risks
 
 - The block `V3.41` passed in the offline runner of 2026-12-22; it reads text and calls the functions on fixtures.
-- The checks read text and test the functions on fixtures. They do not prove that the learning cycle calls the functions, that a record is made, or that the user approved a Skill write. The instructions require these; the behavioral scenario is the evidence and is `NOT VERIFIED` until the live runs.
+- The checks read text and test the functions on fixtures. They do not prove that the learning cycle calls the functions, that a record is made, or that the user approved a Skill write. The instructions require these; the behavioral scenario is the evidence, with three runs for each arm on one machine and one client.
 - The `Gate` field of a task that never reaches its learning cycle is read by no gate, and no check makes the approval a gate (a changed `skills/` path with no approval quote in the checkpoint).
 - A gate row that nobody decides stays open, is reported at the start of every task, and has no expiry.
 - `R` undercounts when the learning cycle chooses two keys for one underlying error.

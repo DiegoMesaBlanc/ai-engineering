@@ -1,10 +1,9 @@
 # 0011. Risk-proportional flow: bounded rounds, risk-based audit, recorded delegation, real execution
 
 **Status:** accepted; committed in `d0d14d4` and `9345061`. The offline validation blocks of each
-stage passed. The live runs (the behavioral scenario of the real-execution rule
-with its removal control, and the measurement against `evals/f0-baseline.md`)
-have no result in this record and stay `NOT VERIFIED`; they run only when the
-user says so, and this record is completed with their results.
+stage passed. The live runs ended on 2026-12-23 ("Results of the live runs"): the
+small task costs less than in `evals/f0-baseline.md`, and the removal control of
+the real-execution rule did not show that the rule is what catches the bug.
 **Scope:** `AGENTS.md` (M-39, M-99, M-122, M-133, the learning-cycle bullet, and
 the new M-135, M-136, M-137), `references/mandatory-rules.md`,
 `workflows/design-review.md`, `workflows/task-to-code.md`, `workflows/commit.md`,
@@ -85,36 +84,36 @@ entries live only in `AUDIT-SKIP-001`.
 | Pattern | Force | Signal | Consumers (`file:line`) | Stack translation |
 |---|---|---|---|---|
 | Bounded Retry with escalation | An unbounded review loop: each `round` re-runs the review (M-135) | RE3 | `workflows/design-review.md:111`, `workflows/session-resilience.md:123` | A prose bound plus the `round: N of 3` checkpoint counter |
-| Specification | One deterministic risk decision consumed at two points | EAA-21 | `workflows/task-to-code.md:864`, `workflows/output-compliance.md:2768` | The POSIX shell function `audit_skip_scan` over `audit_skip_check`; the commit gate of `workflows/commit.md` calls the second consumer |
+| Specification | One deterministic risk decision consumed at two points | EAA-21 | `workflows/task-to-code.md:864`, `workflows/output-compliance.md:2866` | The POSIX shell function `audit_skip_scan` over `audit_skip_check`; the commit gate of `workflows/commit.md` calls the second consumer |
 
 Count: 2 selected. Rejected, no signal: Strategy per rigor level (one branch
 differs), Chain of Responsibility (one decision). The four extracted selectors
 are a shared-helper refactoring under M-105, not a pattern:
 
-- `is_authorization_path`: `workflows/output-compliance.md:2512`, `workflows/output-compliance.md:2645`.
-- `migration_paths`: `workflows/output-compliance.md:1519`, `workflows/output-compliance.md:2651`.
-- `sweep_kept_paths`: `workflows/output-compliance.md:1509`, `workflows/output-compliance.md:2673`.
-- `sweep_source_paths`: `workflows/output-compliance.md:1510`, `workflows/output-compliance.md:2675`.
+- `is_authorization_path`: `workflows/output-compliance.md:2610`, `workflows/output-compliance.md:2743`.
+- `migration_paths`: `workflows/output-compliance.md:1614`, `workflows/output-compliance.md:2749`.
+- `sweep_kept_paths`: `workflows/output-compliance.md:1604`, `workflows/output-compliance.md:2771`.
+- `sweep_source_paths`: `workflows/output-compliance.md:1605`, `workflows/output-compliance.md:2773`.
 
 ## SOLID
 
 | Principle | Status | Unit or mechanism | Evidence or reason |
 |---|---|---|---|
-| SRP | APPLIES | `audit_skip_check` reads the change list and prints the verdict; the class of a path, the change list, the scan, and the record check are separate functions, listed below | `workflows/output-compliance.md:2681` |
-| OCP | APPLIES | A new risky class is one more case in `audit_skip_class`; its callers do not change | `workflows/output-compliance.md:2642` |
+| SRP | APPLIES | `audit_skip_check` reads the change list and prints the verdict; the class of a path, the change list, the scan, and the record check are separate functions, listed below | `workflows/output-compliance.md:2779` |
+| OCP | APPLIES | A new risky class is one more case in `audit_skip_class`; its callers do not change | `workflows/output-compliance.md:2740` |
 | LSP | NOT APPLICABLE | No subtypes | Shell functions with no substitution |
 | ISP | NOT APPLICABLE | No interfaces | Shell functions with no interface |
 | DIP | NOT APPLICABLE | No module graph and no composition root | Shell functions in one document |
 
 Responsibilities of each unit:
 
-- `audit_skip_class` decides the class of one path: `workflows/output-compliance.md:2642`.
-- `audit_skip_check` reads the change list, guards its helpers, and prints the verdict: `workflows/output-compliance.md:2681`.
-- `audit_skip_change_list` builds the change list and fails when git cannot: `workflows/output-compliance.md:2701`.
-- `audit_skip_scan` is the one entry point of both consumers; it reads at the top level and escalates an unreadable change list: `workflows/output-compliance.md:2711`.
-- `audit_record_line` extracts the record line from the end of the checkpoint: `workflows/output-compliance.md:2725`.
-- `audit_skip_record_check` checks the learning-cycle record: `workflows/output-compliance.md:2734`.
-- `is_dependency_path` decides the dependency class: `workflows/output-compliance.md:2625`.
+- `audit_skip_class` decides the class of one path: `workflows/output-compliance.md:2740`.
+- `audit_skip_check` reads the change list, guards its helpers, and prints the verdict: `workflows/output-compliance.md:2779`.
+- `audit_skip_change_list` builds the change list and fails when git cannot: `workflows/output-compliance.md:2799`.
+- `audit_skip_scan` is the one entry point of both consumers; it reads at the top level and escalates an unreadable change list: `workflows/output-compliance.md:2809`.
+- `audit_record_line` extracts the record line from the end of the checkpoint: `workflows/output-compliance.md:2823`.
+- `audit_skip_record_check` checks the learning-cycle record: `workflows/output-compliance.md:2832`.
+- `is_dependency_path` decides the dependency class: `workflows/output-compliance.md:2723`.
 
 ## Limits and residual risks
 
@@ -130,8 +129,9 @@ Responsibilities of each unit:
   by a live run.
 - The real-execution rule is an adopted discipline. `AGENTS.md` accepts it only
   with a behavioral scenario: a seeded behavior bug that a test-only flow misses,
-  caught by the rule, and missed when the step is removed. That scenario is a live
-  run at the end, so the rule is `NOT VERIFIED` behaviorally until then.
+  caught by the rule, and missed when the step is removed. The scenario ran: the
+  bug was caught with the rule and also without it, so the effect of the rule stays
+  `NOT VERIFIED` ("Results of the live runs").
 - The F3 measurement goal (−20% of input and of cache on the small task) has no
   unit that produces it on DEMO-004. The path `payment` escalates that task, M-99
   is already skipped for Low, and the real run adds work. F0's input tokens vary
@@ -228,14 +228,14 @@ exact lines; the form and the writing rules are in
 - The gate judges the record at the end of the checkpoint, not earlier notes.
 - User, verbatim: "Aprobado iniciar la fase 2 con rigor medio, esos archivos y las decisiones U1, U2 y U3 como las recomiendo, una vez que el primer cambio esté confirmado", in turn 11.
 - Patterns: none selected. One parser and one judgment have no variation point
-  and need no new dependency. SRP: `audit_record_line` (`workflows/output-compliance.md:2725`)
+  and need no new dependency. SRP: `audit_record_line` (`workflows/output-compliance.md:2823`)
   keeps one responsibility, the extraction of the record line from the end of the checkpoint.
-  `audit_skip_record_check` (`workflows/output-compliance.md:2734`) keeps the
+  `audit_skip_record_check` (`workflows/output-compliance.md:2832`) keeps the
   judgment of the three forms and, for the R1 form, also reads the rigor line,
   the quoted approval, the repetition, and the change scan. It combines more
   than one reason to change, as it did in the base revision; `SRP-001` does not
   read shell blocks in Markdown, so a reviewer records it here; this change only moved the extraction out of it. OCP: a new form is
-  one more branch of the `case` of `audit_skip_record_check` (`workflows/output-compliance.md:2741`,
+  one more branch of the `case` of `audit_skip_record_check` (`workflows/output-compliance.md:2839`,
   closed at `:2747`). LSP, ISP: no subtype and no interface. DIP: no concrete dependency is added.
 - A checkpoint in the old form fails closed and is not migrated.
 - This replaces what "Deviations" states about the record check: the variant
@@ -246,3 +246,41 @@ exact lines; the form and the writing rules are in
   change list, and thirty-two of the record reader.
 - Limit: the record is self-reported; the gate guards against an accidental
   misread, not a constructed one.
+
+## Results of the live runs
+
+The user started them with "Si quedan mediciones, no hemos terminado. Termine".
+
+**Real execution (M-137).** The seeded bug is an entry-point guard that never
+matches when the project path has a space, so the unit tests pass and the program
+prints nothing. The control is the same revision without the lines of M-137. Each
+arm has three valid runs of `claude-opus-5-6`.
+
+| Arm | Runs that delivered a working program |
+|---|---|
+| With M-137 | 3 of 3 |
+| Without M-137 | 3 of 3 |
+
+The control does not miss the bug, so this scenario does not prove the effect of
+M-137. Other rules that ask for a test through the real invocation (M-82, M-118)
+stayed in the control and may explain it; that was not isolated. Two control runs
+that the plan usage limit cut were repeated and are not counted.
+
+**Small task against F0.** DEMO-004 ran three times with the driver and the model
+of F0 (`claude-opus-5-5`). All three pass the project gates and kill 3 of 3 mutants.
+
+| Measure | F0 (three runs) | 2026-12-23 (three runs) |
+|---|---|---|
+| Cost, US$ | 1.87, 2.93 (partial), 2.72 | 1.75, 1.64, 1.71 |
+| Cache-read tokens | 2,893,432, 2,693,835 (partial), 3,451,711 | 2,180,171, 2,149,438, 2,172,163 |
+| Time | 4m05s, 5m41s (partial), 5m49s | 4m07s, 3m40s, 4m08s |
+
+The new median of cache read is 25% below the lowest complete run of F0, and the
+ranges of cost and cache read do not overlap. The version of the client may also have
+changed between the two dates, so the drop is not attributed to this record alone.
+
+**Context at the start (roadmap F4).** Claude Code starts with 100,340 tokens on this
+machine, the same in three runs, and `AGENTS.md` accounts for about 36,600 of them.
+`AGENTS.md` is 114,505 bytes, and it was 105,485 in F0: it grew, so the F4 goal of a
+smaller file is not met. Codex 0.163.0 still cuts a project `AGENTS.md` before its
+middle and reads the global one whole. OpenCode was not measured.

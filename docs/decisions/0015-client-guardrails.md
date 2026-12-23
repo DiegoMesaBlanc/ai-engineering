@@ -57,7 +57,7 @@ Design patterns: 1 selected, Guard (SE7). Its three consumers, the sites G1, G2,
 
 - The guard script reads stdin, decides, and answers: `references/client-guardrails.md:102` to `references/client-guardrails.md:189`.
 - The reference states what the client documents, the three guardrails, the install pointer, the Codex status, and what is not covered: `references/client-guardrails.md:16`, `references/client-guardrails.md:49`, `references/client-guardrails.md:192`, `references/client-guardrails.md:200`, and `references/client-guardrails.md:210`.
-- The block V3.43 holds the fixtures, the text check, and the mutations: `workflows/system-validation.md:15328`.
+- The block V3.43 holds the fixtures, the text check, and the mutations: `workflows/system-validation.md:15502`.
 
 ## Deviations
 
