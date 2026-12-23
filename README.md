@@ -547,8 +547,12 @@ input`, so shell blocks keep their line endings. Symbolic links need Developer
 Mode; without it the block reports the failure, and the client is pointed at the
 repository path.
 
-Rerunning the block leaves the client links as they are; it publishes the agent
-catalogs again and rewrites the ready record. A destination that exists and does
+Rerunning the block leaves the client links as they are, except that, when
+`~/.claude/CLAUDE.md` links to this repository, it removes an
+old `~/.claude/AGENTS.md` link of this repository, which loaded the shared
+instructions a second time in Claude Code, or a broken link there to an
+`AGENTS.md`; it publishes the agent catalogs again and
+rewrites the ready record. A destination that exists and does
 not point at its target is reported and kept, except a broken link, which is
 repaired, and an `agents` link to the canonical directory in OpenCode or Claude
 Code, which is repointed. The block prints the old target of each client link it

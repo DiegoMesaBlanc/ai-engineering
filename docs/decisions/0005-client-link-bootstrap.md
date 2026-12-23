@@ -226,3 +226,6 @@ no contract field is compared. The deviations are:
 - `NOT VERIFIED`: discovery in Codex; the first-run check in OpenCode and Codex;
   the path where the record is missing and a client's agent runs the block (D8);
   Linux; and Windows.
+
+Dated note, 2026-12-23: record 0018 makes the link `$HOME/.claude/AGENTS.md` conditional, because it loaded the shared instructions
+a second time. The other ten destinations of this record do not change.

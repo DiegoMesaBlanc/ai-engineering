@@ -1,6 +1,6 @@
 # 0016. Advanced quality: an opt-in report for complexity with the CRAP index, duplication, and mutation testing
 
-**Status:** accepted; committed in `9345061`. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.44, which runs the `crap_report` block on fixtures. The workflow was not run on a real project, which is `NOT VERIFIED` until a live run or the written acceptance of the user (M-92).
+**Status:** accepted; committed in `9345061`. The offline runner of 2026-12-22 ran 110 blocks: 105 `PASS`, 2 `LIMIT`, 3 `REVIEW`, 0 `FAIL`. It includes V3.44, which runs the `crap_report` block on fixtures. The workflow was not run on a real project when it was created; it was run once on 2026-12-23 ("Live run").
 **Scope:** `workflows/advanced-quality.md` (new); `workflows/project-validation.md` (item 9 of Phase 4, a paragraph, and one sentence of Phase 9); `references/official-documentation.md` (the section "Advanced Quality Tools" and a pinned row); `README.md` (the section "Advanced quality"); `workflows/system-validation.md` (V3.44, its index line, and the inventory entry); `references/system-workflow-regression-matrix.md` (row R-228); and this record.
 **Base:** `a4cd839` on `main`, stacked on uncommitted changes of earlier tasks. Four of these files hold hunks of them (`README.md`, `references/official-documentation.md`, `workflows/system-validation.md`, `references/system-workflow-regression-matrix.md`), so the commit text names hunks; `workflows/project-validation.md` held none, and the two new files are delivered whole.
 
@@ -62,26 +62,26 @@ Design patterns: 0 selected. Forces inspected: a pure computation (the formula),
 |---|---|---|---|
 | SRP | APPLIES | the `Applies` section states when the workflow applies and its scope | `workflows/advanced-quality.md:12` |
 | SRP | APPLIES | the `Safety` section states what the tools may write | `workflows/advanced-quality.md:38` |
-| SRP | APPLIES | the `CRAP` section defines the complexity and CRAP measure | `workflows/advanced-quality.md:92` |
-| SRP | APPLIES | the `Duplication` section covers duplicated code | `workflows/advanced-quality.md:191` |
-| SRP | APPLIES | the `Mutation` section covers mutation testing | `workflows/advanced-quality.md:201` |
-| SRP | APPLIES | the `Statuses` section maps the results to exit statuses | `workflows/advanced-quality.md:222` |
-| SRP | APPLIES | the `Report` section defines the report | `workflows/advanced-quality.md:234` |
-| SRP | APPLIES | the `Tools` section covers a tool that is absent | `workflows/advanced-quality.md:253` |
-| SRP | APPLIES | `crap_validate` validates a record | `workflows/advanced-quality.md:153` |
-| SRP | APPLIES | `crap_value` computes the CRAP value | `workflows/advanced-quality.md:158` |
-| SRP | APPLIES | `crap_format` formats the value | `workflows/advanced-quality.md:165` |
-| SRP | APPLIES | the `BEGIN` rule orchestrates the three functions and maps the exit status | `workflows/advanced-quality.md:170` |
-| OCP | APPLIES | a new stack is a new row of the tool table and changes no other row or function | `workflows/advanced-quality.md:97` |
+| SRP | APPLIES | the `CRAP` section defines the complexity and CRAP measure | `workflows/advanced-quality.md:95` |
+| SRP | APPLIES | the `Duplication` section covers duplicated code | `workflows/advanced-quality.md:195` |
+| SRP | APPLIES | the `Mutation` section covers mutation testing | `workflows/advanced-quality.md:205` |
+| SRP | APPLIES | the `Statuses` section maps the results to exit statuses | `workflows/advanced-quality.md:226` |
+| SRP | APPLIES | the `Report` section defines the report | `workflows/advanced-quality.md:239` |
+| SRP | APPLIES | the `Tools` section covers a tool that is absent | `workflows/advanced-quality.md:258` |
+| SRP | APPLIES | `crap_validate` validates a record | `workflows/advanced-quality.md:157` |
+| SRP | APPLIES | `crap_value` computes the CRAP value | `workflows/advanced-quality.md:162` |
+| SRP | APPLIES | `crap_format` formats the value | `workflows/advanced-quality.md:169` |
+| SRP | APPLIES | the `BEGIN` rule orchestrates the three functions and maps the exit status | `workflows/advanced-quality.md:174` |
+| OCP | APPLIES | a new stack is a new row of the tool table and changes no other row or function | `workflows/advanced-quality.md:100` |
 | LSP | NOT APPLICABLE | no types | Markdown and one `awk` function |
 | ISP | NOT APPLICABLE | no interfaces | Markdown and one `awk` function |
-| DIP | NOT APPLICABLE | no module graph and no composition root; the function reads standard input and prints standard output, and the main rule that orchestrates the three functions is named in the SRP row | `workflows/advanced-quality.md:170` |
+| DIP | NOT APPLICABLE | no module graph and no composition root; the function reads standard input and prints standard output, and the main rule that orchestrates the three functions is named in the SRP row | `workflows/advanced-quality.md:174` |
 
 ## Responsibilities of each unit
 
-- The workflow states when the report applies, its scope, the safety of a run, the three measures, the exit statuses, the report block, the missing tools, and the limits: `workflows/advanced-quality.md:12` to `workflows/advanced-quality.md:273`.
-- The `crap_report` block validates, computes, and formats: `workflows/advanced-quality.md:151`, with its three functions cited in the SRP rows.
-- The block V3.44 holds the fixtures, the document check, the text check, and the mutations: `workflows/system-validation.md:15769`.
+- The workflow states when the report applies, its scope, the safety of a run, the three measures, the exit statuses, the report block, the missing tools, and the limits: `workflows/advanced-quality.md:12` to `workflows/advanced-quality.md:278`.
+- The `crap_report` block validates, computes, and formats: `workflows/advanced-quality.md:155`, with its three functions cited in the SRP rows.
+- The block V3.44 holds the fixtures, the document check, the text check, and the mutations: `workflows/system-validation.md:15895`.
 - The pointer in `workflows/project-validation.md` states when the report is offered: `workflows/project-validation.md:116`.
 - The documentation index lists the consulted pages and their date: `references/official-documentation.md:421`.
 
@@ -104,3 +104,24 @@ Design patterns: 0 selected. Forces inspected: a pure computation (the formula),
 - Both reviews share the blind spots of the model family that wrote the proposal.
 - The new URLs of the documentation index are checked by section 6.1 at the end.
 - The wording of this record avoids the two retired wordings of the Repetition class without quoting them, because section 6.6 of `workflows/system-validation.md` reads every `.md` file except `references/mandatory-rules.md` for them.
+
+## Live run, 2026-12-23
+
+A copy of the frontend of a private React application (138 TypeScript files under `src/`, 29 of them tests), limited to the five source files with
+executable code that one of its feature commits changed. The three packages were installed in the copy only, with the approval of the turn
+T1 of record 0018: "Aprobado siempre y cuando sean mejoras para el proyecto y no dañe nada".
+
+| Measure | Tool | Result |
+|---|---|---|
+| Tests | Jest 30.5.2 | 313 pass |
+| Complexity and CRAP | Oxlint 1.98.0 with the Istanbul JSON of Jest | 20 of 21 functions mapped, highest CRAP 16.0 (a complexity of 16 with 100% coverage); one function `NOT VERIFIED`, with no unique match by line |
+| Duplication | jscpd 5.4.4 | 16 clone pairs, 2.7% of the lines, none in the five files; exit status 0 |
+| Mutation | Stryker 10.2.0 with the Jest runner | 188 mutants: 135 killed, 11 timeouts, 42 survived, score 77.7%, 12m51s |
+
+- The five files have full line coverage and a mutation score of 77.7%, which shows what mutation adds: 26 of the survivors are in
+  the checkout form, whose lines the tests execute without asserting the change.
+- A first mutation run with a bound of 9 minutes was ended by it, with status 137. The workflow now states both facts.
+- ES modules needed `NODE_OPTIONS=--experimental-vm-modules`, which the test script of the project already sets, and a Stryker
+  configuration file outside the project.
+- The tools left no file in the copy. The installation changed its manifest, its lockfile, and its dependency folder. The original project was not touched.
+- This supersedes the "no tool is run" item of Limits for these four tools. The other tools stay `NOT VERIFIED`.

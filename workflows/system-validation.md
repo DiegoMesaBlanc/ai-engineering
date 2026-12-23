@@ -848,7 +848,8 @@ that set. `link_set_check` compares the destinations of the table with the
 destinations passed to `link_one`, `link_skills`, and `relink_projection`, in both directions,
 so a row without a call and a call without a row are each reported with the
 destination that differs. A comment line of the block is not a call. It compares
-destinations and does not compare targets; V3.29 asserts the target of each link.
+destinations and does not compare targets or conditions; V3.29 asserts the target of each
+link and when the conditional one exists.
 It reads the file it is given, so the same function checks the repository and a
 fixture. Run the block below from the repository root.
 
@@ -1244,7 +1245,7 @@ Return:
 - V3.26 DB-005 derives the visibility column from non-comment migration text, not a comment keyword (M-100)
 - V3.27 the commit-gate secrets scan redacts matched secret values from output (M-123, M-51)
 - V3.28 the client link set: §6.8 run as written reports the eleven destinations of the repository, a disagreeing or commented-call fixture fails, an unreadable file is `NOT VERIFIED`, and a block without the call is silent (R-212)
-- V3.29 the bootstrap block in a temporary HOME and state root under `sh`, `bash`, and zsh: the first-run line, the eleven destinations and their targets, the per-Skill directory with its migration, prune, Skill fingerprint, and the move of the `synced` folder of `skills/`, run in copies of the repository, the ledger, the ready record, record pruning, the rerun, link repair and refusal, an untouched repository, the on-demand Skill sentence of each client in the projections, and the Skill read rule probe over six settings files left byte-identical, with mutation controls (R-193)
+- V3.29 the bootstrap block in a temporary HOME and state root under `sh`, `bash`, and zsh: the first-run line, the eleven destinations and their targets, the conditional Claude Code instructions link in eleven starting states, the per-Skill directory with its migration, prune, Skill fingerprint, and the move of the `synced` folder of `skills/`, run in copies of the repository, the ledger, the ready record, record pruning, the rerun, link repair and refusal, an untouched repository, the on-demand Skill sentence of each client in the projections, and the Skill read rule probe over six settings files left byte-identical, with mutation controls (R-193)
 - V3.30 the project creation rule states on each of its surfaces that the signal is the command typed by the user, and a surface without that wording is reported (M-17)
 - V3.31 the Brain functions of `workflows/project-brain.md` in temporary projects under `sh`, `bash`, and zsh: states, git
   safety, creation, notes, heads, time limit, signals, races, secret forms, and the text of M-134 and its surfaces, with broken copies that must be detected (M-134, R-213)
@@ -11785,7 +11786,14 @@ printf 'V3.28 probe: block without call=%s\n' "${nocall:-<silent>}"
   first-run line under `sh`, `bash`, and an interactive zsh whose startup file
   defines aliases (including `echo`), a `chpwd` hook, and `nomatch`, and one
   whose `sh` is replaced, which prints `missing`; and a user folder with the
-  name of a repository Skill, which is kept, fails, and writes no record; and a
+  name of a repository Skill, which is kept, fails, and writes no record; the
+  conditional Claude Code instructions link (R-193) from eleven starting states: an old link of
+  this repository and a broken one to an `AGENTS.md`, which are removed; a broken
+  link with another ending, a file, and a foreign link, which are kept; an entry
+  file that is a user's file, a foreign link, a relative link, or a copy made by
+  `ln`, where the instructions are still delivered; and a second checkout, without an
+  instructions link, which adds none, and with one, which keeps it; and one more run in a
+  copy without its `CLAUDE.md`, where a dangling entry link removes nothing; and a
   canonical agent that the class gate rejects, which fails, publishes no catalog of
   any client, and writes no record. When the working tree holds
   a `synced` folder in `skills/`, every case runs on a copy. A scan of this block reports any use
@@ -11862,9 +11870,12 @@ claude_commands="$(one '[c]laude/commands$')"
 claude_agents="$(one '[c]laude/agents$')"
 claude_skills="$(one '[c]laude/skills$')"
 codex_agents="$(one '[c]odex/agents$')"
+claude_shared="$(one '[c]laude/AGENTS\.md$')"
+claude_entry="$(one '[c]laude/CLAUDE\.md$')"
 opencode_commands="$(one '[o]pencode/commands$')"
 opencode_agents="$(grep -E '[o]pencode/agents$' "$fx/destinations")"
 { [ -n "$claude_commands" ] && [ -n "$claude_agents" ] && [ -n "$claude_skills" ] && [ -n "$codex_agents" ] &&
+  [ -n "$claude_shared" ] && [ -n "$claude_entry" ] &&
   [ -n "$opencode_commands" ] && [ -n "$opencode_agents" ]; } \
   || { echo "NOT VERIFIED V3.29: a destination the cases need is not in the table"; exit 2; }
 
@@ -12025,12 +12036,21 @@ expected_target() {
     *) printf '%s\n' "$top/$name" ;;
   esac
 }
-# $1 = case directory; sets matched to the number of destinations that link and resolve as declared
+# $1 = case directory; sets matched to the number of destinations that link and resolve as
+# declared. These cases link the entry file, so the conditional destination must be absent.
 check_links() {
   matched=0
   while IFS= read -r d; do
     if [ "$d" = "$claude_skills" ]; then
       check_skill_dir "$1" "$top" && matched=$((matched + 1))
+      continue
+    fi
+    if [ "$d" = "$claude_shared" ]; then
+      if [ -e "$1/home/$d" ] || [ -L "$1/home/$d" ]; then
+        fail_case "$d exists although $claude_entry already loads the instructions ($1)"
+      else
+        matched=$((matched + 1))
+      fi
       continue
     fi
     want="$(expected_target "$d" "$1")"
@@ -12070,7 +12090,7 @@ after="$(first_run_line "$c1")"
 check_links "$c1"
 (cd "$c1/home" && find . ! -type d | sed 's#^\./##' | sort) > "$fx/home-entries"
 {
-  grep -vxF "$claude_skills" "$fx/destinations"
+  grep -vxF -e "$claude_skills" -e "$claude_shared" "$fx/destinations"
   for sf in "$top"/skills/*/SKILL.md; do
     [ -f "$sf" ] || continue
     sn=${sf%/SKILL.md}; printf '%s/%s\n' "$claude_skills" "${sn##*/}"
@@ -12474,6 +12494,83 @@ for kcase in multiline single deny-only allow-then-deny prefix; do
   printf 'V3.29 probe: settings %s=%s\n' "$kcase" "$(printf '%s\n' "$out" | grep -c 'claude-skill-read')"
 done
 
+# Case 12: the conditional Claude Code instructions link, from each starting state
+mkdir -p "$fx/foreign-entry" "$fx/shim"
+printf 'mine\n' > "$fx/foreign-entry/CLAUDE.md"; printf 'mine\n' > "$fx/foreign-entry/AGENTS.md"
+shared_checkout="$(new_copy shared-checkout)"
+real_ln="$(command -v ln)"
+# An ln that copies a regular file, as MSYS2 documents for its default, and links a folder.
+cat > "$fx/shim/ln" <<SHIM
+#!/bin/sh
+for shim_dest; do shim_from="\${shim_last:-}"; shim_last="\$shim_dest"; done
+if [ -f "\$shim_from" ]; then exec cp "\$shim_from" "\$shim_dest"; fi
+exec "$real_ln" "\$@"
+SHIM
+chmod +x "$fx/shim/ln"
+# $1 = block file; $2 = case directory; $3 = starting state: runs the block over that state
+shared_run() {
+  sh_link="$2/home/$claude_shared"; sh_entry="$2/home/$claude_entry"
+  mkdir -p "$(dirname "$sh_link")"
+  case "$3" in
+    old-link) ln -s "$top/AGENTS.md" "$sh_link" ;;
+    moved) ln -s "$fx/gone-repo/AGENTS.md" "$sh_link" ;;
+    broken-other) ln -s "$fx/gone-repo/notes.md" "$sh_link" ;;
+    user-file) printf 'mine\n' > "$sh_link" ;;
+    foreign-link) ln -s "$fx/foreign-entry/AGENTS.md" "$sh_link" ;;
+    entry-file) printf 'mine\n' > "$sh_entry" ;;
+    entry-link) ln -s "$fx/foreign-entry/CLAUDE.md" "$sh_entry" ;;
+    checkout) ln -s "$shared_checkout/CLAUDE.md" "$sh_entry" ;;
+    checkout-old) ln -s "$shared_checkout/CLAUDE.md" "$sh_entry"; ln -s "$top/AGENTS.md" "$sh_link" ;;
+    # The same relative text names a file of the user from the link, and this repository from its root.
+    relative) mkdir -p "$2/home/${top##*/}"; printf 'mine\n' > "$2/home/${top##*/}/CLAUDE.md"; ln -s "../${top##*/}/CLAUDE.md" "$sh_entry" ;;
+    copies) (PATH="$fx/shim:$PATH"; export PATH; run_block "$1" "$2"); return ;;
+  esac
+  run_block "$1" "$2"
+}
+# $1 = case directory: absent, link <target>, or file <checksum> at the conditional destination
+shared_state() {
+  if [ -L "$1/home/$claude_shared" ]; then printf 'link %s\n' "$(readlink "$1/home/$claude_shared")"
+  elif [ -e "$1/home/$claude_shared" ]; then printf 'file %s\n' "$(cksum < "$1/home/$claude_shared")"
+  else echo absent; fi
+}
+# $1 = starting state: the state that must follow the run
+shared_expected() {
+  case "$1" in
+    old-link|moved|checkout) echo absent ;;
+    broken-other) printf 'link %s\n' "$fx/gone-repo/notes.md" ;;
+    user-file) printf 'file %s\n' "$(printf 'mine\n' | cksum)" ;;
+    foreign-link) printf 'link %s\n' "$fx/foreign-entry/AGENTS.md" ;;
+    entry-file|entry-link|checkout-old|relative) printf 'link %s\n' "$top/AGENTS.md" ;;
+    copies) printf 'file %s\n' "$(cksum < "$top/AGENTS.md")" ;;
+  esac
+}
+for scase in old-link moved broken-other user-file foreign-link entry-file entry-link checkout checkout-old relative copies; do
+  sdir="$fx/shared-$scase"; out="$(shared_run "$fx/block.sh" "$sdir" "$scase")"; exit_code=$?
+  got="$(shared_state "$sdir")"
+  [ "$got" = "$(shared_expected "$scase")" ] || fail_case "from the state $scase the instructions link is: $got"
+  case "$scase" in
+    entry-file|entry-link|checkout|checkout-old|relative) [ "$exit_code" -ne 0 ] || fail_case "the $scase run exited 0" ;;
+    *) [ "$exit_code" -eq 0 ] || fail_case "the $scase run exited $exit_code" ;;
+  esac
+  case "$scase" in
+    old-link) printf '%s\n' "$out" | grep '^PASS  removed' | grep -qF "$top/AGENTS.md" || fail_case "the removal did not print its old target" ;;
+    moved) printf '%s\n' "$out" | grep '^PASS  removed' | grep -qF "$fx/gone-repo/AGENTS.md" || fail_case "the removal of a broken link did not print its old target" ;;
+    broken-other|user-file|foreign-link|checkout|checkout-old)
+      printf '%s\n' "$out" | grep '^NOTE' | grep -qF "$sdir/home/$claude_shared" || fail_case "the $scase run printed no NOTE" ;;
+    copies) { [ -f "$sdir/home/$claude_entry" ] && [ ! -L "$sdir/home/$claude_entry" ]; } || fail_case "the ln shim did not copy the entry file" ;;
+  esac
+  printf 'V3.29 probe: instructions link %s exit=%s state=%s\n' "$scase" "$exit_code" "${got%% *}"
+done
+# A repository without its CLAUDE.md leaves a dangling entry link, which loads nothing: the
+# instructions link is kept.
+dangling_run() {
+  dr="$(new_copy "$2-dangling")"; rm -f "$dr/CLAUDE.md"
+  mkdir -p "$(dirname "$fx/$2/home/$claude_shared")"; ln -s "$dr/AGENTS.md" "$fx/$2/home/$claude_shared"
+  run_block "$1" "$fx/$2" sh "$dr" >/dev/null
+  [ "$(shared_state "$fx/$2")" = "link $dr/AGENTS.md" ]
+}
+dangling_run "$fx/block.sh" shared-dangling || fail_case "a dangling entry link removed the instructions link"
+
 [ "$(repository_state "$top")" = "$repository_before" ] || fail_case "the repository changed while the block ran"
 
 # Mutation controls: each one breaks one behavior of the block and must be detected.
@@ -12659,6 +12756,35 @@ if mutate probe-always-match 's/exit index(u, r) ? 0 : 1/exit 0/'; then
 fi
 if mutate probe-past-allow 's/if (j) u = substr(u, 1, j)/j = j/'; then
   if settings_run m-past "$(settings_body allow-then-deny)" "$mutant" | grep -qxF "$rule_note"; then missed probe-past-allow; else caught; fi
+fi
+# Controls of the conditional instructions link: $1 = name; $2 = starting state; $3 = sed program
+shared_control() {
+  mutate "$1" "$3" || return 0
+  shared_run "$mutant" "$fx/m-$1" "$2" >/dev/null
+  if [ "$(shared_state "$fx/m-$1")" = "$(shared_expected "$2")" ]; then missed "$1"; else caught; fi
+}
+shared_control shared-always-own copies 's/^    case "\$(claude_entry_state .*/    case own in/'
+shared_control shared-never-own old-link 's/^    case "\$(claude_entry_state .*/    case other in/'
+shared_control shared-any-link entry-link 's/if \[ "\$ce_cur" = "\$root\/CLAUDE.md" \]; then/if [ -n "$ce_cur" ]; then/'
+shared_control shared-no-checkout checkout 's/ce_state=checkout/ce_state=other/'
+shared_control shared-checkout-retires checkout-old 's|^      checkout) note .*|      checkout) retire_shared_link "\$HOME/'"$claude_shared"'" ;;|'
+shared_control shared-relative relative '/^      case "\$ce_cur" in \/\*) ;; /d'
+shared_control shared-any-checkout entry-link 's/ \&\& \[ -f "\${ce_cur%\/\*}\/workflows\/bootstrap.md" \]//'
+shared_control shared-any-target foreign-link 's/if \[ "\$rs_cur" = "\$root\/AGENTS.md" \]; then/if true; then/'
+shared_control shared-keep-broken moved 's/if \[ ! -e "\$1" \] \&\& \[ "\${rs_cur##\*\/}" = AGENTS.md \]; then/if false; then/'
+shared_control shared-any-broken broken-other 's/if \[ ! -e "\$1" \] \&\& \[ "\${rs_cur##\*\/}" = AGENTS.md \]; then/if [ ! -e "$1" ]; then/'
+if mutate shared-dangling-entry 's/if \[ -L "\$1" \] \&\& \[ -e "\$1" \]; then ce_cur/if [ -L "$1" ]; then ce_cur/'; then
+  if dangling_run "$mutant" m-shared-dangling; then missed shared-dangling-entry; else caught; fi
+fi
+# The state is read before the entry file is linked, so the first run keeps the old link.
+controls=$((controls + 1))
+awk '/^    link_one "\$root\/CLAUDE.md" /{ held = $0; next } { print } held != "" && /^    esac$/ { print held; held = "" }' \
+  "$fx/block.sh" > "$fx/mutant-shared-order.sh"
+if cmp -s "$fx/block.sh" "$fx/mutant-shared-order.sh"; then
+  fail_case "control shared-order could not change the block"
+else
+  shared_run "$fx/mutant-shared-order.sh" "$fx/m-shared-order" old-link >/dev/null
+  if [ "$(shared_state "$fx/m-shared-order")" = absent ]; then missed shared-order; else caught; fi
 fi
 printf 'V3.29 probe: controls detected=%s of %s\n' "$detected" "$controls"
 
@@ -15918,14 +16044,14 @@ aq_text_check() { # $1 = a repository root; prints one FAIL line for each missin
   at_need workflows/advanced-quality.md 'The yes that starts the run names the paths the tools are expected to create.'
   at_need workflows/advanced-quality.md '`run outputs:` line'
   at_need workflows/advanced-quality.md '**M-137 does not govern this run.**'
-  at_need workflows/advanced-quality.md 'The group mechanism is `NOT VERIFIED` until a live run.'
+  at_need workflows/advanced-quality.md 'read 137 at the bound as the expiry.'
   at_need workflows/advanced-quality.md '`scope not mapped`'
   at_need workflows/advanced-quality.md 'CRAP values are not comparable across tools or definitions.'
   at_need workflows/advanced-quality.md 'A tool that reports a function only above its threshold gives no value below it.'
   at_need workflows/advanced-quality.md '| PMD CPD | 4 for duplication, 5 for a recoverable error | its page; which code wins when both occur is `NOT VERIFIED` |'
   at_need workflows/advanced-quality.md '- Stryker.NET: `NOT VERIFIED`, because its run command and changed-files option'
   at_need workflows/advanced-quality.md 'one installation package under `workflows/dependency-assessment.md`'
-  at_need workflows/advanced-quality.md 'This workflow was not run on a real project in the change that created it.'
+  at_need workflows/advanced-quality.md 'This workflow was run once on a real project,'
   at_need workflows/project-validation.md '9. the advanced quality report of `workflows/advanced-quality.md`, offered when'
   at_need workflows/project-validation.md 'add its `ADVANCED QUALITY` block'
   at_need references/official-documentation.md '## Advanced Quality Tools'
@@ -15993,13 +16119,13 @@ mut_text workflow-no-threshold workflows/advanced-quality.md 'This workflow cite
 mut_text workflow-run-outputs workflows/advanced-quality.md '`run outputs:` line' 'run output line'
 mut_text workflow-status-record workflows/advanced-quality.md '--ignored` and the HEAD' '--ignored` and the branch'
 mut_text workflow-m137 workflows/advanced-quality.md '**M-137 does not govern this run.**' '**M-137 governs this run.**'
-mut_text workflow-group-limit workflows/advanced-quality.md 'The group mechanism is `NOT VERIFIED`' 'The group mechanism is verified'
+mut_text workflow-group-limit workflows/advanced-quality.md 'read 137 at the bound as the expiry.' 'read 137 as a crash of the tool.'
 mut_text workflow-scope-not-mapped workflows/advanced-quality.md '`scope not mapped`' '`mapped`'
 mut_text workflow-comparable workflows/advanced-quality.md 'CRAP values are not comparable across tools or' 'CRAP values are comparable across tools or'
 mut_text workflow-below-threshold workflows/advanced-quality.md 'A tool that reports a function only above its threshold gives no value below' 'A tool that reports a function gives a value below'
 mut_text workflow-pmd-row workflows/advanced-quality.md '| PMD CPD | 4 for duplication, 5 for a recoverable error | its page; which code wins when both occur is `NOT VERIFIED` |' '| PMD CPD | 0 |'
 mut_text workflow-stryker-net workflows/advanced-quality.md '- Stryker.NET: `NOT VERIFIED`, because its run command and changed-files option' '- Stryker.NET: verified, because its run command and changed-files option'
-mut_text workflow-real-project-limit workflows/advanced-quality.md 'This workflow was not run on a real project in the change that created it.' 'This workflow was run.'
+mut_text workflow-real-project-limit workflows/advanced-quality.md 'This workflow was run once on a real project,' 'This workflow was run.'
 mut_text pointer-item-9 workflows/project-validation.md '9. the advanced quality report of `workflows/advanced-quality.md`, offered when' '9. a report, offered when'
 mut_text documentation-section references/official-documentation.md '## Advanced Quality Tools' '## Quality Tools'
 mut_text documentation-pinned-row references/official-documentation.md '| https://docs.phpunit.de/en/11.5/code-coverage.html | PHPUnit 11.5 |' '| removed | PHPUnit 11.5 |'

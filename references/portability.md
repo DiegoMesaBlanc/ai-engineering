@@ -37,7 +37,8 @@ a target project's file resolves from the target project. A relative link inside
 a Skill folder resolves from that folder. Inside the ai-engineering repository the
 root is the repository root being worked in. From another project, the root is
 `$AI_ENGINEERING_HOME`, verified before use as "Setup per environment" shows,
-else the directory of the `AGENTS.md` that the client's global link points to
+else the directory of the `AGENTS.md` that the client's global link points to, or
+of the `CLAUDE.md` in Claude Code
 (`workflows/bootstrap.md`, "Relative references"). In Claude Code, the "Skill
 read rule (Claude Code)" section of that workflow grants those reads from another
 project; the user adds the rule, and that section states what happens without it.

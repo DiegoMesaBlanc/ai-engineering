@@ -77,8 +77,11 @@ create files, so the procedure does not claim that the project stays untouched.
    recorded, and the run stops only processes it started. When neither `timeout`
    nor `perl` exists, the measure is `SKIPPED` with that reason. The tool's own
    bounds are additional: Stryker `timeoutMS` (5000 by default) bounds the test
-   run of one mutant and not the whole run. The group mechanism is `NOT VERIFIED`
-   until a live run.
+   run of one mutant and not the whole run. In the live run of Limits, a `perl`
+   wrapper that kills its own group ends with 137, not 142, as it dies with the group:
+   for that wrapper, read 137 at the bound as the expiry. A mutation run needs about the mutants times
+   the time of the initial test run, divided by the concurrency; estimate it from the
+   log of the tool before the bound is named.
 
 ## Step 1: Detect the Tools of the Project
 
@@ -97,6 +100,7 @@ definition.
 | Stack | Complexity source | Definition and default |
 |---|---|---|
 | JavaScript, TypeScript | ESLint `complexity` | cyclomatic complexity; option `max`, default 20; reports a function only above `max` |
+| JavaScript, TypeScript with Oxlint | rule `complexity` of its `eslint` plugin | live run of 1.98.0; cyclomatic complexity as its message reports it; a configuration file outside the project, passed with `-c`, sets `max` to 0 at `warn`, so every function is reported and the exit status is 0 |
 | Python | Ruff rule C901 | McCabe; setting `lint.mccabe.max-complexity`; the default is `NOT VERIFIED` |
 | .NET | rule CA1502 | default threshold 25; not enabled by default; configured through a code metrics file |
 | Java | JaCoCo method counters | cyclomatic complexity per method, v(G) = B - D + 1, with covered and missed complexity |
@@ -226,7 +230,8 @@ tool's operators and the wall-clock bound that shaped it.
 | Stryker JS | 1 when the score is below `break` | its configuration page |
 | PMD CPD | 4 for duplication, 5 for a recoverable error | its page; which code wins when both occur is `NOT VERIFIED` |
 | ESLint with a lowered threshold (Ruff: read from the installed tool) | 0, because the rule runs at warning severity | procedure |
-| mutmut, jscpd, PIT | read from the installed tool | `NOT VERIFIED` |
+| jscpd | 0 with clones and no threshold | live run of 5.4.4 |
+| mutmut, PIT | read from the installed tool | `NOT VERIFIED` |
 
 A status that is neither 0 nor the documented result status of its tool is
 `BLOCKED`, with the tail of the output.
@@ -266,8 +271,8 @@ so.
 - A mutation score depends on the operators of the tool and on the bound of the
   run.
 - The facts about each tool come from the pages listed in the Advanced Quality
-  Tools section of `references/official-documentation.md`, read on the date
-  recorded there. A fact that a page does not state is `NOT VERIFIED`.
-- This workflow was not run on a real project in the change that created it. That
-  item is `NOT VERIFIED` until a live run, or until the user accepts the limit in
-  writing and the acceptance is quoted (M-92).
+  Tools section of `references/official-documentation.md`, read on the date recorded
+  there, or from the live run that a row names. Any other fact is `NOT VERIFIED`.
+- This workflow was run once on a real project, a React application with Jest 30 and
+  Oxlint 1.98, on 2026-12-23, in a copy (`docs/decisions/0016-advanced-quality.md`, "Live run"). The other
+  tools and stacks of this document are `NOT VERIFIED` by a run.

@@ -284,3 +284,27 @@ machine, the same in three runs, and `AGENTS.md` accounts for about 36,600 of th
 `AGENTS.md` is 114,505 bytes, and it was 105,485 in F0: it grew, so the F4 goal of a
 smaller file is not met. Codex 0.163.0 still cuts a project `AGENTS.md` before its
 middle and reads the global one whole. OpenCode was not measured.
+
+**Medium and high-risk tasks against F0 (2026-12-23).** DEMO-003 and DEMO-005 ran three times each with the driver and
+the main model of F0 (`claude-opus-5-5`), after the second copy of the instructions was removed from Claude Code (record 0018).
+The code of the six runs passes the project gates and the hidden tests, and none creates a commit. The plan usage limit cut the
+last phase (validation) of the third DEMO-005 run, so its values are lower bounds, as for the first run of F0.
+
+| Measure | F0 (three runs) | 2026-12-23 (three runs) | Change of the median |
+|---|---|---|---|
+| DEMO-003: cost, US$ | 1.55, 4.22, 3.39 | 1.07, 1.28, 2.35 | -62% |
+| DEMO-003: cache-read tokens | 1,674,474, 5,681,867, 3,488,816 | 973,874, 1,429,363, 2,559,904 | -59% |
+| DEMO-003: time | 3m50s, 9m34s, 7m24s | 2m36s, 3m29s, 6m59s | not computed |
+| DEMO-005: cost, US$ | 8.07, 6.28, 5.98 (the first is partial) | 8.85, 4.89, 5.46 (the third is partial) | not computed |
+| DEMO-005: cache-read tokens | 8,115,259, 6,756,064, 7,063,482 (the first is partial) | 13,501,341, 7,276,313, 5,998,377 (the third is partial) | not computed |
+| DEMO-005: time | 19m54s (partial), 12m39s, 14m19s | 23m53s, 13m40s, 25m14s (the third is partial) | not computed |
+
+The totals of four new runs include other models, which no F0 run used (`claude-sonnet-5-6`, `claude-opus-5-6`): US$ 0.67 of the third
+DEMO-003 run, and US$ 3.36, 0.57, and 0.92 of the three DEMO-005 runs.
+
+DEMO-003 costs less at the median. DEMO-005 shows no demonstrated improvement: its complete runs cost 8.85 and 4.89, against 6.28
+and 5.98 in F0. The client version and the configuration also changed between the two dates, and three runs vary widely, so a difference is not
+attributed to one cause.
+
+Correction (2026-12-23) to "Context at the start": Claude Code loaded the shared instructions twice on this machine. Record 0018
+removes the second copy, and `AGENTS.md` keeps its size.

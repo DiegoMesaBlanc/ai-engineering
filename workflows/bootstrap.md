@@ -16,8 +16,8 @@ Git Bash, and it is the only copy of the procedure.
 The block links no client destination outside this table. It also creates the
 missing parent directories of those destinations. A free destination is linked,
 and one that already points at its target passes. An existing destination that
-points elsewhere or is not a link is a `FAIL` and is left unchanged, with two
-exceptions:
+points elsewhere or is not a link is a `FAIL` and is left unchanged, with these
+exceptions (one more is in "Single load in Claude Code"):
 
 - a broken symbolic link is pointed at its target in this table, except at an
   `agents` destination whose projection does not exist;
@@ -36,7 +36,7 @@ The decisions behind this set are quoted in `docs/decisions/0005-client-link-boo
 | `$HOME/.config/opencode/commands` | `commands/` |
 | `$HOME/.config/opencode/agents` | `${AI_ENGINEERING_STATE_HOME:-$HOME/.ai-engineering}/projections/opencode/agents/` (generated at bootstrap) |
 | `$HOME/.opencode/agents` | the same generated OpenCode projection; kept for compatibility with older clients, and its discovery is `NOT VERIFIED` |
-| `$HOME/.claude/AGENTS.md` | `AGENTS.md` |
+| `$HOME/.claude/AGENTS.md` | `AGENTS.md`, only when `$HOME/.claude/CLAUDE.md` is not a link to a `CLAUDE.md` of this system; otherwise it is not created (see "Single load in Claude Code") |
 | `$HOME/.claude/CLAUDE.md` | `CLAUDE.md`, which imports `@AGENTS.md` |
 | `$HOME/.claude/skills` | a real directory with one link per Skill of `skills/` (`<name>` points to `skills/<name>`) |
 | `$HOME/.claude/commands` | `commands/` |
@@ -1202,6 +1202,43 @@ write
     # removed, or that gains or loses its SKILL.md, makes the record "missing".
     fingerprint=$(LC_ALL=C sh -c 'r=$1; for s in "$r"/skills/*/SKILL.md; do [ -f "$s" ] && printf "%s\n" "${s#"$r"/}"; done | cksum' sh "$root")
 
+    # claude_entry_state prints how the Claude Code entry file reaches this
+    # system: own (a link to the CLAUDE.md of this root), checkout (a working link
+    # to the CLAUDE.md of another checkout of this system), or other (a copy, a
+    # file of the user, a link elsewhere, or nothing).
+    claude_entry_state() {
+      ce_state=other; ce_cur=""
+      if [ -L "$1" ] && [ -e "$1" ]; then ce_cur=$(readlink "$1"); fi
+      # A relative target is not resolved: the block writes absolute links only.
+      case "$ce_cur" in /*) ;; *) ce_cur="" ;; esac
+      if [ "$ce_cur" = "$root/CLAUDE.md" ]; then
+        ce_state=own
+      elif [ "${ce_cur##*/}" = CLAUDE.md ] && [ -f "${ce_cur%/*}/workflows/bootstrap.md" ]; then
+        ce_state=checkout
+      fi
+      printf '%s\n' "$ce_state"
+    }
+
+    # retire_shared_link removes the second copy of the instructions: a link to
+    # the AGENTS.md of this root, or a broken link to an AGENTS.md (a moved
+    # repository). It keeps a file and any other link. It never fails the run.
+    retire_shared_link() {
+      if [ ! -L "$1" ]; then
+        if [ -e "$1" ]; then note "$1 is not a link and was kept; Claude Code can load it besides CLAUDE.md"; fi
+        return 0
+      fi
+      rs_cur=$(readlink "$1"); rs_old=no
+      if [ "$rs_cur" = "$root/AGENTS.md" ]; then rs_old=yes; fi
+      if [ ! -e "$1" ] && [ "${rs_cur##*/}" = AGENTS.md ]; then rs_old=yes; fi
+      if [ "$rs_old" = no ]; then
+        note "$1 links to $rs_cur and was kept; Claude Code can load it besides CLAUDE.md"
+      elif rm -f "$1"; then
+        pass "removed $1 (it pointed at $rs_cur): CLAUDE.md already imports the instructions"
+      else
+        note "could not remove $1; Claude Code loads the instructions twice until it is removed"
+      fi
+    }
+
     # relink_projection is guarded and idempotent: it repoints only links whose
     # current target is the canonical directory, a previously generated
     # projection, or a broken link. A real directory, a regular file, or a link
@@ -1245,8 +1282,15 @@ write
     link_one "$root/AGENTS.md" "$HOME/.config/opencode/AGENTS.md"
     link_one "$root/commands" "$HOME/.config/opencode/commands"
     relink_projection "$HOME/.config/opencode/agents" "$generated_oc" "$root/agents"
-    link_one "$root/AGENTS.md" "$HOME/.claude/AGENTS.md"
     link_one "$root/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+    # The entry file is linked first: its state decides the second path.
+    case "$(claude_entry_state "$HOME/.claude/CLAUDE.md")" in
+      own) retire_shared_link "$HOME/.claude/AGENTS.md" ;;
+      checkout) note "$HOME/.claude/CLAUDE.md belongs to another checkout of this system, so $HOME/.claude/AGENTS.md was not touched" ;;
+      *)
+        link_one "$root/AGENTS.md" "$HOME/.claude/AGENTS.md"
+        ;;
+    esac
     link_skills "$root/skills" "$HOME/.claude/skills"
     link_one "$root/commands" "$HOME/.claude/commands"
     link_one "$root/AGENTS.md" "$HOME/.codex/AGENTS.md"
@@ -1330,8 +1374,8 @@ LC_ALL=C sh -c 'r=$(git rev-parse --show-toplevel 2>/dev/null) || { echo missing
    per file and the executing self-test covers rejection, capability mapping,
    catalog completeness and idempotency. No projection is written into the
    repository.
-5. **Global links.** The eleven destinations above. Six `link_one` calls create a
-   free destination, accept one that already points at the repository, and repair
+5. **Global links.** The eleven destinations above, one of them conditional
+   ("Single load in Claude Code"). Six `link_one` calls create a free destination, accept one that already points at the repository, and repair
    a broken link; anything else at the destination is a `FAIL` and is kept. One
    `link_skills` call builds the Skill directory as "Skill directory" describes,
    with one `link_one` call for each Skill. Four
@@ -1363,13 +1407,15 @@ LC_ALL=C sh -c 'r=$(git rev-parse --show-toplevel 2>/dev/null) || { echo missing
   exit, including on failure.
 - The block does not edit any shell profile, does not set environment variables,
   and does not change git configuration.
-- A rerun leaves the client links and the ledger as they are. It publishes a new
+- A rerun leaves the client links and the ledger as they are, except the second Claude Code
+  instructions link, which it removes. It publishes a new
   catalog version for each client, removes the superseded one, repoints the stable
   projection symlink, and writes the ready record again.
 - Existing configuration, links, and Skills are not overwritten. The changes to an
   existing link are the repair of a broken one, the `agents` repoint that the
   authorized paths state, the replacement of the old whole-directory Skill link,
-  and the removal of a per-Skill link to a Skill that no longer exists. A real
+  the removal of a per-Skill link to a Skill that no longer exists, and the removal
+  of the second Claude Code instructions link ("Single load in Claude Code"). A real
   directory at the Skill destination receives the per-Skill links, and its other
   entries are kept.
 
@@ -1377,7 +1423,9 @@ LC_ALL=C sh -c 'r=$(git rev-parse --show-toplevel 2>/dev/null) || { echo missing
 
 - **Windows:** symbolic links need Developer Mode or an elevated shell. Without
   them the block reports a `FAIL` and writes no record, so the first session
-  keeps reporting it until Developer Mode is enabled. The client can instead be
+  keeps reporting it until Developer Mode is enabled. An `ln` that copies a file
+  instead of linking it passes the first run and is a `FAIL` in the next one; the
+  instructions still arrive ("Single load in Claude Code"). The client can instead be
   pointed at the repository path, but no rule depends on that workaround.
 - **Windows line endings:** with `core.autocrlf=true`, the extracted block can keep a
   carriage return at the end of each line. Before cloning on Windows, run once
@@ -1453,7 +1501,30 @@ The status-bar design and its per-client coverage are recorded in
 `AGENTS.md` cites its workflows relative to the repository. From another project,
 an agent resolves them from the root that the global link points to:
 `readlink` on the first link of the authorized-paths table gives the path of `AGENTS.md` in the
-repository, and its directory is the root.
+repository, and its directory is the root. For Claude Code the link is
+`$HOME/.claude/CLAUDE.md`, and the directory of its target is the same root.
+
+## Single load in Claude Code
+
+`$HOME/.claude/CLAUDE.md` imports `@AGENTS.md`. Claude Code also reads the
+`.claude/AGENTS.md` of each folder above the working folder when no `CLAUDE.md`
+is there, and `$HOME` is above most projects, so a link at
+`$HOME/.claude/AGENTS.md` loads the same instructions a second time (about 36,700
+tokens in each session, measured on 2.1.356). The block links the entry file
+first and then decides:
+
+| State of `$HOME/.claude/CLAUDE.md` | `$HOME/.claude/AGENTS.md` |
+|---|---|
+| A link to the `CLAUDE.md` of this repository | Not created. An old link to this repository's `AGENTS.md`, or a broken link to an `AGENTS.md`, is removed and its target is printed. A file or another link is kept with a `NOTE` |
+| A working link to another checkout of this system | Not touched, so a second clone or a worktree never adds its rules to every session |
+| Anything else: a copy made by `ln` on Windows, a file of the user, a link elsewhere | Linked as any other destination, because the import could not deliver the instructions |
+
+A machine that is already `ready` keeps its links until its next run. The import
+must resolve from the real path of the linked `CLAUDE.md`, as 2.1.356 does. If a
+later version loads no instructions, revert this rule and create the link again
+with `ln -s <root>/AGENTS.md "$HOME/.claude/AGENTS.md"`; the link alone does not
+last, because the next run removes it. The evidence is in
+`docs/decisions/0018-single-load-in-claude-code.md`.
 
 ## Limits
 
