@@ -76,10 +76,10 @@ package manager (only npm is read).
 
 | Principle | Status | Unit or mechanism | Evidence or reason |
 |---|---|---|---|
-| SRP | APPLIES | `published_name` answers whether a package publishes a name | `workflows/output-compliance.md:965` |
-| SRP | APPLIES | `dead_export_check` keeps the search for consumers and the report | `workflows/output-compliance.md:1046` |
-| SRP | APPLIES | `verify_commands` lists the commands; `verify_gen_check` compares and reports | `workflows/output-compliance.md:4926`, `workflows/output-compliance.md:4952` |
-| OCP | APPLIES | a check such as `pkg_peer_check` joins the sweep as one line and changes no other line | `workflows/output-compliance.md:1646` |
+| SRP | APPLIES | `published_name` answers whether a package publishes a name | `workflows/output-compliance.md:975` |
+| SRP | APPLIES | `dead_export_check` keeps the search for consumers and the report | `workflows/output-compliance.md:1074` |
+| SRP | APPLIES | `verify_commands` lists the commands; `verify_gen_check` compares and reports | `workflows/output-compliance.md:4957`, `workflows/output-compliance.md:4983` |
+| OCP | APPLIES | a check such as `pkg_peer_check` joins the sweep as one line and changes no other line | `workflows/output-compliance.md:1677` |
 | LSP | NOT APPLICABLE | no types | POSIX shell functions in Markdown |
 | ISP | NOT APPLICABLE | no interfaces | POSIX shell functions in Markdown |
 | DIP | NOT APPLICABLE | no module graph and no composition root | POSIX shell functions in Markdown |

@@ -50,15 +50,15 @@ Count: 0 selected. Design forces inspected: a fixed set of statuses, one determi
 | SRP | APPLIES | `eval_judge_score` computes the recall against a minimum | `evals/judge.md:91` |
 | SRP | APPLIES | `eval_pool` pools the runs of each arm | `evals/judge.md:136` |
 | SRP | APPLIES | `eval_compare` compares two arms by an integer rule | `evals/judge.md:162` |
-| SRP | APPLIES | `skill_eval_applies` decides whether the check applies to a root and a change set | `workflows/output-compliance.md:5631` |
-| SRP | APPLIES | `skill_eval_rows` checks the header, the cells, the duplicates, and the formats of the registry | `workflows/output-compliance.md:5676` |
-| SRP | APPLIES | `skill_eval_legacy` checks the Skills against the rows and the constant commit | `workflows/output-compliance.md:5718` |
+| SRP | APPLIES | `skill_eval_applies` decides whether the check applies to a root and a change set | `workflows/output-compliance.md:5686` |
+| SRP | APPLIES | `skill_eval_rows` checks the header, the cells, the duplicates, and the formats of the registry | `workflows/output-compliance.md:5731` |
+| SRP | APPLIES | `skill_eval_legacy` checks the Skills against the rows and the constant commit | `workflows/output-compliance.md:5773` |
 | SRP | APPLIES | the `Fields` section defines the fields of an eval | `evals/TEMPLATE.md:12` |
 | SRP | APPLIES | the `status` column states the status of each Skill | `evals/registry.md:7` |
-| SRP | APPLIES | `skill_eval_date` validates the date of a row | `workflows/output-compliance.md:5637` |
-| SRP | APPLIES | `skill_eval_table` reads the table of the registry | `workflows/output-compliance.md:5657` |
-| SRP | APPLIES | `skill_eval_check` orchestrates the check and prints its result | `workflows/output-compliance.md:5753` |
-| OCP | APPLIES | a new status is one more case in `skill_eval_rows`, and a new matching rule is a change of `eval_judge_score` with its own cases | `workflows/output-compliance.md:5676` |
+| SRP | APPLIES | `skill_eval_date` validates the date of a row | `workflows/output-compliance.md:5692` |
+| SRP | APPLIES | `skill_eval_table` reads the table of the registry | `workflows/output-compliance.md:5712` |
+| SRP | APPLIES | `skill_eval_check` orchestrates the check and prints its result | `workflows/output-compliance.md:5808` |
+| OCP | APPLIES | a new status is one more case in `skill_eval_rows`, and a new matching rule is a change of `eval_judge_score` with its own cases | `workflows/output-compliance.md:5731` |
 | LSP | `NOT APPLICABLE` | no subtypes | prose and shell functions |
 | ISP | `NOT APPLICABLE` | no interfaces | prose and shell functions |
 | DIP | `NOT APPLICABLE` | no module graph and no composition root; the invoking points are the commit gate for the detector and the run session for the judge | shell functions in Markdown blocks in one repository |
@@ -71,16 +71,16 @@ Count: 0 selected. Design forces inspected: a fixed set of statuses, one determi
 - `eval_judge_score` matches findings to planted defects and scores one run: `evals/judge.md:91`.
 - `eval_pool` adds the runs of each arm: `evals/judge.md:136`.
 - `eval_compare` compares two arms with integers and orders its exit statuses: `evals/judge.md:162`.
-- `skill_eval_applies` decides whether the detector applies: `workflows/output-compliance.md:5631`.
-- `skill_eval_date` validates a calendar date: `workflows/output-compliance.md:5637`.
-- `skill_eval_table` reads the rows of the registry: `workflows/output-compliance.md:5657`.
-- `skill_eval_rows` checks the header, the cells, the duplicates, and the formats: `workflows/output-compliance.md:5676`.
-- `skill_eval_legacy` compares `skills/` with the rows and the constant commit: `workflows/output-compliance.md:5718`.
-- `skill_eval_check` runs the parts in order for the commit gate: `workflows/output-compliance.md:5753`.
+- `skill_eval_applies` decides whether the detector applies: `workflows/output-compliance.md:5686`.
+- `skill_eval_date` validates a calendar date: `workflows/output-compliance.md:5692`.
+- `skill_eval_table` reads the rows of the registry: `workflows/output-compliance.md:5712`.
+- `skill_eval_rows` checks the header, the cells, the duplicates, and the formats: `workflows/output-compliance.md:5731`.
+- `skill_eval_legacy` compares `skills/` with the rows and the constant commit: `workflows/output-compliance.md:5773`.
+- `skill_eval_check` runs the parts in order for the commit gate: `workflows/output-compliance.md:5808`.
 - The order for a new Skill in two tasks: `workflows/self-learning.md:346`.
 - The blocker of the commit proposal: `workflows/commit.md:76`.
 - The agent eval states its arms and runs, how the arms differ, and its decision rule: `evals/external-auditor-model.md:15`, `evals/external-auditor-model.md:22`, and `evals/external-auditor-model.md:33`.
-- The block V3.42 holds the fixtures and the 40 mutations: `workflows/system-validation.md:15384`.
+- The block V3.42 holds the fixtures and the 40 mutations: `workflows/system-validation.md:15459`.
 
 ## Deviations
 

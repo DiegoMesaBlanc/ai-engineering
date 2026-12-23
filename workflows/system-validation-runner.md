@@ -114,7 +114,8 @@ repository_state() {
   git -C "$root" for-each-ref 2>/dev/null
   cksum < "$gd/config" 2>/dev/null
   # Regular files and symbolic links, with their mode and link target: a link or an executable bit can enable a hook.
-  find "$gd/hooks" "$gd/info" \( -type f -o -type l \) -exec ls -ld {} \; -exec cksum {} \; 2>/dev/null | sort
+  # The date is left out: `ls` writes it in another form when the clock is behind the file, with nothing changed.
+  find "$gd/hooks" "$gd/info" \( -type f -o -type l \) -exec sh -c 'printf "%s %s %s\n" "$(ls -ld "$1" | cut -c1-10)" "$1" "$(readlink "$1")"' sh {} \; -exec cksum {} \; 2>/dev/null | sort
   git -C "$root" worktree list --porcelain 2>/dev/null
   git -C "$root" reflog -n 3 2>/dev/null
   # The status line is a readable summary; every change it shows is also seen by the diff lines or the content list.
@@ -243,9 +244,10 @@ stale_limits() {
 
 # Compares the repository state with the state recorded before the run, and prints the difference when it changed.
 compare_state() {
-  if [ "$(repository_state | cksum)" != "$before" ]; then
+  repository_state > "$run/state.after"
+  if [ "$(cksum < "$run/state.after")" != "$before" ]; then
     echo "NOT VERIFIED run-blocks: the repository changed between $started and $ended"
-    repository_state | diff "$run/state.before" - | sed 's/^/  /'
+    diff "$run/state.before" "$run/state.after" | sed 's/^/  /'
     bad=1
   fi
 }
@@ -266,8 +268,8 @@ main() {
   : > "$run/matched"; active_limits > "$run/limits"
   malformed_limits > "$run/malformed"; [ -s "$run/malformed" ] && { cat "$run/malformed"; bad=1; }
   started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  before=$(repository_state | cksum)
   repository_state > "$run/state.before"
+  before=$(cksum < "$run/state.before")
   split_blocks
   run_blocks
   stale_limits

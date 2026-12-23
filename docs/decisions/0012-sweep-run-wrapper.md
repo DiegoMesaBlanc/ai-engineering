@@ -60,10 +60,10 @@ Four defects were found in the roadmap analysis of the compliance detectors:
 
 | Pattern | Force | Signal | Consumers (`file:line`) | Stack translation |
 |---|---|---|---|---|
-| Decorator | A detector that fails inside is read as clean, and the sweep has no place to say so | ST2 | `workflows/output-compliance.md:1618`, `workflows/output-compliance.md:1639`, `workflows/output-compliance.md:1673`, `workflows/output-compliance.md:1692` | A POSIX shell function that runs its arguments with the same standard output and adds a `NOT VERIFIED SWEEP:` line; a prefix assignment, a loop body, and a list of arguments pass through it |
+| Decorator | A detector that fails inside is read as clean, and the sweep has no place to say so | ST2 | `workflows/output-compliance.md:1649`, `workflows/output-compliance.md:1670`, `workflows/output-compliance.md:1704`, `workflows/output-compliance.md:1723` | A POSIX shell function that runs its arguments with the same standard output and adds a `NOT VERIFIED SWEEP:` line; a prefix assignment, a loop body, and a list of arguments pass through it |
 
 Count: 1 selected. The 75 call sites are enumerated by `sed -n '/^project_safety_sweep() {/,/^}/p'
-workflows/output-compliance.md | grep -c 'sweep_run '`, which returns 76: the 75 calls and the guard of line 1598. Record 0017 (2026-12-23) adds three calls, so the same command now returns 79. Every call
+workflows/output-compliance.md | grep -c 'sweep_run '`, which returns 76: the 75 calls and the guard of line 1629. Record 0017 (2026-12-23) adds three calls, so the same command now returns 79. Every call
 is wrapped; `converge_calls_check` fails a bare one. Rejected, no signal: Proxy (ST3, no access is gated), Strategy (one
 behavior), Chain of Responsibility (no handler passes a request on). The two functions of `SCOPE-002` split a decision from
 its clearing; that is a separation of responsibilities, not a pattern.
@@ -72,21 +72,21 @@ its clearing; that is a separation of responsibilities, not a pattern.
 
 | Principle | Status | Unit or mechanism | Evidence or reason |
 |---|---|---|---|
-| SRP | APPLIES | `sweep_run` reports a detector that wrote to stderr | `workflows/output-compliance.md:5586` |
-| SRP | APPLIES | `changed_value_candidates` lists the numbers a hunk removed | `workflows/output-compliance.md:2941` |
-| SRP | APPLIES | `changed_value_check` clears them against the manifest and reports what remains | `workflows/output-compliance.md:2964` |
-| OCP | APPLIES | A new detector joins the sweep as one more `sweep_run <name>` line; neither the wrapper nor the other calls change | `workflows/output-compliance.md:1618` |
-| LSP | APPLIES | A wrapped call is substitutable for the bare call in the sweep: it prints the same standard output and the sweep does not read a detector's exit status; the wrapper returns 0 | `workflows/output-compliance.md:1639` |
+| SRP | APPLIES | `sweep_run` reports a detector that wrote to stderr | `workflows/output-compliance.md:5641` |
+| SRP | APPLIES | `changed_value_candidates` lists the numbers a hunk removed | `workflows/output-compliance.md:2972` |
+| SRP | APPLIES | `changed_value_check` clears them against the manifest and reports what remains | `workflows/output-compliance.md:2995` |
+| OCP | APPLIES | A new detector joins the sweep as one more `sweep_run <name>` line; neither the wrapper nor the other calls change | `workflows/output-compliance.md:1649` |
+| LSP | APPLIES | A wrapped call is substitutable for the bare call in the sweep: it prints the same standard output and the sweep does not read a detector's exit status; the wrapper returns 0 | `workflows/output-compliance.md:1670` |
 | ISP | NOT APPLICABLE | No interfaces | Shell functions with no interface |
 | DIP | NOT APPLICABLE | No module graph and no composition root | Shell functions in one document |
 
 Responsibilities of each unit:
 
-- `sweep_run` runs one detector and reports its stderr: `workflows/output-compliance.md:5586`.
-- `project_safety_sweep` runs the detectors over the change set and names the lists they read: `workflows/output-compliance.md:1590`.
-- `changed_value_candidates` lists the numbers of the removed lines that no added line of the same hunk carries: `workflows/output-compliance.md:2941`.
-- `changed_value_check` reads the manifest and prints the `FAIL` or `NOT VERIFIED` lines: `workflows/output-compliance.md:2964`.
-- `claim_check` reads the claim words of a document: `workflows/output-compliance.md:2005`.
+- `sweep_run` runs one detector and reports its stderr: `workflows/output-compliance.md:5641`.
+- `project_safety_sweep` runs the detectors over the change set and names the lists they read: `workflows/output-compliance.md:1621`.
+- `changed_value_candidates` lists the numbers of the removed lines that no added line of the same hunk carries: `workflows/output-compliance.md:2972`.
+- `changed_value_check` reads the manifest and prints the `FAIL` or `NOT VERIFIED` lines: `workflows/output-compliance.md:2995`.
+- `claim_check` reads the claim words of a document: `workflows/output-compliance.md:2036`.
 - `converge_calls_check` reads the sweep calls and the wrapper in the block V3.04 of `workflows/system-validation.md`.
 
 ## Limits and residual risks

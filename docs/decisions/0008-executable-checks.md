@@ -101,27 +101,27 @@ are lines of that file.
 | Read the arguments | `parse_args` | `workflows/system-validation-runner.md:67` |
 | Name a missing tool, before any path is read | `require_tools` | `:100` |
 | Reject a file that is not a regular file inside the repository root, before any side effect | `validate_paths`, `physical_path`, `inside_root` | `:82`, `:54`, `:59` |
-| Detect the operating system and the mode | `detect_platform` | `:143` |
+| Detect the operating system and the mode | `detect_platform` | `:144` |
 | Record the repository state | `repository_state` | `:110` |
-| Compare the state after the run with the state before it | `compare_state` | `:245` |
-| Split the workflow into blocks | `split_blocks` | `:132` |
-| Reject a malformed limit entry | `malformed_limits` | `:150` |
-| Select and match the limits of this OS and mode | `active_limits`, `limited` | `:162`, `:174` |
-| Name a declared result that a block did not print | `missing_result` | `:184` |
-| Decide the verdict of one block | `verdict` | `:191` |
-| Run the blocks, report a workflow with no block, and print each verdict | `run_blocks` | `:213` |
-| Report stale limits | `stale_limits` | `:237` |
-| Compose the run: order of the steps, traps, run directory, environment, exit status | `main` | `:253` |
+| Compare the state after the run with the state before it | `compare_state` | `:246` |
+| Split the workflow into blocks | `split_blocks` | `:133` |
+| Reject a malformed limit entry | `malformed_limits` | `:151` |
+| Select and match the limits of this OS and mode | `active_limits`, `limited` | `:163`, `:175` |
+| Name a declared result that a block did not print | `missing_result` | `:185` |
+| Decide the verdict of one block | `verdict` | `:192` |
+| Run the blocks, report a workflow with no block, and print each verdict | `run_blocks` | `:214` |
+| Report stale limits | `stale_limits` | `:238` |
+| Compose the run: order of the steps, traps, run directory, environment, exit status | `main` | `:255` |
 
 ## SOLID
 
 | Principle | Status | Unit or mechanism | Evidence or reason |
 |---|---|---|---|
-| SRP | APPLIES | Each function of the Responsibilities table has one reason to change | `verdict` at `workflows/system-validation-runner.md:191` holds the §6.0 order; `run_blocks` at `:213` runs and prints; `compare_state` at `:245` compares the snapshots; `main` at `:253` orders the steps, installs the traps, creates the run directory, exports `TMPDIR` and `AIE_OFFLINE`, and returns the exit status (SRP-001 reads JavaScript and TypeScript only, so this row was checked by reading the code) |
+| SRP | APPLIES | Each function of the Responsibilities table has one reason to change | `verdict` at `workflows/system-validation-runner.md:192` holds the §6.0 order; `run_blocks` at `:214` runs and prints; `compare_state` at `:246` compares the snapshots; `main` at `:255` orders the steps, installs the traps, creates the run directory, exports `TMPDIR` and `AIE_OFFLINE`, and returns the exit status (SRP-001 reads JavaScript and TypeScript only, so this row was checked by reading the code) |
 | OCP | NOT APPLICABLE | No extension point | One script with fixed rules; a new rule is an edit of §6.0 and of `verdict` together |
 | LSP | NOT APPLICABLE | Nothing is substitutable | The functions have different inputs and results |
 | ISP | NOT APPLICABLE | No interface | Shell functions with positional arguments |
-| DIP | NOT APPLICABLE | No module import | `main` at `:253` is the composition root: it calls the functions above in order and owns the traps and the run directory |
+| DIP | NOT APPLICABLE | No module import | `main` at `:255` is the composition root: it calls the functions above in order and owns the traps and the run directory |
 
 ## Limits
 
@@ -212,7 +212,7 @@ runner counted it as `PASS`. An external audit found it; the state predates the 
 - Item 5 of the §6.0 rule: a block that declares `echo "<ID> PASS` and prints no line that begins with it is a `FAIL`, and it is
   never `LIMIT`. The runner applies it in `missing_result`.
 - The 38 regression blocks (V2.22 to V2.85) that ended with `exit "$failures"` and declared nothing now print their `PASS` line there.
-- V3.32 holds two cases and three mutants for the rule (41 mutants), and fails when a block that ends so declares no result.
+- V3.32 holds two cases and three mutants for the rule (41 mutants at that date), and fails when a block that ends so declares no result.
 - Limit: 14 of the 110 blocks declare no `PASS` line and are still read by their output and exit status: the eight of §6.1 to §6.8,
   V2.27, V2.87, and the checks named Reachability, Single-source, Trigger, and Store structure.
 
@@ -222,3 +222,16 @@ The user approved it in the turn after "¿Apruebas que, después de tu commit, a
 
 Design patterns: 0 selected; the force, one more item of the same rule, is covered by the existing `verdict` function. SOLID: SRP
 applies (`missing_result` only reads the declared result); OCP, LSP, ISP, and DIP do not apply to one shell script.
+
+## Addition, 2026-12-23: the repository snapshot has no date
+
+V3.32 failed once in a Linux container (Debian 12, x86_64, emulated) with "the repository changed" and no difference below it. The
+snapshot held `ls -ld` of the hooks, and `ls` writes the date in another form when the clock is behind the file. Two consecutive
+readings of an unchanged repository differed in 10 comparisons, over 214 repositories of a 45-second loop run twice. That machine
+later ran out of disk, so its V3.29 run was repeated with a smaller copy.
+
+- The snapshot holds the mode, the path, the link target, and the checksum of each file, and no date.
+- The checksum and the text that the runner compares come from one reading, not from two.
+- V3.32 holds one case (a hook whose date alone changes is not a change) and one mutant for it (42 mutants).
+- Linux, 2026-12-23, Debian 12 (x86_64, emulated), a user that is not root, no network: V2.66, V2.95, V3.01, V3.28, V3.29, and V3.32 pass. The other
+  blocks were not run there, and Windows was not tested.

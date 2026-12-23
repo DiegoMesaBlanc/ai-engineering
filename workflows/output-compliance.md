@@ -941,8 +941,17 @@ manifest is not `private`, and a target of its `exports` is the file, or a file
 that re-exports the name through relative paths. A test may then be the only
 importer inside the repository. A manifest that cannot be read is reported on
 stderr, which the sweep prints as `NOT VERIFIED SWEEP:`, and the export gets no
-`FAIL`. Stated limits: a target in a build folder (`./dist/index.js`) is not
-mapped to its source, so its exports are still reported; a re-export through a
+`FAIL`. A target in a build folder (`dist`, `build`, `lib`, or `out`) is read as its
+source: the same path without that folder, with a source extension, under `src/`, or
+under the package folder when `src/` has none and the target has no wildcard. A `lib`
+target that exists is source itself. When no source exists, built or not, the published
+entry is unknown, and each export of that package with no consumer is `NOT VERIFIED`,
+never a `FAIL`. Stated limits: a `lib` folder that holds a build is read as source, and
+the file under `src/` that its target maps to is read as published too; a target in
+`dist`, `build`, or `out` that is source itself gives `NOT VERIFIED`, as does a target in
+a format folder (`dist/esm`, `dist/cjs`) with no such folder under `src/`; a build that renames or
+bundles its entry (an `outDir` of another name, an entry with another file name) is
+not mapped; a re-export through a
 path alias or a `#` import, or from a file of another package, is not followed; a `null` target is not read; and a package that
 declares only `main` or `types` has no published entry here.
 
@@ -961,7 +970,8 @@ imports_name() {
 }
 
 # Exit 0 when the package that owns the file $2 publishes its export $3 through `exports`, directly or through relative
-# re-exports; 1 when it does not; 2, with a message on stderr, when the manifest cannot be read. $1 = repository root.
+# re-exports; 1 when it does not; 2, with a message on stderr, when the manifest cannot be read; 3, with the target on
+# stdout, when an entry in a build folder has no source file, so what it publishes is unknown. $1 = repository root.
 published_name() {
   perl -MJSON::PP -MFile::Find -e '
     my ($root, $file, $name) = @ARGV;
@@ -978,20 +988,8 @@ published_name() {
       pop @dir;
     }
     exit 1 if !$pkg || $pkg->{private} || !defined $pkg->{exports};
-    my @queue;
-    for my $t (targets($pkg->{exports})) {
-      $t =~ s{^\./}{};
-      if ($t !~ /\*/) { push @queue, ["$base$t", "*"]; next }
-      my $re = join ".*", map { quotemeta } split /\*/, $t, -1;
-      (my $top = "$root/$base$t") =~ s{/[^/]*\*.*}{}s;
-      next unless -d $top;
-      find({ no_chdir => 1, wanted => sub {
-        my $path = $_;
-        if (-d $path) { $File::Find::prune = 1 if $path =~ m{/(node_modules|dist|build|\.next|coverage|\.git)$}; return }
-        my $p = substr $path, length("$root/$base");
-        push @queue, ["$base$p", "*"] if $p =~ /^$re$/s;
-      } }, $top);
-    }
+    my (@queue, @unknown);
+    push @queue, map { ["$base$_", "*"] } published_files($_) for targets($pkg->{exports});
     my %seen;
     while (my $q = shift @queue) {
       my ($f, $want) = @$q;
@@ -1023,7 +1021,37 @@ published_name() {
         }
       }
     }
+    if (@unknown) { print $unknown[0]; exit 3 }
     exit 1;
+    # The files that a target publishes: the target itself, and for a target in a build folder also its source under src/, or
+    # in the package folder when src/ has none (never for a wildcard, which would take in every file of the package). A
+    # build target with no source is unknown, except in lib/, which can be the source folder.
+    sub published_files {
+      (my $t = shift) =~ s{^\./}{};
+      my @own = files_of($t);
+      return @own unless $t =~ m{^(dist|build|lib|out)/(?:(.+?)(?:\.d)?\.[mc]?[jt]sx?|(.*\*))$};
+      my ($source, $stem) = ($1 eq "lib" && scalar(@own), defined $2 ? $2 : $3);
+      my @e = qw(ts tsx mts cts js jsx mjs cjs);
+      my @found = map { files_of("src/$stem.$_") } @e;
+      @found = map { files_of("$stem.$_") } @e if !@found && !$source && $stem !~ /\*/;
+      push @unknown, $t unless @found || $source;
+      return (@own, @found);
+    }
+    # The files of the package that a path or a wildcard path names.
+    sub files_of {
+      my $t = shift;
+      return -f "$root/$base$t" ? ($t) : () if $t !~ /\*/;
+      my $re = join ".*", map { quotemeta } split /\*/, $t, -1;
+      (my $top = "$root/$base$t") =~ s{/[^/]*\*.*}{}s;
+      my @files;
+      find({ no_chdir => 1, wanted => sub {
+        my $path = $_;
+        if (-d $path) { $File::Find::prune = 1 if $path =~ m{/(node_modules|dist|build|\.next|coverage|\.git)$}; return }
+        my $p = substr $path, length("$root/$base");
+        push @files, $p if $p =~ /^$re$/s;
+      } }, $top) if -d $top;
+      return @files;
+    }
     sub slurp { open my $h, "<", $_[0] or die "cannot read $_[0]\n"; local $/; my $t = <$h>; return defined $t ? $t : "" }
     sub targets { my $v = shift; return ref $v eq "HASH" ? map({ targets($_) } values %$v) : ref $v eq "ARRAY" ? map({ targets($_) } @$v) : defined $v && !ref $v ? ($v) : () }
     sub names { return map { /^\s*(?:type\s+)?([\w\$]+)(?:\s+as\s+([\w\$]+))?\s*$/ ? [$1, defined $2 ? $2 : $1] : () } split /,/, $_[0] }
@@ -1062,8 +1090,11 @@ dead_export_check() {
           imports_name "$name" "$c" && { echo used; break; }
         done | grep -q used && used=1
       [ "$used" = 1 ] && continue
-      published_name "$root" "$f" "$name"
-      if [ $? -eq 1 ]; then echo "FAIL DEAD-EXPORT-001: $f:$line: $name is exported with no consumer outside a barrel"; fi
+      entry=$(published_name "$root" "$f" "$name")
+      case $? in
+        1) echo "FAIL DEAD-EXPORT-001: $f:$line: $name is exported with no consumer outside a barrel" ;;
+        3) echo "NOT VERIFIED DEAD-EXPORT-001: $f:$line: $name has no consumer in the repository, and the published entry $entry has no source file, so it may publish it" ;;
+      esac
     done
   done
 }
@@ -5428,7 +5459,15 @@ value. A document that says `440 tests` in one place and `465 tests` in another 
 `FAIL` of each conflicting line, with the first line that stated the value. A conflict
 is `NOT VERIFIED`, not a `FAIL`, when the document states the definition that separates
 the two counts within three lines (`definición`, `definition`, `alcance`, `scope`,
-`excluye`, `excludes`, `incluye`, `includes`): the author must name the set.
+`excluye`, `excludes`, `incluye`, `includes`): the author must name the set. Four
+readings are not a count of the noun: a line of a fenced code block, a number that is
+the end of an identifier or of a decimal (`DEMO-005 test`), a singular `test` that
+qualifies the next noun (`8 test files` is a count of test files, not of tests), and a
+threshold: a number after `roughly`, `about`, or `aproximadamente`, or the second one of
+`100 or 200 files`. Stated limits: a real count written that way is not compared; a fence that is indented
+four spaces or more, or by a tab, on its own line, or that is inside a blockquote, is not
+read as a fence; and a fence opened on a list-item line and never closed hides the text
+after it.
 
 ```sh
 # $1 = repository root; $2... = documents, relative to the root.
@@ -5439,14 +5478,30 @@ consistency_check() {
     [ -f "$root/$f" ] || continue
     awk -v f="$f" '
       { n++; L[n] = tolower($0) }
+      {
+        while (match(L[n], /[0-9][.,][0-9][0-9][0-9]([^0-9]|$)/)) L[n] = substr(L[n], 1, RSTART) substr(L[n], RSTART + 2)
+        line = $0; item = sub(/^ *([-*+]|[0-9]+[.)]) +/, "", line)
+        if (open_item) sub(/^ */, "", line); else sub(/^ ? ? ?/, "", line)
+        mark = substr(line, 1, 1); len = 0
+        if (mark == "`" || mark == "~") while (substr(line, len + 1, 1) == mark) len++
+        rest = substr(line, len + 1)
+        if (open_mark != "") {
+          L[n] = ""
+          if (mark == open_mark && len >= open_len && rest ~ /^[ \t\r]*$/ && !item) { open_mark = ""; open_item = 0 }
+        } else if (len >= 3 && !(mark == "`" && index(rest, "`"))) { open_mark = mark; open_len = len; open_item = item; L[n] = "" }
+      }
       END {
         re = "[0-9]+ (tests|test|archivos|files|contextos|contexts|dimensiones|dimensions|commits|casos|cases)"
         k = 0
         for (i = 1; i <= n; i++) {
           rest = L[i]
           while (match(rest, re)) {
+            before = RSTART > 1 ? substr(rest, 1, RSTART - 1) : ""
             tok = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
+            if (before ~ /[a-z0-9_][.,_-]?$/) continue
+            if (before ~ /(roughly|about|aproximadamente|[0-9] or|[0-9] o) $/) continue
             split(tok, p, " ")
+            if (p[2] == "test" && p[1] != 1 && match(rest, /^ (files?|suites?|cases?|runs?|blocks?|projects?|groups?|commands?|scripts?)/)) p[2] = p[2] substr(rest, 1, RLENGTH)
             k++; occN[k] = p[1]; occW[k] = p[2]; occL[k] = i
           }
         }

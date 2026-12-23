@@ -1252,7 +1252,7 @@ Return:
 - V3.30 the project creation rule states on each of its surfaces that the signal is the command typed by the user, and a surface without that wording is reported (M-17)
 - V3.31 the Brain functions of `workflows/project-brain.md` in temporary projects under `sh`, `bash`, and zsh: states, git
   safety, creation, notes, heads, time limit, signals, races, secret forms, and the text of M-134 and its surfaces, with broken copies that must be detected (M-134, R-213)
-- V3.32 the runner of `workflows/system-validation-runner.md` over fixture repositories under `sh`, `dash`, `bash`, and zsh: every item of the §6.0 verdict rule, declared and stale limits, the repository snapshot, `TMPDIR`, usage errors, the 6.1 offline branch, the §6.3 `FAIL` prefix, a declared result that is not printed, a block of this file that ends with its failure count and declares no result, and an interruption; a malformed limit, a workflow with no block, and each of 41 mutants of the runner are reported (R-214).
+- V3.32 the runner of `workflows/system-validation-runner.md` over fixture repositories under `sh`, `dash`, `bash`, and zsh: every item of the §6.0 verdict rule, declared and stale limits, the repository snapshot, `TMPDIR`, usage errors, the 6.1 offline branch, the §6.3 `FAIL` prefix, a declared result that is not printed, a block of this file that ends with its failure count and declares no result, and an interruption; a malformed limit, a workflow with no block, and each of 42 mutants of the runner are reported (R-214).
 - V3.33 a read-only agent claims no gate it cannot run: the `readOnly: true` canonical agents, the team execution protocol, and the Skill seniority manifest name no gate result, gate execution, or green gate as their own work; each wording removed by F1 is reported, and a sentence that says what the agent does not own is exempt (R-215)
 - V3.34 the agent classes of `schemas/subagent-contract.md`: the class gate of the bootstrap block accepts each canonical agent of the catalog, accepts one fixture per class, rejects each fixture that breaks a rule of the closed class table (a tool outside the class, a missing required tool, `readOnly`, `scope`, `editSurface`, an unknown class), and each of eight mutations of the gate is reported; the contract names the four classes, the edit surface, and the three reasons (R-216)
 - V3.35 the routing data and the client sets: registry, seniority and Skill count agree with `skills/` in both directions, a registry target and a trigger delegate exist, the `load` set of a trigger is inside its delegate's `context.skills` ceiling, `triggerCount` and the order of `tdd` before `testing` hold, the client sets derived from the classes are 11 (Claude), 9 (OpenCode) and the 5 readers (Codex), the new agents are named by their id, and the reasons `partial`, `blocked` and `needs-surface` agree across the contract, the protocol and the agents, the dispatch rules are stated in the protocol and both dispatching surfaces, a test-first unit whose RED run passes ends `DETENIDO` with `reason: blocked`, the catalog table marks the four main agents, and the dispatching surfaces record the delegation reason with the five named reasons; 23 controls, one defect each, are reported (R-217)
@@ -3681,7 +3681,7 @@ if perl -MJSON::PP -e 1 2>/dev/null; then
     [ "$(names "$fx/mut.sh")" = "$dead" ] && { echo "FAIL V2.66: the mutation '$1' is not detected"; failures=1; }
   }
   mutate "no published exception" 's/published_name "$root" "$f" "$name"/false/'
-  mutate "no wildcard" 's/push @queue, \["$base$p", "\*"\] if/1 if/'
+  mutate "no wildcard" 's/push @files, $p if/1 if/'
   mutate "no star re-export" 's/push @queue, \[resolve($f, $src), /my @x = (/; s/defined $as ? "\*" : $want\];/1);/'
   mutate "a namespace publishes what nobody asked for" 's/next if defined $as .*$//'
   mutate "a namespace import is not followed" 's/{ $from{$1} = \[$2, "\*"\] }/{ }/'
@@ -3692,6 +3692,49 @@ if perl -MJSON::PP -e 1 2>/dev/null; then
   mutate "comment marks inside a string are read" 's/{defined $1 ? $1 : " "}gse/{" "}gse/'
   mutate "the nearest manifest without a name" 's/if (defined $j->{name}) {/if (1) {/'
   mutate "no nested package" 's/last unless @dir;/@dir = (), next if @dir; last;/; s/my @dir = split m{\/}, $file; pop @dir;/my @dir;/'
+  # A target in a build folder is read as its source: a script, a declaration, and a wildcard.
+  built='{ "name": "p", "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }, "./entry": "./dist/entry.js", "./c": "./build/cond.mjs", "./w/*": "./lib/wi*.js", "./d/*": "./dist/deep/*.js" } }'
+  printf '%s\n' "$built" > "$fx/pub/package.json"
+  expect "a build target is read as its source" "$(names "$fx/check.sh")" "$dead"
+  mutate "a build target is not mapped" 's/return @own unless $t =~ .*$/return @own;/'
+  # Packages of the audit: $1 = exports value, $2 = checked files, $3 = expected "verdict name" pairs, $4 = functions file.
+  entry_case() {
+    printf '{ "name": "q", "exports": %s }\n' "$1" > "$fx/q/package.json"
+    # shellcheck disable=SC2086
+    got=$( cd "$fx/q" && . "${4:-$fx/check.sh}" && dead_export_check . $2 2>/dev/null | sed -E 's/ DEAD-EXPORT-001: ([^:]*):[0-9]+: .*/ \1/' | tr '\n' ',' )
+    [ "$got" = "$3" ]
+  }
+  entry_expect() { entry_case "$@" || { echo "FAIL V2.66: exports $1: expected '$3', reported '$got'"; failures=1; }; }
+  mkdir -p "$fx/q/src/public" "$fx/q/src/ui" "$fx/q/lib" "$fx/q/internal" "$fx/q/dist"
+  for f in src/public/a.ts src/index.ts index.ts vitest.config.ts internal/seed.ts src/ui/b.tsx lib/impl.js lib/dead.js other.js; do
+    printf 'export const x%s = 1;\n' "$(printf '%s' "$f" | tr -c 'a-z\n' '_')" > "$fx/q/$f"
+  done
+  printf "export { xlib_impl_js } from './impl.js';\n" > "$fx/q/lib/other.js"
+  wild='{ "./*": "./dist/*.js" }'
+  entry_expect "$wild" "internal/seed.ts src/public/a.ts src/ui/b.tsx" "FAIL internal/seed.ts,"
+  entry_expect '{ "./*": "./dist/*" }' "internal/seed.ts src/ui/b.tsx" "FAIL internal/seed.ts,"
+  entry_expect '"./dist/index.js"' "index.ts src/index.ts" "FAIL index.ts,"
+  entry_expect '"./dist/vitest.config.js"' "vitest.config.ts index.ts" "FAIL index.ts,"
+  entry_expect '"./lib/other.js"' "lib/impl.js lib/dead.js other.js" "FAIL lib/dead.js,FAIL other.js,"
+  entry_expect '"./dist/bundle.js"' "index.ts" "NOT VERIFIED index.ts,"
+  mkdir -p "$fx/q/build"; printf 'export const plugin = 1;\n' > "$fx/q/build/plugin.js"; cp "$fx/q/build/plugin.js" "$fx/q/src/plugin.ts"
+  entry_expect '"./build/plugin.js"' "build/plugin.js index.ts" "FAIL index.ts,"
+  entry_expect '{ "./*": "./dist/none/*.js" }' "index.ts" "NOT VERIFIED index.ts,"
+  : > "$fx/q/dist/bundle.js"
+  entry_expect '"./dist/bundle.js"' "index.ts" "NOT VERIFIED index.ts,"
+  entry_expect '"./dist/style.css"' "index.ts" "FAIL index.ts,"
+  sed 's/ && !$source && $stem !~ .*;$/;/; s/ if !@found;$/;/' "$fx/check.sh" > "$fx/mut.sh"
+  cmp -s "$fx/check.sh" "$fx/mut.sh" && { echo "FAIL V2.66: the wildcard mutation changed nothing"; failures=1; }
+  entry_case "$wild" "internal/seed.ts" "FAIL internal/seed.ts," "$fx/mut.sh" && { echo "FAIL V2.66: the mutation 'a wildcard takes in the package folder' is not detected"; failures=1; }
+  sed 's/($1 eq "lib" \&\& scalar(@own), /(0, /' "$fx/check.sh" > "$fx/mut.sh"
+  entry_case '"./lib/other.js"' "lib/impl.js lib/dead.js other.js" "FAIL lib/dead.js,FAIL other.js," "$fx/mut.sh" && { echo "FAIL V2.66: the mutation 'lib is never source' is not detected"; failures=1; }
+  # An entry with no source file: nothing is a FAIL, and each unpublished name is NOT VERIFIED.
+  printf '{ "name": "p", "exports": { ".": "./dist/bundle.js", "./entry": "./dist/entry.js" } }\n' > "$fx/pub/package.json"
+  report() { ( cd "$fx/pub" && . "$1" && dead_export_check . src/entry.ts src/hidden.ts 2>/dev/null ); }
+  want='NOT VERIFIED DEAD-EXPORT-001: src/hidden.ts:1: hidden has no consumer in the repository, and the published entry dist/bundle.js has no source file, so it may publish it'
+  expect "an entry with no source file" "$(report "$fx/check.sh")" "$want"
+  sed 's/if (@unknown) { print $unknown\[0\]; exit 3 }//' "$fx/check.sh" > "$fx/mut.sh"
+  [ "$(report "$fx/mut.sh")" = "$want" ] && { echo "FAIL V2.66: the mutation 'an unknown entry is a FAIL' is not detected"; failures=1; }
   # shellcheck disable=SC2059
   printf "$manifest" '"private": true,' > "$fx/pub/package.json"
   expect "a private package publishes nothing" "$(names "$fx/check.sh")" "$all"
@@ -9469,6 +9512,36 @@ printf '%s\n' "$gotc" | grep -q 'good.md' \
 printf '%s\n' "$gotc" | grep -qF 'NOT VERIFIED CONSIST-001: definition.md:' \
   || { echo "FAIL V3.01: CONSIST-001 fails a conflict that names its set: $gotc"; failures=1; }
 
+# CONSIST-001, readings that are not a count: a fenced example, the end of an identifier or a decimal, a qualifier, and a threshold.
+printf '# Report\n\nFrontend: 440 tests in the final table.\n\n```text\nGates: 465 tests passed.\n```\n\nThe DEMO-005 tests and version 0.07 tests ran in 8 test files and 440 tests.\n\nReview roughly 25 files, never 100 or 200 files, of the 17 files.\n' > "$c/noise.md"
+printf '# Report\n\nIt has 8 test files.\n\nSome text.\n\nMore text.\n\nIt has 11 test files, 440 tests, 465 tests.\n' > "$c/qualified.md"
+consist_case() { ( . "$1"; consistency_check "$c" "$2" ) | sed 's/;.*//'; }
+want_q='FAIL CONSIST-001: qualified.md:9: "11 test files" conflicts with "8 test files" stated at line 3
+FAIL CONSIST-001: qualified.md:9: "465 tests" conflicts with "440 tests" stated at line 9'
+[ -z "$(consist_case "$fx/detectors.sh" noise.md)" ] || { echo "FAIL V3.01: CONSIST-001 reads as a count what is not one: $(consist_case "$fx/detectors.sh" noise.md)"; failures=1; }
+[ "$(consist_case "$fx/detectors.sh" qualified.md)" = "$want_q" ] || { echo "FAIL V3.01: CONSIST-001 misses a qualified or a same-line conflict: $(consist_case "$fx/detectors.sh" qualified.md)"; failures=1; }
+# Fences that a bare toggle reads wrong: each file keeps its conflict, so each must be a FAIL.
+printf '# R\n\n440 tests.\n\n````text\n```\n````\n\nText.\n\n465 tests.\n' > "$c/fence-long.md"
+printf '# R\n\n440 tests.\n\n```text\n~~~\n```\n\nText.\n\n465 tests.\n' > "$c/fence-tilde.md"
+printf '# R\n\n440 tests.\n\n```inline``` code.\n\nText.\n\n465 tests.\n' > "$c/fence-inline.md"
+printf '# R\n\n440 tests.\n\n    ```\n\nText.\n\n465 tests.\n' > "$c/fence-indent.md"
+printf '# R\n\nIt has 440 test in total.\n\nText.\n\nText.\n\nIt has 465 test and passed.\n' > "$c/test-word.md"
+printf '# R\n\nIt has 1,440 tests.\n\nText.\n\nText.\n\nIt has 1,465 tests.\n' > "$c/thousands.md"
+printf '# R\n\n440 tests.\n\n- ```text\n  other\n  ```\n\n465 tests.\n' > "$c/fence-item.md"
+for f in fence-long fence-tilde fence-inline fence-indent fence-item thousands test-word; do
+  consist_case "$fx/detectors.sh" "$f.md" | grep -q '^FAIL CONSIST-001: ' || { echo "FAIL V3.01: CONSIST-001 misses the conflict of $f.md"; failures=1; }
+done
+sed 's/mark == open_mark \&\& len >= open_len/len >= 3/' "$fx/detectors.sh" > "$fx/consist-mut.sh"
+cmp -s "$fx/detectors.sh" "$fx/consist-mut.sh" && { echo "FAIL V3.01: the fence mutation changed nothing"; failures=1; }
+consist_case "$fx/consist-mut.sh" fence-long.md | grep -q '^FAIL' && { echo "FAIL V3.01: a CONSIST-001 mutation is not detected: any fence closes"; failures=1; }
+for mutation in 's/open_mark = mark; open_len = len; open_item = item; L\[n\] = ""/L[n] = ""/' 's/^            if (before ~ .*[_-].*continue$//' 's/^            if (before ~ .*roughly.*continue$//' 's/^            if (p\[2\] == "test" .*$//'; do
+  sed "$mutation" "$fx/detectors.sh" > "$fx/consist-mut.sh"
+  if cmp -s "$fx/detectors.sh" "$fx/consist-mut.sh"; then echo "FAIL V3.01: a CONSIST-001 mutation changed nothing: $mutation"; failures=1
+  elif [ -z "$(consist_case "$fx/consist-mut.sh" noise.md)" ] && [ "$(consist_case "$fx/consist-mut.sh" qualified.md)" = "$want_q" ]; then
+    echo "FAIL V3.01: a CONSIST-001 mutation is not detected: $mutation"; failures=1
+  fi
+done
+
 # COMMENT-001 (names): a comment names x-user-id that no code carries; the twin sets the header.
 m="$fx/comment"; mkdir -p "$m/src"
 printf '// The client sends x-user-id on every call.\nexport const call = () => 1\n' > "$m/src/hooks.ts"
@@ -13762,6 +13835,7 @@ c_snapshot() {
   snap_case info ':' 'echo extra >> .git/info/exclude' 1 &&
   snap_case hooklink ':' 'ln -s /bin/sh .git/hooks/pre-push' 1 &&
   snap_case hookmode 'printf "%s\\n" "#!/bin/sh" > .git/hooks/h1' 'chmod +x .git/hooks/h1' 1 &&
+  snap_case hookdate 'printf "%s\\n" "#!/bin/sh" > .git/hooks/h1' 'touch -t 200001010000 .git/hooks/h1' 0 &&
   snap_case worktree ':' 'git worktree add --detach "$TMPDIR/wt" HEAD >/dev/null 2>&1' 1 &&
   snap_case remodified 'echo once >> tracked.txt' 'echo twice >> tracked.txt' 1 &&
   snap_case restaged 'echo once >> tracked.txt && git add tracked.txt' 'echo twice >> tracked.txt && git add tracked.txt' 1
@@ -13888,7 +13962,7 @@ review-fails c_review s/REVIEW) sed 's\/^\/  | \/' "\$run\/b\$n.out" ;;/REVIEW) 
 stale-rule c_stale s/^  stale_limits$/  :/
 os-mode-filter c_limit_os s/if ((o == os || o == "any") && (m == mode || m == "any")) print line/print line/
 mode-filter c_limit_mode s/(m == mode || m == "any")/1/
-snapshot c_snapshot s/if \[ "\$(repository_state | cksum)" != "\$before" \]; then/if false; then/
+snapshot c_snapshot s/if \[ "\$(cksum < "\$run\/state.after")" != "\$before" \]; then/if false; then/
 ignored-content c_snapshot s/ls-files --others 2>/ls-files --others --exclude-standard 2>/
 dsstore-filter c_snapshot s/ | grep -v '\\.DS_Store\$'//g
 int-trap c_interrupt /trap 'chmod -R u+rwx "\$run" 2>\/dev\/null; rm -rf "\$run"; exit 1' INT TERM HUP/d
@@ -13905,7 +13979,8 @@ entry-word c_limit_malformed s/\/^limit(\[ \\t\]|\$)\/ {/\/^limit\/ {/
 zero-blocks c_zero_blocks s/\[ "\$count" -gt 0 \] || { echo/true || { echo/
 config-line c_snapshot /cksum < "\$gd\/config"/d
 hooks-info c_snapshot /find "\$gd\/hooks" "\$gd\/info"/d
-link-mode c_snapshot s/\\( -type f -o -type l \\) -exec ls -ld {} \\; -exec cksum/-type f -exec cksum/
+link-mode c_snapshot s/\\( -type f -o -type l \\) -exec sh -c .* -exec cksum/-type f -exec cksum/
+hook-date c_snapshot s/ls -ld "\$1" | cut -c1-10/ls -ld "$1"/
 worktree-line c_snapshot /git -C "\$root" worktree list --porcelain/d
 diff-line c_snapshot /^  git -C "\$root" diff 2>/d
 cached-line c_snapshot /^  git -C "\$root" diff --cached 2>/d
@@ -13915,7 +13990,7 @@ refs-line c_snapshot /git -C "\$root" for-each-ref/d
 head-lines c_snapshot /git -C "\$root" rev-parse HEAD 2>/d;/symbolic-ref -q --short HEAD/d;/git -C "\$root" for-each-ref/d;/git -C "\$root" reflog -n 3/d
 MUTANTS
 
-[ "$mutants" -eq 41 ] || fail_case "the mutant table holds $mutants mutants, not 41"
+[ "$mutants" -eq 42 ] || fail_case "the mutant table holds $mutants mutants, not 42"
 printf 'V3.32 probe: shells=%s mutants detected=%s of %s\n' "$shells" "$detected" "$mutants"
 [ "$failures" -eq 0 ] && echo "V3.32 PASS" || echo "V3.32 FAIL"
 [ "$failures" -eq 0 ]
