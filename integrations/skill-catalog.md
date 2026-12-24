@@ -461,6 +461,17 @@ test framework's documentation.
   vulnerability database was available. Do not install paid scanners or
   add MCP integrations without explicit authorization.
 
+## Project Knowledge and Spec Workflow
+
+- rsc-harness: https://github.com/ericrisco/rsc-harness
+- License: MIT
+- Status: REJECTED (the tool and its Skills)
+- Decision: Not installed as a tool or imported as a Skill, because its
+  always-on instructions, hooks, and Git behavior conflict with AGENTS.md. Its
+  formats for a shared wiki, a spec, open decisions, a review in each task, and a
+  partial closing report may be adapted, under `docs/decisions/0020-rsc-integration.md`.
+- Provenance: section 13 of `integrations/external-skill-registry.md`.
+
 ## Reassessment Rules
 
 Reassess a candidate when:

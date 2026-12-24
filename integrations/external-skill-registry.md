@@ -257,6 +257,25 @@ asset from them is in this repository, and nothing was installed.
   or an unaudited shell script. Its cross-Skill audit role is covered by the
   existing internal workflows and by referencing the five imported Skills.
 
+## 13. rsc-harness (source of formats, not installed)
+
+- Name: rsc-harness (npm package @ericrisco/rsc)
+- Repository: https://github.com/ericrisco/rsc-harness
+- Integration mode: **source of ideas and formats**. No upstream file is copied
+  and nothing is installed, here or in a target project. The decision is in
+  `docs/decisions/0020-rsc-integration.md`. No format has been adapted yet; each
+  adapted file is added to this entry when it is written.
+- License: MIT, Copyright (c) 2026 Eric Risco (upstream LICENSE at the pinned
+  commit). No license copy is needed while nothing is redistributed here.
+- Version read: 5.1.1, published 2026-12-23
+- Upstream commit (pin): 8b8d56fc341833a7b4e4a4903294b323eb77dd7c
+- Package integrity: sha512-71n8iqMwduE08FHQDQJtjPcYnM5isY5a9OMgtTmHanMH+hOuK+xc8vYXxAPz5KVsyn0B9FvXNIZ+vT/qO6UfRg==
+- Pin verification: 2026-12-23, the SHA-512 of the package equals the registry
+  value, and its 1840 files are identical to the pinned commit (`diff -rq`). It
+  was read, not installed or run.
+- Update procedure: on request only; compare the pin with upstream head, review
+  the changed formats against AGENTS.md, then update this entry.
+
 ## Verification Rules
 
 Each upstream commit identifies a specific baseline revision.
