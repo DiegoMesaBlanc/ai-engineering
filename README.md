@@ -343,6 +343,12 @@ directory for it.
   verified, agents may not always follow the rule, and no token saving is
   claimed.
 
+### Project wiki
+
+- A project may have one shared page, `02-DOCS/wiki/decisions.md`, with the
+  reasons of its decisions. It is a normal tracked file, created only after the
+  user's yes. The procedure is `workflows/project-wiki.md`, Project Wiki (M-139).
+
 ### Estimation
 
 - Estimation is a standalone activity, not a step of implementation, and it

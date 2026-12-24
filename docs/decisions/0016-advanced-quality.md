@@ -81,7 +81,7 @@ Design patterns: 0 selected. Forces inspected: a pure computation (the formula),
 
 - The workflow states when the report applies, its scope, the safety of a run, the three measures, the exit statuses, the report block, the missing tools, and the limits: `workflows/advanced-quality.md:12` to `workflows/advanced-quality.md:278`.
 - The `crap_report` block validates, computes, and formats: `workflows/advanced-quality.md:155`, with its three functions cited in the SRP rows.
-- The block V3.44 holds the fixtures, the document check, the text check, and the mutations: `workflows/system-validation.md:16007`.
+- The block V3.44 holds the fixtures, the document check, the text check, and the mutations: `workflows/system-validation.md:16008`.
 - The pointer in `workflows/project-validation.md` states when the report is offered: `workflows/project-validation.md:116`.
 - The documentation index lists the consulted pages and their date: `references/official-documentation.md:421`.
 

@@ -93,6 +93,7 @@ Check for the existence of:
 - workflows/estimation.md
 - workflows/project-initialization.md
 - workflows/project-brain.md
+- workflows/project-wiki.md
 - workflows/engineering-baseline.md
 - workflows/design-review.md
 - workflows/advanced-quality.md

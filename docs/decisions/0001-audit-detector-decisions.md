@@ -48,13 +48,13 @@ drifted from the registry and failed the tree that V2.32 accepts. The probes now
    `ci`, `style`, `chore`, `docs`, `refactor`); a branch of an unlisted prefix is not claimed (stated limit).
    Measured by executed runs on the final tree, over the six files that hold the claim classes: three external
    pinned commits (`skills/ui-ux-design/SKILL.md:14`,
-   `skills/ui-ux-design/references/web-interface-checklist.md:10`, `workflows/system-validation.md:1493`); no flag
+   `skills/ui-ux-design/references/web-interface-checklist.md:10`, `workflows/system-validation.md:1494`); no flag
    for the two URL path segments (`references/official-documentation.md:687`, `skills/core-web-vitals/SKILL.md:118`);
    and no flag for the prose word `head` in `workflows/engineering-baseline.md:165`. A URL token is removed from
    the line and its window before the claim is extracted, so a path segment inside a URL is not a branch and a
    real token on the same line is still read (V3.05). The three pinned commits are
    pre-existing findings under ORIGIN-001. The scoped run over the seven files of this change set, on the final
-   tree, reports one flag, `workflows/system-validation.md:1493`, the third of those commits, and no other; the
+   tree, reports one flag, `workflows/system-validation.md:1494`, the third of those commits, and no other; the
    line holds the same content at `HEAD:1278` and is not added by this change set. A full-repository run with the
    final detector was not executed (cost limit below). A real missing branch in branch
    context still fails (V3.05). No old-detector count is stated: a HEAD archive copy has no real branches, so that
